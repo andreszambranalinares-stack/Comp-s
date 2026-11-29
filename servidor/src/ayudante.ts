@@ -1,6 +1,6 @@
 // Comunicación con el ayudante de AutoHotkey: un proceso que vive mientras Compás está abierto.
 // Las órdenes son estructuradas (nombre + argumentos en hexadecimal); nunca se genera código AHK.
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,22 @@ export class ErrorAyudante extends Error {
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const RUTA_AHK = join(raiz, 'herramientas', 'autohotkey', 'AutoHotkey64.exe');
 export const RUTA_SCRIPT = join(raiz, 'servidor', 'ayudante', 'compas.ahk');
+export const RUTA_ELEGIR = join(raiz, 'servidor', 'ayudante', 'elegir.ahk');
+
+export type TipoElegir = 'programa' | 'script';
+
+/**
+ * Abre el cuadro «Abrir» de Windows en su propio proceso (elegir.ahk) y devuelve la ruta ('' si se cancela).
+ * Así el ayudante de las macros sigue atendiendo órdenes mientras el cuadro está abierto.
+ */
+export function elegirArchivo(tipo: TipoElegir, exe = RUTA_AHK, script = RUTA_ELEGIR): Promise<string> {
+  if (tipo !== 'programa' && tipo !== 'script') return Promise.reject(new ErrorAyudante('tipo-no-valido'));
+  if (!AyudanteAHK.disponible(exe)) return Promise.reject(new ErrorAyudante('sin-autohotkey'));
+  return new Promise((ok, mal) => {
+    execFile(exe, ['/ErrorStdOut', '/CP65001', script, tipo], { windowsHide: true, timeout: 10 * 60 * 1000, encoding: 'utf8' },
+      (e, salida) => e ? mal(new ErrorAyudante('elegir-fallo')) : ok(salida.trim()));
+  });
+}
 
 const hex = (v: string | number) => Buffer.from(String(v), 'utf8').toString('hex');
 
@@ -75,7 +91,8 @@ export class AyudanteAHK implements Ayudante {
       const id = String(this.siguiente++);
       const t = setTimeout(() => { this.pendientes.delete(id); mal(new ErrorAyudante('sin-respuesta')); }, esperaMs);
       this.pendientes.set(id, { ok, mal, t });
-      p.stdin.write([id, nombre, ...args.map(hex)].join('\t') + '\n');
+      // La hora límite viaja con la orden: si llega tarde, el ayudante no la ejecuta (p. ej., un «Apagar» ya dado por fallido).
+      p.stdin.write([id, Date.now() + esperaMs, nombre, ...args.map(hex)].join('\t') + '\n');
     });
   }
 

@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { ErrorAyudante, type Ayudante } from './ayudante.ts';
 import { ErrorLanzador, type Lanzador } from './lanzador.ts';
-import { aplanar, msEspera, NOMBRE_PASO, teclaAhk, teclaMod, trozosTexto, validarPaso, type Paso } from './pasos.ts';
+import { ACCIONES_CON_CUENTA, aplanar, msEspera, NOMBRE_PASO, ORDEN_SISTEMA, teclaAhk, teclaMod, trozosTexto, validarPaso, type Paso } from './pasos.ts';
 
 export const MAX_COLA = 5;
 
@@ -22,6 +22,8 @@ export interface Estado {
   error?: string;
   /** Nivel y silencio tras un paso de volumen o micrófono: «44,0». */
   audio?: string;
+  /** Reiniciar o apagar: milisegundos de cuenta atrás antes de mandarlo a Windows. Parar la cancela. */
+  cuentaAtras?: number;
 }
 
 interface Trabajo {
@@ -35,6 +37,8 @@ interface Trabajo {
   despertar: (() => void) | null;
   mantenidas: Set<string>;
   recibido: number;
+  /** Paso en curso, para los estados que manda el propio paso. */
+  indice: number;
   audio?: string;
 }
 
@@ -46,6 +50,8 @@ export interface OpcionesMotor {
   lanzar?: Lanzador;
   /** Registro sin datos de las macros (CA-14): solo tipos, cantidades y resultado. */
   registro?: (mensaje: string, datos: Record<string, unknown>) => void;
+  /** Cuenta atrás de reiniciar y apagar. 10 s por defecto; las pruebas la acortan. */
+  cuentaAtrasMs?: number;
 }
 
 const MSG: Record<string, string> = {
@@ -59,6 +65,10 @@ const MSG: Record<string, string> = {
   'no-arranca': 'Windows no pudo abrirlo. Comprueba que el programa funciona fuera de Compás.',
   'script-error': 'El script terminó con un error.',
   bloqueado: 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.',
+  'ventana-elevada': 'La ventana de delante está abierta como administrador y Windows no deja mandarle teclas. Pon otra ventana delante o abre ese programa sin administrador.',
+  'atajo-reservado': 'Windows no deja simular Ctrl+Alt+Supr. Para bloquear el PC usa el paso «Windows».',
+  'windows-rechazo': 'Windows no lo permitió. Puede que una directiva del PC lo impida.',
+  caducada: 'Windows tardó demasiado en responder. Vuelve a intentarlo.',
 };
 
 export class Motor {
@@ -100,7 +110,7 @@ export class Motor {
 
     const t: Trabajo = {
       id: base.run, req, dispositivo, tecla, pasos, continuar: onError === 'continue',
-      cancelado: false, despertar: null, mantenidas: new Set(), recibido: performance.now(),
+      cancelado: false, despertar: null, mantenidas: new Set(), recibido: performance.now(), indice: 0,
     };
     if (this.actual) {
       this.cola.push(t);
@@ -149,6 +159,7 @@ export class Motor {
       for (let i = 0; i < t.pasos.length; i++) {
         if (t.cancelado) { resultado = 'parada'; break; }
         const p = t.pasos[i]!;
+        t.indice = i;
         this.o.enviar(t.dispositivo, { ...base, estado: 'ejecutando', paso: i, total: t.pasos.length, pasoId: p.id });
         try {
           await this.paso(t, p);
@@ -181,9 +192,25 @@ export class Motor {
   private async paso(t: Trabajo, p: Paso): Promise<void> {
     const d = p.data as Record<string, never>;
     switch (p.type) {
-      case 'shortcut':
+      case 'shortcut': {
+        const mods = [...(d.mods as string[])].sort().join('+');
+        // Windows se reserva Win+L y Ctrl+Alt+Supr: no hace caso a pulsaciones simuladas.
+        if (mods === 'Win' && d.key === 'L') { await this.orden(t, 'bloquear'); return; }
+        if (mods === 'Alt+Ctrl' && d.key === 'Supr') throw new ErrorAyudante('atajo-reservado');
         await this.orden(t, 'pulsar', [(d.mods as string[]).map(teclaMod).join(','), teclaAhk(d.key)!]);
         return;
+      }
+      case 'system': {
+        const accion = d.action as string;
+        if (ACCIONES_CON_CUENTA.has(accion)) {
+          const ms = this.o.cuentaAtrasMs ?? 10000;
+          this.o.enviar(t.dispositivo, { type: 'run.status', run: t.id, req: t.req, key: t.tecla, estado: 'ejecutando', paso: t.indice, total: t.pasos.length, pasoId: p.id, cuentaAtras: ms });
+          await this.esperar(t, ms);
+          if (t.cancelado) return;
+        }
+        await this.orden(t, ORDEN_SISTEMA[accion]!);
+        return;
+      }
       case 'hold': {
         const k = teclaAhk(d.key)!;
         await this.orden(t, d.action === 'down' ? 'abajo' : 'arriba', [k]);

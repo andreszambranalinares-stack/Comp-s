@@ -10,12 +10,12 @@ import { VERSION } from './config.ts';
 import type { Datos, Dispositivo } from './datos.ts';
 import type { Emparejamiento } from './emparejamiento.ts';
 import { MensajeTablet, PeticionEmparejar, type MensajePC } from './protocolo.ts';
-import { PeticionGuardar, buscarTecla, pasosSoloPCConocidos, revisar } from './perfil.ts';
+import { PeticionGuardar, buscarTecla, faltaConfirmacion, MENSAJE_CONFIRMACION, pasosSoloPCConocidos, revisar } from './perfil.ts';
 import { Motor } from './motor.ts';
 import { aprobar, exportarLista, leerImportacion, MAX_ZIP, pendientes } from './intercambio.ts';
 import type { Lista } from './perfil.ts';
 import type { Copias } from './copias.ts';
-import type { Ayudante } from './ayudante.ts';
+import { elegirArchivo, type Ayudante, type TipoElegir } from './ayudante.ts';
 import type { Paso } from './pasos.ts';
 import { procesarBuffer, procesarImagen } from './imagenes.ts';
 import { archivoIcono, iconos } from './iconos.ts';
@@ -51,6 +51,8 @@ export interface OpcionesApp {
   registro?: boolean;
   /** Saca el icono de un programa del PC. En pruebas se puede cambiar por uno falso. */
   iconoPrograma?: IconoPrograma;
+  /** Cuadro «Abrir» de Windows en su propio proceso. En pruebas, uno falso. */
+  elegir?: (tipo: TipoElegir) => Promise<string>;
 }
 
 /**
@@ -262,6 +264,8 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
         if (k.type !== 'macro' && k.type !== 'toggle') return;
         const macro = k.type === 'toggle' ? (k.state === 1 ? k.alt : k.macros.tap) : gesto === 'long' ? k.macros.longPress : k.macros.tap;
         if (!macro) return rechazo('Esta tecla no tiene macro para esa pulsación.');
+        // Restaurar una copia no pasa por revisar: se comprueba otra vez aquí.
+        if ((k.type === 'toggle' || gesto !== 'long') && faltaConfirmacion(k)) return rechazo(MENSAJE_CONFIRMACION);
         motor.pedir(d.id, r, key, macro.steps as Paso[], macro.onError);
         return;
       }
@@ -370,7 +374,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     const p = z.object({ tipo: z.enum(['programa', 'script']) }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Petición no válida' });
     try {
-      return { ruta: await o.ayudante.orden('elegir', [p.data.tipo], 10 * 60 * 1000) };
+      return { ruta: await (o.elegir ?? elegirArchivo)(p.data.tipo) };
     } catch {
       return reply.code(503).send({ error: 'No se pudo abrir el cuadro de Windows. Escribe la ruta a mano.' });
     }

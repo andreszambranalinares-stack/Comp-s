@@ -1,5 +1,6 @@
 ; Ayudante de Compás para Windows (AutoHotkey v2).
-; Lee órdenes por la entrada estándar, una por línea:   id <TAB> orden <TAB> arg1 <TAB> arg2 ...
+; Lee órdenes por la entrada estándar, una por línea:   id <TAB> caduca <TAB> orden <TAB> arg1 <TAB> arg2 ...
+; «caduca» es la hora límite en ms desde 1970: una orden que llega tarde (Node ya la dio por fallida) no se ejecuta.
 ; Cada argumento llega en hexadecimal (UTF-8), así ningún texto del usuario se interpreta como código.
 ; Responde una línea por orden:   id <TAB> ok [<TAB> valor]   o   id <TAB> error <TAB> código
 #Requires AutoHotkey v2.0
@@ -31,19 +32,73 @@ Loop {
         continue
     partes := StrSplit(linea, "`t")
     id := partes[1]
-    if (partes.Length < 2) {
+    if (partes.Length < 3 || !IsInteger(partes[2])) {
         Responder(id "`terror`tformato")
         continue
     }
+    if (Ahora() > Integer(partes[2])) {
+        Responder(id "`terror`tcaducada")
+        continue
+    }
     args := []
-    Loop partes.Length - 2
-        args.Push(DesdeHex(partes[A_Index + 2]))
+    Loop partes.Length - 3
+        args.Push(DesdeHex(partes[A_Index + 3]))
+    diferido := ""
     try {
-        valor := Ejecutar(partes[2], args)
+        valor := Ejecutar(partes[3], args)
         Responder(id "`tok" (valor != "" ? "`t" valor : ""))
     } catch Error as e {
         Responder(id "`terror`t" StrReplace(StrReplace(e.Message, "`t", " "), "`n", " "))
+        diferido := ""
     }
+    ; Suspender, reiniciar y apagar responden antes de actuar, para que Node avise a la tablet.
+    ; No se usa SetTimer: el bucle está bloqueado en ReadLine y no saltaría hasta la orden siguiente.
+    if diferido {
+        Sleep 500
+        try diferido()
+    }
+}
+
+; Milisegundos desde 1970 con el reloj del sistema, el mismo que usa Date.now() en Node.
+Ahora() {
+    ft := 0
+    DllCall("GetSystemTimeAsFileTime", "Int64*", &ft)
+    return ft // 10000 - 11644473600000
+}
+
+; ¿La ventana de delante es de un proceso elevado? Windows (UIPI) tira sin avisar la entrada que se le manda.
+; Si no se puede abrir su proceso o su token, es de SYSTEM o de otra cuenta: tampoco acepta teclas.
+VentanaElevada() {
+    if A_IsAdmin
+        return false
+    hwnd := DllCall("GetForegroundWindow", "Ptr")
+    if !hwnd
+        return false
+    pid := 0
+    DllCall("GetWindowThreadProcessId", "Ptr", hwnd, "UInt*", &pid)
+    if !pid
+        return false
+    hp := DllCall("OpenProcess", "UInt", 0x1000, "Int", 0, "UInt", pid, "Ptr")   ; PROCESS_QUERY_LIMITED_INFORMATION
+    if !hp
+        return true
+    tok := 0
+    try {
+        if !DllCall("advapi32\OpenProcessToken", "Ptr", hp, "UInt", 8, "Ptr*", &tok)   ; TOKEN_QUERY
+            return true
+        elev := 0, largo := 0
+        if !DllCall("advapi32\GetTokenInformation", "Ptr", tok, "Int", 20, "UInt*", &elev, "UInt", 4, "UInt*", &largo)   ; TokenElevation
+            return true
+        return elev != 0
+    } finally {
+        if tok
+            DllCall("CloseHandle", "Ptr", tok)
+        DllCall("CloseHandle", "Ptr", hp)
+    }
+}
+
+ComprobarDelante() {
+    if VentanaElevada()
+        throw Error("ventana-elevada")
 }
 
 Responder(texto) {
@@ -89,6 +144,9 @@ Ejecutar(orden, a) {
             ; Con el PC bloqueado está abierta la pantalla de inicio de sesión.
             return ProcessExist("LogonUI.exe") ? "1" : "0"
         case "pulsar":
+            ; F13 a F24 sin modificadores van a atajos globales (Discord), no a la ventana de delante.
+            if !(a[1] = "" && RegExMatch(a[2], "^F(1[3-9]|2[0-4])$"))
+                ComprobarDelante()
             ; Todo en un solo Send: si se manda «Win abajo» en otro Send, AutoHotkey lo suelta antes de la D.
             ; {Blind} respeta las teclas que haya dejado pulsadas un paso «Mantener».
             mods := a[1] = "" ? [] : StrSplit(a[1], ",")
@@ -100,12 +158,15 @@ Ejecutar(orden, a) {
                 s .= "{" mods[mods.Length - A_Index + 1] " up}"
             Send s
         case "abajo":
+            ComprobarDelante()
             Send "{Blind}{" Tecla(a[1]) " down}"
         case "arriba":
             Send "{Blind}{" Tecla(a[1]) " up}"
         case "texto":
+            ComprobarDelante()
             SendText a[1]
         case "clic":
+            ComprobarDelante()
             switch a[1] {
                 case "left": Click
                 case "right": Click "Right"
@@ -114,6 +175,7 @@ Ejecutar(orden, a) {
                 default: throw Error("boton-no-valido")
             }
         case "rueda":
+            ComprobarDelante()
             n := Entero(a[2], 1, 50)
             Click((a[1] = "up" ? "WheelUp " : "WheelDown ") n)
         case "mover":
@@ -139,15 +201,20 @@ Ejecutar(orden, a) {
             WinClose t
         case "volumen":
             return Volumen(a[1], a[2], a[3])
-        case "elegir":
-            ; Cuadro «Abrir» de Windows delante de todo (lo pide la ventana del PC).
-            filtro := a[1] = "script" ? "Scripts (*.ps1; *.ahk)" : "Programas y archivos (*.*)"
-            g := Gui("+AlwaysOnTop +ToolWindow -Caption")
-            g.Show("x-100 y-100 w1 h1 NoActivate")
-            g.Opt("+OwnDialogs")
-            ruta := FileSelect(3, , "Compás: elige " (a[1] = "script" ? "el script" : "el programa o archivo"), filtro)
-            g.Destroy()
-            return ruta
+        case "bloquear":
+            if !DllCall("LockWorkStation")
+                throw Error("windows-rechazo")
+        case "apagar-pantalla":
+            ; WM_SYSCOMMAND con SC_MONITORPOWER y 2 (apagar) a todas las ventanas.
+            if !DllCall("PostMessage", "Ptr", 0xFFFF, "UInt", 0x0112, "Ptr", 0xF170, "Ptr", 2)
+                throw Error("windows-rechazo")
+        case "suspender":
+            global diferido := () => DllCall("PowrProf\SetSuspendState", "Int", 0, "Int", 0, "Int", 0)
+        case "reiniciar":
+            ; Nunca se fuerza: si un programa tiene algo sin guardar, Windows lo pregunta.
+            global diferido := () => Shutdown(2)
+        case "apagar":
+            global diferido := () => Shutdown(9)   ; apagar y cortar la corriente
         case "soltar":
             ; Suelta todo lo que pueda haber quedado pulsado: modificadores, botones y teclas mantenidas.
             for k in ["LButton", "RButton", "MButton", "LCtrl", "RCtrl", "LAlt", "RAlt", "LShift", "RShift", "LWin", "RWin"]

@@ -18,7 +18,6 @@ export class AyudanteFalso implements Ayudante {
     if (nombre === 'bloqueado') return this.bloqueado ? '1' : '0';
     if (nombre === 'existe') return this.ventanas.has(String(args[0])) ? '1' : '0';
     if (nombre === 'volumen') return '50,0';
-    if (nombre === 'elegir') return args[0] === 'script' ? 'C:\\Scripts\\copia.ps1' : 'C:\\Windows\\notepad.exe';
     return '';
   }
 

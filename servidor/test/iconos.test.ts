@@ -48,7 +48,7 @@ before(async () => {
   datos = new Datos(join(dir, 'compas.db'));
   const emp = new Emparejamiento();
   const comun: Omit<OpcionesApp, 'hosts'> = {
-    datos, emparejamiento: emp, sockets: new Map<string, Set<WS>>(), ayudante: new AyudanteFalso(), abrirWeb: () => {},
+    datos, emparejamiento: emp, sockets: new Map<string, Set<WS>>(), ayudante: new AyudanteFalso(), abrirWeb: () => {}, elegir: async () => 'C:\\Windows\\notepad.exe',
     autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => [],
   };
   tablet = await crearApp({ ...comun, hosts: () => [HOST()] }, { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });

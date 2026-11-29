@@ -1,6 +1,6 @@
 # 0009. Acciones de Windows sin teclas y aviso de ventanas de administrador
 
-Fecha: 2026-11-29. Estado: aceptada, sin implementar (ficha [09](../tareas/09-acciones-de-windows.md)). Actualiza la [0005](0005-ayudante-autohotkey.md).
+Fecha: 2026-11-29. Estado: aceptada, implementada el 2026-11-30 (ficha [09](../tareas/09-acciones-de-windows.md)). Actualiza la [0005](0005-ayudante-autohotkey.md).
 
 ## Contexto
 

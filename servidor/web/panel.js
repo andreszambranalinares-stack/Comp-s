@@ -49,13 +49,16 @@ const TECLAS_MANTENER = [...MODS, ...TECLAS];
 const LIBRES = Array.from({length:12}, (_, i) => 'F' + (i + 13));
 const esLibre = t => LIBRES.includes(t);
 const COMUNES = [['Copiar',['Ctrl'],'C'],['Cortar',['Ctrl'],'X'],['Pegar',['Ctrl'],'V'],['Deshacer',['Ctrl'],'Z'],['Guardar',['Ctrl'],'S'],['Buscar',['Ctrl'],'F'],
-  ['Recorte de pantalla',['Win','Mayús'],'S'],['Mostrar escritorio',['Win'],'D'],['Explorador de archivos',['Win'],'E'],['Bloquear el PC',['Win'],'L'],
+  ['Recorte de pantalla',['Win','Mayús'],'S'],['Mostrar escritorio',['Win'],'D'],['Explorador de archivos',['Win'],'E'],['Bloquear el PC',['Win'],'L','system','lock'],
   ['Cambiar de ventana',['Alt'],'Tab'],['Cerrar ventana',['Alt'],'F4'],['Administrador de tareas',['Ctrl','Mayús'],'Esc'],['Grabar clip de juego',['Win','Alt'],'G']];
 const MAPA_TECLAS = {Enter:'Intro',Escape:'Esc',Tab:'Tab',' ':'Espacio',Backspace:'Retroceso',Delete:'Supr',Insert:'Insert',Home:'Inicio',End:'Fin',PageUp:'RePág',PageDown:'AvPág',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',PrintScreen:'ImprPant',Pause:'Pausa'};
 const N_RATON = {left:'Clic izquierdo',right:'Clic derecho',middle:'Clic central',double:'Doble clic',wheelUp:'Rueda arriba',wheelDown:'Rueda abajo',move:'Mover a una posición'};
 const N_MEDIA = {playpause:'Reproducir o pausar',prev:'Anterior',next:'Siguiente',stop:'Detener'};
 const N_VOL = {up:'Subir',down:'Bajar',set:'Fijar',mute:'Silenciar',unmute:'Activar',toggle:'Alternar silencio de'};
 const UNIDAD = {ms:1, s:1000, min:60000};
+const N_SISTEMA = {lock:'Bloquear el PC', screenoff:'Apagar la pantalla', sleep:'Suspender', restart:'Reiniciar', shutdown:'Apagar'};
+// Suspender, reiniciar y apagar solo van en la pulsación larga o en una tecla con confirmación.
+const PELIGROSAS = new Set(['sleep','restart','shutdown']);
 const PASOS = {
   shortcut:{name:'Atajo', icon:'keyboard', def:()=>({mods:[], key:''})},
   hold:{name:'Mantener o soltar tecla', icon:'down', def:()=>({action:'down', key:'Mayús'})},
@@ -68,6 +71,7 @@ const PASOS = {
   waitwin:{name:'Esperar ventana', icon:'window', def:()=>({program:'', timeout:10})},
   window:{name:'Enfocar o cerrar ventana', icon:'window', def:()=>({action:'focus', program:''})},
   repeat:{name:'Repetir', icon:'repeat', def:()=>({times:2, count:1})},
+  system:{name:'Windows', icon:'power', def:()=>({action:'lock'})},
   program:{name:'Abrir programa, archivo o carpeta', icon:'folder', pcOnly:true, def:()=>({path:'', args:''})},
   script:{name:'Ejecutar script', icon:'terminal', pcOnly:true, def:()=>({lang:'PowerShell', path:''})}
 };
@@ -353,6 +357,7 @@ function resumen(s){
     case 'text': return d.text ? `«${recorta(d.text.replace(/\n/g, ' ⏎ '), 44)}»` : 'Sin texto';
     case 'mouse': return d.action === 'move' ? `Mover a ${num(d.x)}, ${num(d.y)} px` : d.action.startsWith('wheel') ? `${N_RATON[d.action]} · ${num(d.amount)} pasos` : N_RATON[d.action];
     case 'media': return N_MEDIA[d.action];
+    case 'system': return N_SISTEMA[d.action] + (d.action === 'restart' || d.action === 'shutdown' ? ' · tras 10 s' : '');
     case 'volume': {
       const t = d.target === 'mic' ? 'micrófono' : 'volumen';
       if (d.action === 'set') return `Fijar ${t} en ${num(d.value)} %`;
@@ -372,7 +377,9 @@ function resumen(s){
 function validar(s, pasos, i){
   const d = s.data;
   switch (s.type) {
-    case 'shortcut': return d.key ? null : 'Elige la tecla del atajo.';
+    case 'shortcut':
+      if (!d.key) return 'Elige la tecla del atajo.';
+      return d.key === 'Supr' && d.mods.includes('Ctrl') && d.mods.includes('Alt') && d.mods.length === 2 ? 'Windows no deja simular Ctrl+Alt+Supr. Para bloquear el PC usa el paso «Windows».' : null;
     case 'hold': return d.key ? null : 'Elige qué tecla mantener o soltar.';
     case 'text': return d.text ? null : 'Escribe el texto que quieres enviar.';
     case 'web': return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(d.url || '') ? null : 'La dirección debe empezar por http:// o https://.';
@@ -454,6 +461,7 @@ function alEstado(m){
     if (nuevo) { motor.cola = motor.cola.filter(x => x !== t); motor.actual = t; }
     t.i = m.paso; t.total = m.total || t.total;
     t.onPaso?.({ id:m.pasoId }, m.paso);
+    if (m.cuentaAtras) aviso('aviso', `${t.plano?.[m.paso]?.data?.action === 'restart' ? 'Reiniciando' : 'Apagando'} el PC en ${Math.round(m.cuentaAtras / 1000)} s.`, { accion:'Parar', ms:m.cuentaAtras, fn:() => parar(t) });
     if (nuevo) refrescar(t); else progreso(t);
     return;
   }
@@ -1319,7 +1327,7 @@ function formPaso(s){
       ${selTecla(TECLAS)}
       ${enlazable(d) ? `<div><button type="button" class="btn" data-act="discord" data-sid="${id}">${svg('link')}Enlazar con Discord…</button></div>` : ''}
       <div class="fila-botones"><button type="button" class="btn" data-act="grabar" data-sid="${id}">${svg('keyboard')}${ui.editor.grabando === id ? 'Pulsa el atajo en el teclado…' : 'Grabar con teclado'}</button>
-        <select class="sel-comun" data-comun="${id}" aria-label="Elegir un atajo común" style="flex:1 1 220px"><option value="">Atajos comunes…</option>${COMUNES.map((c, i) => `<option value="${i}">${c[0]} · ${[...c[1], c[2]].join(' + ')}</option>`).join('')}</select></div>
+        <select class="sel-comun" data-comun="${id}" aria-label="Elegir un atajo común" style="flex:1 1 220px"><option value="">Atajos comunes…</option>${COMUNES.map((c, i) => `<option value="${i}">${c[0]} · ${c[3] ? 'paso «Windows»' : [...c[1], c[2]].join(' + ')}</option>`).join('')}</select></div>
       <p class="nota">Android se reserva algunos atajos. Si uno no se graba, márcalo con los botones.</p>`;
     case 'hold': return `${seg('action', [['down','Mantener'],['up','Soltar']], 'Acción')}${selTecla(TECLAS_MANTENER)}<p class="nota">Al terminar, fallar o parar la macro se sueltan solas todas las teclas mantenidas.</p>`;
     case 'text': return `<div class="campo"><label for="p-${id}-text">Texto</label><textarea id="p-${id}-text" data-sid="${id}" data-sf="text" rows="3">${esc(d.text)}</textarea></div>
@@ -1329,6 +1337,8 @@ function formPaso(s){
       ${d.action === 'move' ? `<div class="dos">${numero('x', 'X (px)', 0, 10000)}${numero('y', 'Y (px)', 0, 10000)}</div>` : ''}
       ${d.action.startsWith('wheel') ? numero('amount', 'Pasos de rueda', 1, 50) : ''}`;
     case 'media': return seg('action', Object.entries(N_MEDIA), 'Acción');
+    case 'system': return `${sel('action', Object.entries(N_SISTEMA), 'Acción')}
+      <p class="nota">${svg('info')}<span>${d.action === 'lock' || d.action === 'screenoff' ? 'Se hace al momento.' : d.action === 'sleep' ? 'Necesita confirmación o pulsación larga.' : 'Necesita confirmación o pulsación larga. Espera 10 s antes de hacerlo y puedes cancelarlo con Parar. Si un programa tiene algo sin guardar, Windows te lo preguntará.'}</span></p>`;
     case 'volume': return `${seg('target', [['vol','Volumen'],['mic','Micrófono']], 'Qué controla')}
       ${sel('action', [['up','Subir'],['down','Bajar'],['set','Fijar un nivel'],['mute','Silenciar'],['unmute','Activar'],['toggle','Alternar silencio']], 'Acción')}
       ${d.action === 'set' ? numero('value', 'Nivel (%)', 0, 100) : (d.action === 'up' || d.action === 'down') ? numero('value', 'Cantidad (%)', 1, 100) : ''}`;
@@ -1442,7 +1452,7 @@ function cuentaAtras(fn, texto = 'Pon delante la ventana donde quieres probar la
   document.body.append(el); el.querySelector('button').focus();
 }
 function dialogoAnadirPaso(){
-  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Ventanas y web', ['web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Solo desde el PC', ['program','script']]];
+  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Ventanas y web', ['web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Windows', ['system']], ['Solo desde el PC', ['program','script']]];
   const capa = dialogo({ titulo:'Añadir paso',
     cuerpo:grupos.map(([n, ts]) => `<h3 class="grupo">${n}</h3><div class="tipos">${ts.map(t => { const P = PASOS[t]; return `<button class="tipo-paso" data-d="${t}" ${bloqueadoPC(t) ? 'disabled' : ''}>${svg(P.icon)}<span>${P.name}</span>${P.pcOnly ? svg('lock', 'candado') : ''}</button>`; }).join('')}</div>`).join('') +
       (servidor.pc ? '' : `<p class="nota">${svg('lock')}<span>Esto solo se puede editar desde el PC. Así, quien tenga la tablet no puede crear órdenes nuevas que abran programas en tu ordenador.</span></p>`),
@@ -1451,9 +1461,17 @@ function dialogoAnadirPaso(){
       const b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
       const m = macroActual(ui.editor.d), t = b.dataset.d, s = { id:uid('s'), type:t, enabled:true, data:PASOS[t].def() };
       if (t === 'repeat') s.data.count = 1;
-      m.steps.push(s); ui.editor.abierto = s.id; capa.cerrar(); renderEditor();
+      m.steps.push(s); ui.editor.abierto = s.id; capa.cerrar(); asegurarConfirmacion(); renderEditor();
       $(`.paso[data-sid="${s.id}"]`)?.scrollIntoView({ block:'nearest' });
     } });
+}
+// Si la pulsación corta suspende, reinicia o apaga sin confirmación, se la pone (y se avisa).
+function asegurarConfirmacion(){
+  const d = ui.editor?.d; if (!d || d.confirm !== 'none' || (d.type !== 'macro' && d.type !== 'toggle')) return;
+  const corta = [...d.macros.tap.steps, ...(d.type === 'toggle' && d.alt ? d.alt.steps : [])];
+  if (!corta.some(s => s.enabled && s.type === 'system' && PELIGROSAS.has(s.data.action))) return;
+  d.confirm = d.type === 'toggle' || d.macros.longPress ? 'dialog' : 'hold';
+  aviso('info', `Le he puesto la confirmación «${d.confirm === 'hold' ? 'Mantener 1 s' : 'Preguntar'}» a la tecla, para que no se apague el PC por un toque sin querer.`);
 }
 function menuPaso(sid, el){
   const m = macroActual(ui.editor.d), i = m.steps.findIndex(s => s.id === sid), s = m.steps[i];
@@ -1689,7 +1707,7 @@ const A = {
     clearTimeout(e.tGrab);
     if (e.grabando) e.tGrab = setTimeout(() => { if (ui.editor?.grabando) { ui.editor.grabando = null; renderEditor(); aviso('aviso', 'No llegó ningún atajo. Si Android se lo queda, márcalo con los botones.'); } }, 8000);
   },
-  set:el => { const s = pasoPorId(el.dataset.sid); s.data[el.dataset.sf] = el.dataset.v; delete ui.editor.errores[s.id]; renderEditor(); },
+  set:el => { const s = pasoPorId(el.dataset.sid); s.data[el.dataset.sf] = el.dataset.v; delete ui.editor.errores[s.id]; asegurarConfirmacion(); renderEditor(); },
   'cerrar-pantalla':() => { ui.pantalla = null; clearInterval(tEmp); renderCapa(); render(); },
   ajuste:el => {
     const k = el.dataset.k; if (k === 'pin') return cambiarPin();
@@ -1738,8 +1756,14 @@ document.addEventListener('change', e => {
   if (t.id === 'f-zip') { const f = t.files[0]; t.value = ''; importarLista(f); return; }
   const ed = ui.editor; if (!ed) return;
   if (t.id === 'f-color-libre') { renderEditor(); return; }
-  if (t.dataset.comun) { const s = pasoPorId(t.dataset.comun), c = COMUNES[+t.value]; if (s && c) { s.data.mods = [...c[1]]; s.data.key = c[2]; delete ed.errores[s.id]; } renderEditor(); return; }
-  if (t.tagName === 'SELECT' && t.dataset.sf) { const s = pasoPorId(t.dataset.sid); if (s) { s.data[t.dataset.sf] = t.value; delete ed.errores[s.id]; } renderEditor(); }
+  if (t.dataset.comun) {
+    const s = pasoPorId(t.dataset.comun), c = COMUNES[+t.value];
+    // Win+L no se puede simular bien: «Bloquear el PC» pasa a ser el paso «Windows».
+    if (s && c && c[3]) { s.type = c[3]; s.data = { action:c[4] }; delete ed.errores[s.id]; }
+    else if (s && c) { s.data.mods = [...c[1]]; s.data.key = c[2]; delete ed.errores[s.id]; }
+    renderEditor(); return;
+  }
+  if (t.tagName === 'SELECT' && t.dataset.sf) { const s = pasoPorId(t.dataset.sid); if (s) { s.data[t.dataset.sf] = t.value; delete ed.errores[s.id]; } asegurarConfirmacion(); renderEditor(); }
 });
 document.addEventListener('keydown', e => {
   reiniciarAtenuar();

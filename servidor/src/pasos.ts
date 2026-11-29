@@ -30,6 +30,7 @@ export const DatosPaso = {
   waitwin: z.object({ program: programa, timeout: num(1, 600) }),
   window: z.object({ action: z.enum(['focus', 'close']), program: programa }),
   repeat: z.object({ times: num(1, 100), count: num(1, 200) }),
+  system: z.object({ action: z.enum(['lock', 'screenoff', 'sleep', 'restart', 'shutdown']) }),
   // Solo se crean en el PC. La ruta tiene que ser completa (C:\... o \\equipo\...).
   program: z.object({ path: z.string().trim().min(3).max(500).regex(/^([A-Za-z]:\\|\\\\)/, 'Escribe la ruta completa, por ejemplo C:\\Windows\\notepad.exe.'), args: z.string().max(1000).optional().default('') }),
   script: z.object({ lang: z.enum(['PowerShell', 'AutoHotkey']), path: z.string().trim().min(3).max(500).regex(/^([A-Za-z]:\\|\\\\)/, 'Escribe la ruta completa del script.') })
@@ -43,7 +44,18 @@ export const NOMBRE_PASO: Record<TipoPaso, string> = {
   shortcut: 'Atajo', hold: 'Mantener o soltar tecla', text: 'Escribir texto', mouse: 'Ratón', media: 'Multimedia',
   volume: 'Volumen y micrófono', web: 'Abrir web', wait: 'Esperar tiempo', waitwin: 'Esperar ventana',
   window: 'Enfocar o cerrar ventana', repeat: 'Repetir', program: 'Abrir programa', script: 'Ejecutar script',
+  system: 'Windows',
 };
+
+/** Acciones de Windows que solo pueden ir en la pulsación larga o en una tecla con confirmación. */
+export const ACCIONES_PELIGROSAS = new Set(['sleep', 'restart', 'shutdown']);
+/** Acciones de Windows con cuenta atrás antes de ejecutarse (Parar la cancela). */
+export const ACCIONES_CON_CUENTA = new Set(['restart', 'shutdown']);
+export const ORDEN_SISTEMA: Record<string, string> = {
+  lock: 'bloquear', screenoff: 'apagar-pantalla', sleep: 'suspender', restart: 'reiniciar', shutdown: 'apagar',
+};
+export const esPeligroso = (p: { type: string; data: Record<string, unknown> }) =>
+  p.type === 'system' && ACCIONES_PELIGROSAS.has(p.data.action as string);
 
 const UNIDAD = { ms: 1, s: 1000, min: 60000 } as const;
 

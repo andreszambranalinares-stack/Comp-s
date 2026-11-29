@@ -49,6 +49,7 @@ before(async () => {
   });
   const comun: Omit<OpcionesApp, 'hosts'> = {
     datos, emparejamiento: emp, sockets, ayudante, abrirWeb: () => {}, motor,
+    elegir: async tipo => tipo === 'script' ? 'C:\\Scripts\\copia.ps1' : 'C:\\Windows\\notepad.exe',
     autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => [],
   };
   tablet = await crearApp({ ...comun, hosts: () => [HOST()] }, { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });

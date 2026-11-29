@@ -261,6 +261,11 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 | Enfocar o cerrar ventana | Programa | Tablet y PC |
 | Abrir programa, archivo o carpeta | Ruta (con «Examinar…») y argumentos | Solo PC (editor en el navegador del PC) |
 | Ejecutar script | Archivo `.ps1` (PowerShell) o `.ahk` (AutoHotkey); la macro espera a que termine | Solo PC (editor en el navegador del PC) |
+| Windows | Bloquear, apagar la pantalla, suspender, reiniciar o apagar | Tablet y PC |
+
+Suspender, reiniciar y apagar solo van en la pulsación larga o en una tecla con confirmación («Mantener 1 s» o «Preguntar»). Reiniciar y apagar esperan 10 s y **Parar** lo cancela. Nunca se fuerza el cierre de programas: si uno tiene algo sin guardar, Windows lo pregunta.
+
+Windows se reserva Win+L y Ctrl+Alt+Supr. Compás ejecuta Win+L como «Bloquear el PC». Ctrl+Alt+Supr no se puede simular.
 
 La tablet no puede capturar atajos que Android se queda para sí. Por eso también se pueden componer marcando `Ctrl`, `Alt`, `Mayús`, `Win` y una tecla.
 
@@ -420,7 +425,8 @@ Además: autoridad local propia, creada por Compás (la clave no sale del PC; ve
 | --- | --- |
 | PC apagado o suspendido | Reintentos de 1 a 15 s |
 | PC bloqueado | No se envía entrada: «Desbloquea el PC» |
-| Ventana abierta como administrador | «Windows no deja controlar esa ventana» |
+| Ventana abierta como administrador | El paso falla: «La ventana de delante está abierta como administrador y Windows no deja mandarle teclas…» |
+| Windows rechaza bloquear, suspender o apagar | El paso falla con la causa |
 | Juego con antitrampas | Puede ignorar o penalizar entrada simulada; revisa sus normas |
 | Programa movido o borrado | «No encuentro el programa. Elige la ruta en el PC» |
 | IP del PC cambiada | Reserva la IP en el router. Al arrancar se firma otro certificado con la misma autoridad; la tablet no reinstala nada |
@@ -488,6 +494,14 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-24 | El icono de un `.exe` se guarda a 512 px y no se ve pixelado |
 | CA-25 | Los iconos funcionan sin internet |
 | CA-26 | El servidor rechaza nombres de icono que no existen o con caracteres raros |
+| CA-34 | Un atajo Win+L manda la orden `bloquear` y ninguna pulsación |
+| CA-35 | Cada acción del paso «Windows» manda su orden y nada más |
+| CA-36 | Con una ventana de administrador delante, un atajo falla con el aviso y se sueltan las teclas |
+| CA-37 | Suspender, reiniciar o apagar no se guardan ni se ejecutan en una tecla sin confirmación |
+| CA-38 | Reiniciar y apagar esperan la cuenta atrás y **Parar** la cancela sin mandar nada |
+| CA-39 | Una orden caducada no se ejecuta |
+| CA-40 | Con el cuadro «Abrir» abierto, las macros siguen funcionando |
+| CA-41 | Ctrl+Alt+Supr se marca en el editor y el motor lo rechaza |
 | CA-42 | F13 a F24 salen en el grupo «Teclas libres para atajos globales» del selector |
 | CA-43 | La plantilla «Silenciar en Discord» deja un interruptor con F13 en los dos estados y los iconos de micrófono |
 | CA-44 | **Enviar F13 ahora** pulsa F13 en el PC tras 3 s |

@@ -2,13 +2,14 @@
 // (ver servidor/web/panel.js) y se guarda como un único documento con número de revisión.
 import { z } from 'zod';
 import { existeIcono } from './iconos.ts';
+import { esPeligroso } from './pasos.ts';
 
 export const MAX_PROFUNDIDAD = 3;       // carpetas dentro de carpetas
 export const REJILLA = { colsMin: 3, colsMax: 8, filasMin: 2, filasMax: 4 } as const;
 
 // Pasos que la tablet nunca puede crear ni cambiar (CA-10). Solo se editan en el PC.
 export const PASOS_SOLO_PC = new Set(['program', 'script']);
-const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script'] as const;
+const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system'] as const;
 
 const id = z.string().min(1).max(40).regex(/^[\w-]+$/);
 const color = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
@@ -134,6 +135,10 @@ export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false): Probl
       if (f >= l.rows || c >= l.cols) return { codigo: 400, error: `Hay una tecla fuera de la rejilla de «${l.name}».` };
     }
   }
+  // Suspender, reiniciar y apagar necesitan confirmación o pulsación larga, también desde el PC.
+  for (const l of nuevas) for (const k of teclas(l.pages as Pagina[])) {
+    if (faltaConfirmacion(k)) return { codigo: 400, error: MENSAJE_CONFIRMACION };
+  }
   // El PC puede crear pasos de programas y scripts y aprobar teclas importadas.
   if (esPC) return null;
   // Una tecla pendiente de aprobar solo deja de estarlo desde el PC.
@@ -151,6 +156,15 @@ export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false): Probl
     }
   }
   return null;
+}
+
+export const MENSAJE_CONFIRMACION = 'Suspender, reiniciar o apagar el PC necesita confirmación. Ponle «Mantener 1 s» o «Preguntar» a la tecla, o pásalo a la pulsación larga.';
+
+/** ¿La pulsación corta de esta tecla suspende, reinicia o apaga sin pedir confirmación? */
+export function faltaConfirmacion(k: Tecla): boolean {
+  if ((k.type !== 'macro' && k.type !== 'toggle') || (k.confirm ?? 'none') !== 'none') return false;
+  const corta = [...k.macros.tap.steps, ...(k.type === 'toggle' && k.alt ? k.alt.steps : [])];
+  return corta.some(s => s.enabled && esPeligroso(s));
 }
 
 /** Busca una tecla por id en todas las listas y carpetas. */
