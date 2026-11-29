@@ -1,0 +1,51 @@
+# Compás: guía para agentes
+
+Panel táctil de macros: una tablet Android (Brave) controla un PC con Windows 10 por la WiFi de casa. La fuente de verdad es [docs/especificacion.md](docs/especificacion.md). Si el código y la especificación no coinciden, se corrige uno de los dos en el mismo cambio.
+
+## Cómo se trabaja aquí
+
+- Todo va a `main`. Los commits usan la identidad git del usuario y terminan con el coautor de Claude. No se crean ramas `claude/...`.
+- Idioma: español en interfaz, código, comentarios, commits y documentación. Los nombres de mensajes del protocolo (`hello`, `snapshot`, `press`) siguen en inglés porque así están en la especificación.
+- Cada tarea parte de una ficha en [docs/tareas](docs/tareas/). Usa la [plantilla](docs/tareas/plantilla.md).
+- Las decisiones que cambian la especificación se anotan en [docs/decisiones](docs/decisiones/).
+- Antes de dar algo por terminado: `npm run comprobar` (tipos, pruebas y documentación).
+
+## Estructura
+
+```text
+servidor/src/        Servidor Node (TypeScript sin compilar: Node lo ejecuta directamente)
+servidor/web/        Páginas del panel y de la ventana del PC (HTML, CSS y JS sin compilar)
+servidor/test/       Pruebas con node:test
+maqueta/             Maqueta de la fase 0 (HTML autónomo)
+recursos/            Logo
+docs/                Especificación, tareas y decisiones
+```
+
+## Comandos
+
+| Comando | Para qué |
+| --- | --- |
+| `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
+| `npm run prueba` | Pruebas |
+| `npm run tipos` | Comprobación de tipos |
+| `npm run doc` | Revisa los Markdown con markdownlint |
+| `npm run comprobar` | Las tres cosas anteriores |
+| `node maqueta/empaquetar.mjs` | Regenera `maqueta/index.html` tras tocar `compas.html` |
+
+`COMPAS_DATOS=<carpeta>` cambia la carpeta de datos (por defecto `%LOCALAPPDATA%\Compás`).
+
+## Reglas que no se rompen
+
+- Sin emparejar no se lee ni se ejecuta nada (CA-04). Toda ruta nueva que dé datos o actúe usa `soloTablet` o `soloPC`.
+- La ventana del PC solo escucha en `127.0.0.1`. La tablet nunca llega a rutas `/api/pc/*`.
+- Las peticiones que cambian algo exigen `Origin` igual al `Host` y la cabecera `X-Compas: 1`.
+- Todo lo que entra por red se valida con Zod en `protocolo.ts`.
+- Nunca se construye código (AutoHotkey, PowerShell) juntando texto del usuario.
+- No se registran tokens, códigos ni texto de macros (CA-14).
+- Nada de recursos de terceros en tiempo de ejecución: fuentes e iconos van incluidos.
+
+## Estilo
+
+- Tokens de color y medidas de la especificación, §4. Teclas de 96 px como mínimo y objetivos táctiles de 48 px.
+- Mensajes de error con causa y solución, en frases cortas.
+- Pruebas con nombres que describen el comportamiento, en español.

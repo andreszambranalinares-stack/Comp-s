@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compás en el PC</title>
+<link rel="icon" href="/recursos/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/pc.js"></script>
+</head>
+<body>
+<header class="cabecera">
+  <img src="/recursos/logo.svg" alt="">
+  <h1>Compás en el PC</h1>
+  <span class="estado suave" id="version"></span>
+</header>
+
+<main class="centro">
+  <div class="tarjeta">
+    <section aria-labelledby="t-emparejar">
+      <h2 id="t-emparejar">Emparejar una tablet</h2>
+      <ol class="pasos">
+        <li>Instala el certificado en la tablet (una sola vez). Mira «Certificado» más abajo.</li>
+        <li>En la tablet, abre en Brave: <strong id="direcciones">…</strong></li>
+        <li>Toca <strong>Mostrar código</strong> y escríbelo en la tablet.</li>
+      </ol>
+    </section>
+
+    <section class="fila" aria-live="polite">
+      <div id="caja-codigo" hidden>
+        <p class="grande" id="codigo"></p>
+        <p class="suave" id="cuenta"></p>
+      </div>
+      <button class="principal" type="button" id="mostrar">Mostrar código</button>
+      <button type="button" id="anular" hidden>Anular código</button>
+    </section>
+
+    <section aria-labelledby="t-dispositivos">
+      <h2 id="t-dispositivos">Tablets emparejadas</h2>
+      <p class="suave" id="sin-dispositivos">Ninguna todavía.</p>
+      <ul class="lista" id="dispositivos"></ul>
+    </section>
+
+    <details>
+      <summary>Certificado</summary>
+      <div class="fila">
+        <p>La tablet necesita confiar en la autoridad local de Compás. Su clave privada no sale de este PC.</p>
+        <a class="boton" href="/compas-autoridad.crt" download>Descargar certificado</a>
+      </div>
+      <ol class="pasos">
+        <li>Pasa <code>compas-autoridad.crt</code> a la tablet por cable USB.</li>
+        <li>En la tablet: Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA. El nombre del menú puede cambiar un poco según la versión.</li>
+        <li>Comprueba que esta huella coincide con la de la tablet, en «Comprobar el certificado».</li>
+      </ol>
+      <p class="huella" id="huella"></p>
+    </details>
+    <p class="mensaje error" id="error" role="alert" hidden></p>
+  </div>
+</main>
+</body>
+</html>

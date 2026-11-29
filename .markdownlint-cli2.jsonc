@@ -1,0 +1,11 @@
+{
+  // Revisa toda la documentación del proyecto con `npm run doc`.
+  "config": {
+    "default": true,
+    "MD013": false,       // líneas largas: los párrafos van en una sola línea
+    "MD024": { "siblings_only": true },
+    "MD033": false        // se permite HTML puntual
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/**"]
+}

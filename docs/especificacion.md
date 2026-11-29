@@ -56,7 +56,7 @@ Fuera del alcance: Ubuntu, uso desde fuera de casa, tienda de plugins, varios PC
 
 1. Instalas Compás en el PC.
 2. El PC muestra un asistente con la dirección, el certificado y un código.
-3. Pasas el certificado público a la tablet por cable USB y lo instalas. Después abres la dirección y escribes el código.
+3. Pasas el certificado público a la tablet (por cable USB o descargándolo desde el panel), compruebas que su huella coincide con la del PC y lo instalas. Después abres la dirección en Brave y escribes el código.
 4. Añades Compás a la pantalla de inicio.
 5. Ves una lista vacía con una sola invitación: **Crear tu primera tecla**.
 
@@ -402,7 +402,7 @@ Compás puede escribir y abrir programas en tu PC. Se trata como una herramienta
 
 Un atajo como `Win+R` seguido de texto puede abrir programas. Por eso **un dispositivo emparejado equivale a tener acceso al teclado**. Se puede activar «Toda edición solo desde el PC», recomendado si compartes la tablet.
 
-Además: certificado local con mkcert (la clave de la autoridad no sale del PC), puerto abierto solo en red privada, sin redirección en el router y sin ejecutar como administrador.
+Además: autoridad local propia, creada por Compás (la clave no sale del PC; ver [decisión 0001](decisiones/0001-autoridad-local-propia.md)); ventana del PC solo en `127.0.0.1` ([decisión 0002](decisiones/0002-ventana-del-pc-en-bucle-local.md)); token de cada tablet en una galleta `HttpOnly` y guardado como hash; puerto abierto solo en red privada, sin redirección en el router y sin ejecutar como administrador.
 
 ## 12. Fallos y casos límite
 
@@ -413,7 +413,7 @@ Además: certificado local con mkcert (la clave de la autoridad no sale del PC),
 | Ventana abierta como administrador | «Windows no deja controlar esa ventana» |
 | Juego con antitrampas | Puede ignorar o penalizar entrada simulada; revisa sus normas |
 | Programa movido o borrado | «No encuentro el programa. Elige la ruta en el PC» |
-| IP del PC cambiada | Reserva la IP en el router; el asistente regenera el certificado |
+| IP del PC cambiada | Reserva la IP en el router. Al arrancar se firma otro certificado con la misma autoridad; la tablet no reinstala nada |
 | Puerto ocupado | El PC propone otro |
 | Certificado caducado | Aviso previo de 30 días y renovación guiada |
 | Teclado con otra distribución | El texto se envía como caracteres, no como posiciones |
@@ -501,7 +501,7 @@ Más adelante, si lo echas en falta: cambio de lista según la aplicación activ
 | [SortableJS](https://github.com/SortableJS/Sortable) | Arrastrar teclas |
 | [Fontsource](https://github.com/fontsource/fontsource) | Fuentes locales |
 | [AutoHotkey](https://github.com/AutoHotkey/AutoHotkey) | Entrada en Windows |
-| [mkcert](https://github.com/FiloSottile/mkcert) | Certificado local |
+| [node-forge](https://github.com/digitalbazaar/forge) | Autoridad y certificado local (sustituye a mkcert) |
 | [sharp](https://github.com/lovell/sharp) | Imágenes |
 | [ws](https://github.com/websockets/ws) | Tiempo real |
 | [Zod](https://github.com/colinhacks/zod) | Validación |

@@ -8,11 +8,31 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 
 | Fase | Entrega | Estado |
 | --- | --- | --- |
-| 0 | Maqueta táctil con estilo y editor | Lista para revisar en la tablet |
-| 1 | Servidor, certificado y emparejamiento | Pendiente |
+| 0 | Maqueta táctil con estilo y editor | Aprobada en el móvil, falta la tablet |
+| 1 | Servidor, certificado y emparejamiento | Hecha, falta probar en la tablet |
 | 2 | Listas, teclas, imágenes y edición | Pendiente |
 | 3 | Motor, pasos y seguridad de edición | Pendiente |
 | 4 | Importación, instalador y copias | Pendiente |
+
+## Arrancar Compás (fase 1)
+
+Necesitas Node 22.13 o posterior.
+
+```sh
+npm install
+npm run inicio
+```
+
+La consola muestra la ventana del PC (`http://localhost:8444`), la dirección para la tablet y la ruta del certificado. La primera vez Windows pregunta si Node puede usar la red: permite solo **Redes privadas**.
+
+En la tablet:
+
+1. Instala el certificado `compas-autoridad.crt` (Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA).
+2. Abre en Brave la dirección que muestra el PC, por ejemplo `https://192.168.1.131:8443`.
+3. En el PC toca **Mostrar código** y escríbelo en la tablet.
+4. En Brave: menú › **Añadir a la pantalla de inicio**.
+
+Las fichas de cada tarea están en [docs/tareas](docs/tareas/) y las decisiones en [docs/decisiones](docs/decisiones/). Las instrucciones para agentes están en [CLAUDE.md](CLAUDE.md).
 
 ## Maqueta (fase 0)
 
@@ -60,7 +80,13 @@ node maqueta/empaquetar.mjs
 ## Estructura
 
 ```text
+CLAUDE.md                Guía para agentes: reglas, comandos y estructura
 docs/especificacion.md   Especificación del producto
+docs/tareas/             Una ficha por tarea, con plantilla
+docs/decisiones/         Decisiones que cambian la especificación
+servidor/src/            Servidor (Node y TypeScript)
+servidor/web/            Panel de la tablet y ventana del PC
+servidor/test/           Pruebas
 maqueta/compas.html      Código de la maqueta
 maqueta/index.html       Maqueta lista para abrir (generada)
 maqueta/empaquetar.mjs   Genera index.html a partir de compas.html

@@ -1,0 +1,33 @@
+{
+  "name": "compas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Panel táctil de macros para controlar un PC con Windows desde una tablet",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "inicio": "node servidor/src/principal.ts",
+    "prueba": "node --test --test-timeout=30000 --experimental-test-isolation=none \"servidor/test/*.test.ts\"",
+    "tipos": "tsc --noEmit -p servidor",
+    "doc": "markdownlint-cli2",
+    "comprobar": "npm run tipos && npm run prueba && npm run doc"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.7",
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "@fontsource/barlow-semi-condensed": "^5.3.0",
+    "fastify": "^5.12.8",
+    "node-forge": "^1.4.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/node-forge": "^1.3.14",
+    "@types/ws": "^8.18.2",
+    "markdownlint-cli2": "^0.24.2",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,62 @@
+// Punto de entrada: prepara datos y certificados, arranca las dos apps y muestra cómo emparejar.
+import { join } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import type { WebSocket } from 'ws';
+import { asegurarCarpeta, carpetaDatos, guardarAjustes, leerAjustes, nombresDelPC, PUERTO_INICIAL, VERSION } from './config.ts';
+import { prepararCertificados } from './certificado.ts';
+import { Datos } from './datos.ts';
+import { Emparejamiento } from './emparejamiento.ts';
+import { crearApp, type OpcionesApp } from './app.ts';
+
+const datosDir = asegurarCarpeta(carpetaDatos());
+const ajustes = leerAjustes(datosDir);
+const { ips, dns } = nombresDelPC();
+const certs = prepararCertificados(datosDir, ips, dns);
+const datos = new Datos(join(datosDir, 'compas.db'));
+const emparejamiento = new Emparejamiento();
+const sockets = new Map<string, Set<WebSocket>>();
+
+/** Escucha en el primer puerto libre a partir de `desde`. */
+async function escuchar(app: FastifyInstance, host: string, desde: number): Promise<number> {
+  for (let p = desde; p < desde + 20; p++) {
+    try { await app.listen({ host, port: p }); return p; }
+    catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw e; }
+  }
+  throw new Error(`No hay ningún puerto libre entre ${desde} y ${desde + 19}`);
+}
+
+let puertoTablet = ajustes.puerto ?? PUERTO_INICIAL;
+let puertoPC = puertoTablet + 1;
+
+const comun: Omit<OpcionesApp, 'hosts'> = {
+  datos, emparejamiento, sockets, registro: true,
+  autoridad: { pem: certs.autoridad, huella: certs.huella },
+  direcciones: () => nombresDelPC().ips.filter(ip => ip !== '127.0.0.1').map(ip => `https://${ip}:${puertoTablet}`),
+};
+
+const tablet = await crearApp({ ...comun, hosts: () => [...ips, ...dns].map(h => `${h}:${puertoTablet}`) },
+  { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });
+puertoTablet = await escuchar(tablet, '0.0.0.0', puertoTablet);
+if (puertoTablet !== ajustes.puerto) guardarAjustes(datosDir, { ...ajustes, puerto: puertoTablet });
+
+const pc = await crearApp({ ...comun, hosts: () => [`localhost:${puertoPC}`, `127.0.0.1:${puertoPC}`] }, { tipo: 'pc' });
+puertoPC = await escuchar(pc, '127.0.0.1', puertoTablet + 1);
+
+const dias = Math.round((certs.caduca.getTime() - Date.now()) / 86_400_000);
+console.log(`
+  Compás ${VERSION}
+
+  Ventana del PC:   http://localhost:${puertoPC}
+  Desde la tablet:  ${comun.direcciones().join('  ') || '(no se detecta ninguna red local)'}
+
+  Certificado para instalar en la tablet:
+    ${certs.rutaAutoridad}
+    Huella SHA-256: ${certs.huella}
+  ${certs.regenerado ? 'Certificado del servidor renovado. ' : ''}Caduca en ${dias} días.
+
+  Datos en ${datosDir}
+`);
+
+const cerrar = async () => { await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0); };
+process.on('SIGINT', cerrar);
+process.on('SIGTERM', cerrar);

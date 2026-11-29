@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Compás</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/recursos/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/recursos/logo-192.png">
+<link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/panel.js"></script>
+</head>
+<body>
+<header class="cabecera">
+  <img src="/recursos/logo.svg" alt="">
+  <h1>Compás</h1>
+  <span class="estado pastilla aviso" id="estado" role="status" aria-live="polite">Conectando</span>
+</header>
+
+<main class="centro">
+  <!-- Cargando -->
+  <section class="tarjeta" id="v-cargando" aria-busy="true">
+    <p class="suave">Buscando el PC…</p>
+  </section>
+
+  <!-- Emparejar -->
+  <form class="tarjeta" id="v-emparejar" hidden novalidate>
+    <h2>Emparejar esta tablet</h2>
+    <p>En el PC, abre Compás y toca <strong>Mostrar código</strong>. Después escribe aquí las 6 cifras.</p>
+    <div class="codigo" id="casillas" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <label class="suave" for="codigo">Código del PC
+      <input id="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" aria-describedby="error">
+    </label>
+    <label for="nombre">Nombre de esta tablet
+      <input id="nombre" maxlength="40" autocomplete="off" value="Tablet">
+    </label>
+    <p class="mensaje error" id="error" role="alert" hidden></p>
+    <button class="principal" type="submit" id="enviar" disabled>Emparejar</button>
+    <details>
+      <summary>Comprobar el certificado</summary>
+      <p class="suave">Esta huella debe coincidir con la que muestra el PC. Si no coincide, no sigas.</p>
+      <p class="huella" id="huella"></p>
+    </details>
+  </form>
+
+  <!-- Emparejada -->
+  <section class="tarjeta" id="v-listo" hidden>
+    <h2>Tablet emparejada</h2>
+    <p id="texto-listo">Esta tablet ya puede usar Compás.</p>
+    <p class="suave">Las listas y teclas llegan en la siguiente fase. Por ahora puedes comprobar que la conexión aguanta: apaga la WiFi un momento y vuelve a encenderla.</p>
+    <p class="mensaje aviso" id="aviso-pantalla" hidden>Este navegador no deja mantener la pantalla encendida. En Android, sube el tiempo en Ajustes › Pantalla › Tiempo de espera de la pantalla.</p>
+    <div class="fila">
+      <button class="peligro" type="button" id="olvidar">Olvidar esta tablet</button>
+    </div>
+  </section>
+
+  <!-- Error -->
+  <section class="tarjeta" id="v-error" hidden>
+    <h2 id="error-titulo">No encuentro el PC</h2>
+    <p id="error-texto">Comprueba que el PC está encendido, que Compás está abierto y que los dos estáis en la misma WiFi.</p>
+    <button class="principal" type="button" id="reintentar">Reintentar ahora</button>
+  </section>
+</main>
+</body>
+</html>
