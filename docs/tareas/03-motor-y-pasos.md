@@ -37,7 +37,10 @@ Además hay pruebas con Windows de verdad (`npm run prueba:real`): escriben en u
 - **Win + D solo pulsaba la D.** AutoHotkey suelta los modificadores entre dos `Send`, y Win y la D iban en órdenes distintas. Ahora cada atajo es un único `Send` con `{Blind}`.
 - **Las letras salían siempre en mayúscula.** `{D}` añade Mayús en AutoHotkey; ahora se envían en minúscula.
 - **El texto podía llevar basura al final.** El búfer decodificado no terminaba en cero; ahora sí.
-- **El ratón fallaba con coordenadas negativas** (segunda pantalla a la izquierda). Ahora se admiten.
+- **El ratón acababa en otra pantalla con varios monitores.** `MouseMove` con SendInput normaliza respecto a la pantalla principal; ahora se usa `SetCursorPos` y se admiten coordenadas negativas.
+- Las pruebas reales no usan Ctrl + A: en el Bloc de notas en español es «Abrir» (seleccionar todo es Ctrl + E). Ojo con esto al crear macros: los atajos de los programas dependen del idioma.
+
+Resultado de `npm run prueba:real` el 2026-11-29: 14 de 14 (texto con tildes y símbolos, velocidades, atajos de 2 y 3 teclas, Win + R, Win + D, mantener y soltar, volumen, micrófono, ratón, ventanas y Parar).
 - **Un error inesperado abría un cuadro de AutoHotkey en el escritorio.** Ahora el ayudante se cierra en silencio y Node lo vuelve a abrir.
 
 ## Pendiente de probar en la tablet

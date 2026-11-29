@@ -117,8 +117,11 @@ Ejecutar(orden, a) {
             n := Entero(a[2], 1, 50)
             Click((a[1] = "up" ? "WheelUp " : "WheelDown ") n)
         case "mover":
+            ; SetCursorPos usa coordenadas de pantalla tal cual. MouseMove con SendInput las normaliza
+            ; respecto a la pantalla principal y, con varias pantallas, el ratón acababa en otra.
             ; Con varias pantallas las coordenadas pueden ser negativas.
-            MouseMove Entero(a[1], -100000, 100000), Entero(a[2], -100000, 100000), 0
+            if !DllCall("SetCursorPos", "Int", Entero(a[1], -100000, 100000), "Int", Entero(a[2], -100000, 100000))
+                throw Error("raton-no-se-movio")
         case "existe":
             ; Node pregunta cada 100 ms en vez de bloquear aquí: así «Parar» responde al momento.
             return WinExist(Exe(a[1])) ? "1" : "0"
