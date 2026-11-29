@@ -40,8 +40,9 @@ Además hay pruebas con Windows de verdad (`npm run prueba:real`): escriben en u
 - **El ratón acababa en otra pantalla con varios monitores.** `MouseMove` con SendInput normaliza respecto a la pantalla principal; ahora se usa `SetCursorPos` y se admiten coordenadas negativas.
 - Las pruebas reales no usan Ctrl + A: en el Bloc de notas en español es «Abrir» (seleccionar todo es Ctrl + E). Ojo con esto al crear macros: los atajos de los programas dependen del idioma.
 
-Resultado de `npm run prueba:real` el 2026-11-29: 14 de 14 (texto con tildes y símbolos, velocidades, atajos de 2 y 3 teclas, Win + R, Win + D, mantener y soltar, volumen, micrófono, ratón, ventanas y Parar).
 - **Un error inesperado abría un cuadro de AutoHotkey en el escritorio.** Ahora el ayudante se cierra en silencio y Node lo vuelve a abrir.
+
+Resultado de `npm run prueba:real` el 2026-11-29: 14 de 14 (texto con tildes y símbolos, velocidades, atajos de 2 y 3 teclas, Win + R, Win + D, mantener y soltar, volumen, micrófono, ratón, ventanas y Parar).
 
 ## Pendiente de probar en la tablet
 
