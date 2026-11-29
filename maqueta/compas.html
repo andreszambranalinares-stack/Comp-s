@@ -415,8 +415,13 @@ let S = cargar() || fabrica();
 let avisadoEspacio = false;
 function guardar(){
   try { localStorage.setItem(CLAVE, JSON.stringify(S)); avisadoEspacio = false; }
-  catch {
-    if (!avisadoEspacio) { avisadoEspacio = true; aviso('error', 'No queda espacio en este navegador para guardar los cambios. Quita alguna imagen y vuelve a intentarlo.'); }
+  catch (e) {
+    if (avisadoEspacio) return;
+    avisadoEspacio = true;
+    const lleno = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
+    aviso('error', lleno
+      ? 'No queda espacio en este navegador para guardar los cambios. Quita alguna imagen y vuelve a intentarlo.'
+      : 'Este navegador no deja guardar los cambios, así que se perderán al cerrar. Sal del modo privado o ábrela desde una dirección web.');
   }
 }
 const ui = { nav:{ listId:null, path:[], page:{} }, editando:false, plegada:false, editor:null, pantalla:null, emp:null,
