@@ -56,7 +56,8 @@ node maqueta/empaquetar.mjs
 - Pasos: atajo (con grabación desde teclado y lista de atajos comunes), mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir web, esperar tiempo o ventana, enfocar o cerrar ventana y repetir. Validación con mensajes concretos.
 - Abrir programas y ejecutar scripts aparecen bloqueados: «Esto solo se puede editar desde el PC».
 - Probar con cuenta atrás de 3 s, pulsación larga, confirmación (mantener 1 s o preguntar), interruptores de dos estados, cola de hasta 5 macros y botón **Parar**.
-- Ajustes del panel: pantalla encendida, atenuar, vibración, sonido, última lista y PIN de edición.
+- Ajustes del panel: pantalla completa, pantalla encendida, atenuar, vibración, sonido, última lista y PIN de edición.
+- Pensada para Brave en la tablet: deslizar hacia abajo no recarga la página y mantener pulsado no abre el menú del navegador.
 - Pantalla de emparejamiento con caducidad de 2 min y 5 intentos (código de la maqueta: `482913`).
 - En **Ajustes › Solo en la maqueta** puedes simular sin conexión, reconexión, PC bloqueado, fallo de un paso, «toda edición solo desde el PC», cargar listas de ejemplo o volver al estado de fábrica.
 

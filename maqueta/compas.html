@@ -16,9 +16,10 @@
   --hueco:12px; --margen:16px; --k:120px; --lateral:200px;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none} /* sin «tirar para recargar» de Brave */
+img{-webkit-touch-callout:none;-webkit-user-drag:none}
 body{margin:0;background:var(--fondo);color:var(--texto);font:400 1rem/1.45 var(--f-ui);overflow:hidden;
-  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 button{font:inherit;color:inherit}
 input,textarea,select{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
 :focus-visible{outline:3px solid var(--foco);outline-offset:2px}
@@ -1438,6 +1439,11 @@ document.addEventListener('pointerdown', e => {
 });
 
 // ================= ajustes y emparejar =================
+// Instalada como app ya va a pantalla completa; en una pestaña normal se ofrece activarla.
+const pantallaCompletaPosible = () => document.fullscreenEnabled && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+document.addEventListener('fullscreenchange', () => { const b = $('#b-completa'); if (b) b.textContent = document.fullscreenElement ? 'Salir' : 'Activar'; });
+// Mantener pulsado abre el menú del navegador (guardar imagen, copiar…) y choca con la pulsación larga de las teclas.
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
 function ajustesHTML(){
   const st = S.settings, dm = S.demo;
   const sw = (id, on, act = 'ajuste') => `<button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="aj-${id}" data-act="${act}" data-k="${id}"><span class="pista"></span></button>`;
@@ -1448,6 +1454,7 @@ function ajustesHTML(){
     <div class="ajustes-cuerpo"><div>
       <section class="bloque ajustes"><h3>Pantalla</h3>
         ${fila('awake', 'Mantener la pantalla encendida', ui.wakeFallo && st.awake ? 'Este navegador no deja mantenerla encendida. En Android, sube el tiempo en Ajustes › Pantalla › Tiempo de espera de la pantalla.' : 'Mientras Compás está abierto.', sw('awake', st.awake))}
+        ${pantallaCompletaPosible() ? fila('completa', 'Pantalla completa', 'Oculta la barra de Brave. Para que sea siempre así, usa menú › Añadir a la pantalla de inicio.', `<button class="btn" data-act="pantalla-completa" id="b-completa">${document.fullscreenElement ? 'Salir' : 'Activar'}</button>`) : ''}
         ${fila('dim', 'Atenuar tras un rato sin usar', 'Al atenuar, el primer toque solo despierta el panel.', segm('dim', 'atenuar', [[0, 'Nunca'], [1, '1 min'], [5, '5 min'], [10, '10 min']], st.dim))}
         ${fila('ultima', 'Abrir la última lista usada', '', sw('ultima', st.ultima))}
       </section>
@@ -1659,7 +1666,11 @@ const A = {
     else { p.intentos--; p.error = p.intentos > 0 ? `Ese código no coincide. ${p.intentos === 1 ? 'Queda 1 intento' : `Quedan ${p.intentos} intentos`}.` : 'Has agotado los 5 intentos. Pide un código nuevo en el PC.'; }
     renderCapa(); if (!p.ok) $('#codigo')?.focus();
   },
-  'emp-nuevo':() => abrirEmparejar()
+  'emp-nuevo':() => abrirEmparejar(),
+  'pantalla-completa':() => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => aviso('error', 'Este navegador no deja usar la pantalla completa. Usa menú › Añadir a la pantalla de inicio.'));
+  }
 };
 document.addEventListener('click', e => {
   // Tras un toque que ya se ha atendido, el navegador manda un clic. Si en ese momento hay
