@@ -1,0 +1,507 @@
+# Compás
+
+Panel táctil de macros para controlar un PC con Windows desde una tablet TCL Tab 11.
+
+La tablet muestra teclas. Al tocar una, el PC ejecuta la secuencia de acciones que le hayas dado. Todo ocurre dentro de la WiFi de casa, sin cuentas ni nube.
+
+## Índice
+
+1. [Cómo leer este documento](#1-cómo-leer-este-documento)
+2. [Principios](#2-principios)
+3. [Recorridos de uso](#3-recorridos-de-uso)
+4. [Diseño visual](#4-diseño-visual)
+5. [Pantallas](#5-pantallas)
+6. [Listas, páginas, carpetas y teclas](#6-listas-páginas-carpetas-y-teclas)
+7. [Macros](#7-macros)
+8. [Usabilidad y accesibilidad](#8-usabilidad-y-accesibilidad)
+9. [Arquitectura](#9-arquitectura)
+10. [Datos y protocolo](#10-datos-y-protocolo)
+11. [Seguridad](#11-seguridad)
+12. [Fallos y casos límite](#12-fallos-y-casos-límite)
+13. [Instalación y mantenimiento](#13-instalación-y-mantenimiento)
+14. [Calidad y pruebas](#14-calidad-y-pruebas)
+15. [Plan de construcción](#15-plan-de-construcción)
+16. [Herramientas y referencias](#16-herramientas-y-referencias)
+17. [Pendiente de ti](#17-pendiente-de-ti)
+
+## 1. Cómo leer este documento
+
+| Término | Significado |
+| --- | --- |
+| Tecla | Botón de la rejilla |
+| Página | Una rejilla de teclas |
+| Lista | Conjunto de páginas para una actividad |
+| Carpeta | Tecla que abre otra rejilla dentro de la lista |
+| Macro | Secuencia de pasos asociada a una tecla |
+| Paso | Una acción suelta, como pulsar un atajo o esperar |
+| PC | El ordenador que ejecuta las acciones |
+| Panel | La interfaz que se ve en la tablet |
+
+Cada requisito comprobable lleva un código (`CA-01`) y se verifica en la [sección 14](#14-calidad-y-pruebas).
+
+## 2. Principios
+
+1. **Vacío de fábrica.** No hay teclas, listas con contenido ni macros de ejemplo.
+2. **Nada se edita en archivos.** Todo se hace desde la interfaz.
+3. **Respuesta inmediata.** Cada toque se ve antes de que el PC conteste.
+4. **Nada silencioso.** Si algo falla, se dice qué ha pasado y cómo arreglarlo.
+5. **Nada irreversible sin salida.** Borrar se puede deshacer.
+6. **Local.** Funciona sin internet y no envía datos a nadie.
+
+Fuera del alcance: Ubuntu, uso desde fuera de casa, tienda de plugins, varios PC a la vez y aplicación nativa de Android.
+
+## 3. Recorridos de uso
+
+### Primera vez
+
+1. Instalas Compás en el PC.
+2. El PC muestra un asistente con la dirección, el certificado y un código.
+3. Pasas el certificado público a la tablet por cable USB y lo instalas. Después abres la dirección y escribes el código.
+4. Añades Compás a la pantalla de inicio.
+5. Ves una lista vacía con una sola invitación: **Crear tu primera tecla**.
+
+### Crear una tecla
+
+1. Tocas **Editar** y después un hueco.
+2. Eliges imagen, nombre y color.
+3. Añades pasos a la macro.
+4. Tocas **Probar**.
+5. Tocas **Guardar**.
+
+### Uso diario
+
+Enciendes el PC. Compás arranca sola. La tablet reconecta sin pedir nada y abre la última lista usada.
+
+## 4. Diseño visual
+
+Estilo elegido: **negro, teclas a color, protagonismo para tus imágenes**. Se inspira en la lógica de un Stream Deck físico sin copiar su marca ni sus recursos.
+
+### Colores de interfaz
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--fondo` | `#000000` | Fondo del panel |
+| `--superficie` | `#141414` | Hueco vacío y barra lateral |
+| `--elevado` | `#262626` | Tecla sin color, menús y diálogos |
+| `--borde` | `#6B6B6B` | Contornos y campos |
+| `--texto` | `#FFFFFF` | Texto principal |
+| `--texto-suave` | `#A3A3A3` | Texto secundario |
+| `--foco` | `#60A5FA` | Selección y foco |
+| `--ok` | `#4ADE80` | Conectado |
+| `--aviso` | `#FBBF24` | Reconectando |
+| `--error` | `#F87171` | Mensajes y bordes de error |
+
+### Colores de tecla
+
+Todos admiten texto e iconos blancos.
+
+| Nombre | Valor |
+| --- | --- |
+| Grafito | `#262626` |
+| Azul | `#1D4ED8` |
+| Rojo | `#B91C1C` |
+| Verde | `#166534` |
+| Violeta | `#6D28D9` |
+| Naranja | `#9A3412` |
+| Rosa | `#9D174D` |
+
+Se permite un color personalizado. El texto cambia solo a negro o blanco según cuál contraste más.
+
+### Tipografía
+
+| Uso | Fuente | Tamaño |
+| --- | --- | --- |
+| Nombre de tecla | Barlow Semi Condensed 600 | 16 px, máximo 2 líneas |
+| Título de lista | Barlow Semi Condensed 600 | 24 px |
+| Editor y avisos | Atkinson Hyperlegible 400 y 700 | 16 px |
+| Texto secundario | Atkinson Hyperlegible 400 | 14 px |
+
+Las fuentes van incluidas en la aplicación.
+
+### Medidas y formas
+
+| Elemento | Especificación |
+| --- | --- |
+| Tecla | Cuadrada, radio 14 px, mínimo 96 px |
+| Separación | 12 px entre teclas, 16 px al borde |
+| Pestaña de lista | 48 px de alto, radio 8 px |
+| Botones y campos | 48 px de alto, radio 8 px |
+| Diálogos | Radio 16 px, ancho máximo 640 px |
+| Icono | 40 % del lado de la tecla |
+| Imagen propia | Ocupa toda la tecla |
+| Nombre sobre imagen | Banda negra al 70 % en la parte inferior |
+
+Sin degradados, brillos ni sombras decorativas.
+
+### Movimiento
+
+| Momento | Efecto |
+| --- | --- |
+| Pulsar | Escala a 0,94 en 60 ms |
+| Soltar | Vuelve en 120 ms |
+| Ejecutando | Barra de progreso inferior |
+| Correcto | Borde `--ok` durante 400 ms |
+| Cambiar de página | Deslizamiento de 160 ms |
+
+Con `prefers-reduced-motion` solo cambian colores y bordes.
+
+### Logo
+
+Cuadrado negro con cuatro teclas en 2 x 2: azul, grafito, grafito y rojo. La roja aparece un 6 % más pequeña, como pulsada. Se entrega en SVG y en PNG de 192 y 512 px, con versión adaptable para Android.
+
+## 5. Pantallas
+
+### Panel
+
+```text
++---------------+------------------------------------------+
+| Compás        | Nombre de lista     (estado)  [Parar][E] |
+|               |                                          |
+| [Lista 1]     |  [   ] [   ] [   ] [   ] [   ]           |
+| [Lista 2]     |  [   ] [   ] [   ] [   ] [   ]           |
+|               |  [   ] [   ] [   ] [   ] [   ]           |
+| + Nueva lista |                 o . .                    |
+| Ajustes       |                                          |
++---------------+------------------------------------------+
+```
+
+`Parar` solo aparece mientras hay una macro en marcha. `E` es **Editar**.
+
+### Inventario
+
+| Pantalla | Contenido |
+| --- | --- |
+| Emparejar | Código y estado de la conexión |
+| Panel | Listas, rejilla, páginas y estado |
+| Editor de tecla | Vista previa, apariencia y pasos |
+| Selector de imagen | Subir, logos, iconos e icono de programa |
+| Gestión de listas | Crear, ordenar, duplicar, importar y exportar |
+| Ajustes del panel | Pantalla, vibración, sonido y bloqueo de edición |
+| Ajustes del PC | Dispositivos, aprobaciones, copias, registro y arranque |
+
+### Estados que toda pantalla contempla
+
+| Estado | Qué se ve |
+| --- | --- |
+| Cargando | Rejilla en gris, sin saltos de tamaño |
+| Vacío | Una acción clara para empezar |
+| Sin conexión | Teclas atenuadas y «Sin conexión con el PC. Reintentando» |
+| Error | Causa, solución y botón para reintentar |
+| Sin permiso | «Esto solo se puede editar desde el PC» |
+
+### Orientación
+
+Horizontal como principal: barra lateral de 200 px, plegable. En vertical las listas pasan arriba y la rejilla se reorganiza sin cambiar el orden de las teclas.
+
+## 6. Listas, páginas, carpetas y teclas
+
+### Listas
+
+- Crear, renombrar, duplicar, reordenar y borrar.
+- Color propio e imagen opcional.
+- Rejilla de 3 x 2 a 8 x 4. Por defecto, 5 x 3.
+- Si una rejilla no cabe con teclas de 96 px, no se ofrece.
+- Al reducir la rejilla, las teclas sobrantes pasan a páginas nuevas. Nunca se borran.
+- Importar y exportar en `.zip`, con imágenes.
+
+### Páginas y carpetas
+
+- Páginas ilimitadas, con deslizamiento e indicador.
+- Carpetas de hasta 3 niveles, con tecla **Volver** fija.
+
+### Teclas
+
+| Propiedad | Opciones |
+| --- | --- |
+| Tipo | Macro, interruptor, carpeta o ir a lista |
+| Nombre | Opcional, hasta 32 caracteres |
+| Texto | Arriba, abajo o oculto |
+| Fondo | Color o imagen |
+| Pulsación larga | Segunda macro opcional (600 ms) |
+| Confirmación | Mantener pulsado 1 s o diálogo |
+
+### Edición
+
+- Arrastrar para mover o intercambiar.
+- Soltar sobre una pestaña para llevar a otra lista.
+- Menú: copiar, pegar, duplicar y borrar.
+- Deshacer y rehacer los últimos 50 cambios de la sesión.
+- Guardado explícito en el editor de tecla. Al salir con cambios, pregunta.
+
+### Imágenes
+
+- Formatos: PNG, JPG, WebP, SVG y GIF, hasta 5 MB.
+- Recorte cuadrado con zoom, y ajuste «rellenar» o «contener».
+- El PC las convierte a 512 px. Los SVG se rasterizan.
+- Los GIF se animan solo si lo activas; máximo 6 animados visibles.
+- Fuentes alternativas: Simple Icons, Lucide e icono del `.exe`.
+
+## 7. Macros
+
+### Pasos disponibles
+
+| Paso | Datos | Se edita desde |
+| --- | --- | --- |
+| Atajo | Combinación grabada o elegida en lista | Tablet y PC |
+| Mantener y soltar tecla | Tecla | Tablet y PC |
+| Escribir texto | Texto y velocidad | Tablet y PC |
+| Ratón | Clic, rueda o posición | Tablet y PC |
+| Multimedia | Reproducir, pausa, anterior y siguiente | Tablet y PC |
+| Volumen y micrófono | Subir, bajar, fijar o silenciar | Tablet y PC |
+| Abrir web | Dirección `http` o `https` | Tablet y PC |
+| Esperar tiempo | De 10 ms a 10 min | Tablet y PC |
+| Esperar ventana | Programa y tiempo máximo | Tablet y PC |
+| Enfocar o cerrar ventana | Programa | Tablet y PC |
+| Abrir programa, archivo o carpeta | Ruta y argumentos | Solo PC |
+| Ejecutar script | PowerShell o AutoHotkey | Solo PC |
+
+La tablet no puede capturar atajos que Android se queda para sí. Por eso también se pueden componer marcando `Ctrl`, `Alt`, `Mayús`, `Win` y una tecla.
+
+### Control de flujo
+
+- Repetir un bloque un número fijo de veces (máximo 100).
+- Si falla un paso: detener (por defecto) o continuar.
+- Desactivar un paso sin borrarlo.
+- Probar un paso o la macro entera.
+
+Antes de probar, una cuenta de 3 segundos permite poner delante la ventana de destino.
+
+### Reglas de ejecución
+
+```mermaid
+stateDiagram-v2
+    [*] --> Lista
+    Lista --> EnCola: toque
+    EnCola --> Ejecutando
+    Ejecutando --> Correcta
+    Ejecutando --> Fallida
+    Ejecutando --> Cancelada: Parar
+    Correcta --> Lista
+    Fallida --> Lista
+    Cancelada --> Lista
+```
+
+- Solo una macro envía teclado o ratón a la vez. Las demás esperan, hasta 5 en cola.
+- Tocar la tecla en ejecución ofrece **Parar**.
+- Al terminar, fallar o parar, se sueltan todas las teclas y botones mantenidos.
+- Si se corta la conexión, la macro en curso termina; las pendientes se descartan.
+- Un toque nunca se reenvía solo tras reconectar.
+
+### Interruptores
+
+Dos estados, cada uno con imagen y macro. Para micrófono y volumen, el estado se lee de Windows. En el resto es el último estado enviado y se puede corregir con pulsación larga. En ese caso no se asigna otra macro a la pulsación larga.
+
+## 8. Usabilidad y accesibilidad
+
+- Objetivos táctiles de 48 px como mínimo.
+- El color nunca es la única señal: hay icono o texto.
+- Texto con contraste mínimo 4,5:1.
+- Nombres accesibles en todas las teclas, aunque el texto esté oculto.
+- Uso completo con teclado en el editor del PC.
+- El panel respeta el tamaño de fuente del sistema.
+- Modo edición visible: marco `--foco` y botón **Terminar**.
+- Bloqueo de edición opcional con PIN.
+
+Ajustes del panel:
+
+| Ajuste | Por defecto |
+| --- | --- |
+| Mantener pantalla encendida | Activado |
+| Atenuar tras inactividad | 5 min |
+| Vibración al tocar | Activada, si la tablet la admite |
+| Sonido al tocar | Desactivado |
+| Abrir última lista | Activado |
+
+Al atenuar, el primer toque solo despierta el panel.
+
+## 9. Arquitectura
+
+```mermaid
+flowchart LR
+    T[Panel en la tablet] <-->|HTTPS y WSS| S[Servidor en el PC]
+    S --> D[(SQLite e imágenes)]
+    S --> M[Motor de macros]
+    M --> A[Ayudante AutoHotkey]
+    A --> W[Windows]
+```
+
+| Parte | Elección | Motivo |
+| --- | --- | --- |
+| Servidor | Node.js LTS, TypeScript, Fastify | Un solo lenguaje con la interfaz |
+| Interfaz | Svelte y Vite, como PWA | Ligera y sin instalar APK |
+| Tiempo real | `ws` | Simple y suficiente |
+| Validación | Zod | Mismo esquema en los dos lados |
+| Datos | SQLite | Un archivo, fácil de copiar |
+| Entrada | AutoHotkey v2 | Maduro en Windows |
+| Imágenes | sharp | Redimensionado y conversión |
+
+El ayudante recibe órdenes estructuradas. Nunca se construye código juntando texto del usuario.
+
+El servidor corre en la sesión del usuario, no como servicio de Windows: un servicio no puede manejar el escritorio.
+
+## 10. Datos y protocolo
+
+### Modelo
+
+```mermaid
+erDiagram
+    LISTA ||--o{ PAGINA : tiene
+    PAGINA ||--o{ TECLA : contiene
+    TECLA ||--o{ MACRO : dispara
+    MACRO ||--o{ PASO : ordena
+    TECLA }o--o| IMAGEN : usa
+```
+
+### Ejemplo de tecla
+
+```json
+{
+  "id": "k_7f3a",
+  "type": "macro",
+  "label": "",
+  "position": { "row": 0, "col": 0 },
+  "color": "#262626",
+  "imageId": null,
+  "revision": 1,
+  "macros": {
+    "tap": { "onError": "stop", "steps": [] },
+    "longPress": null
+  }
+}
+```
+
+### Mensajes en tiempo real
+
+| Mensaje | Sentido | Datos |
+| --- | --- | --- |
+| `hello` | Tablet a PC | Token y versión |
+| `snapshot` | PC a tablet | Listas y revisión |
+| `press` | Tablet a PC | ID de tecla, gesto y número de petición |
+| `cancel` | Tablet a PC | ID de ejecución o todas |
+| `run.status` | PC a tablet | Estado, paso y error |
+| `changed` | PC a todos | Elemento y revisión |
+
+- El PC ignora números de petición repetidos.
+- Cada edición envía la revisión conocida. Si ha cambiado, se avisa y no se sobrescribe.
+- Los cambios de contenido van por HTTPS con el mismo token.
+
+## 11. Seguridad
+
+Compás puede escribir y abrir programas en tu PC. Se trata como una herramienta con ese poder.
+
+| Riesgo | Medida |
+| --- | --- |
+| Otro equipo de la WiFi | Emparejamiento y token en cada petición |
+| Adivinar el código | Caduca en 2 min; 5 intentos |
+| Tablet perdida | Revocar desde el PC |
+| Espiar la red | HTTPS y WSS |
+| Web maliciosa abierta en el PC | Comprobar `Origin` y `Host`; sin CORS abierto |
+| Perfil importado | Macros desactivadas hasta revisarlas |
+| Abrir programas desde la tablet | Esas rutas solo se editan en el PC |
+| Texto sensible | No se registra. No guardes contraseñas en macros |
+
+Un atajo como `Win+R` seguido de texto puede abrir programas. Por eso **un dispositivo emparejado equivale a tener acceso al teclado**. Se puede activar «Toda edición solo desde el PC», recomendado si compartes la tablet.
+
+Además: certificado local con mkcert (la clave de la autoridad no sale del PC), puerto abierto solo en red privada, sin redirección en el router y sin ejecutar como administrador.
+
+## 12. Fallos y casos límite
+
+| Situación | Comportamiento o mensaje |
+| --- | --- |
+| PC apagado o suspendido | Reintentos de 1 a 15 s |
+| PC bloqueado | No se envía entrada: «Desbloquea el PC» |
+| Ventana abierta como administrador | «Windows no deja controlar esa ventana» |
+| Juego con antitrampas | Puede ignorar o penalizar entrada simulada; revisa sus normas |
+| Programa movido o borrado | «No encuentro el programa. Elige la ruta en el PC» |
+| IP del PC cambiada | Reserva la IP en el router; el asistente regenera el certificado |
+| Puerto ocupado | El PC propone otro |
+| Certificado caducado | Aviso previo de 30 días y renovación guiada |
+| Teclado con otra distribución | El texto se envía como caracteres, no como posiciones |
+| Dos ediciones a la vez | Aviso de conflicto |
+| Disco lleno o base dañada | No se pisa nada; ofrece restaurar copia |
+| La tablet no mantiene la pantalla | Aviso con el ajuste de Android a cambiar |
+
+## 13. Instalación y mantenimiento
+
+- Instalador para Windows 11 con el servidor, Node y el ayudante incluidos.
+- Icono en la bandeja: abrir, emparejar, parar macros, pausar y salir.
+- Arranque con la sesión, desactivable.
+- Datos en `%LOCALAPPDATA%\Compás`.
+- Copia diaria automática; se conservan 7.
+- Copia antes de cada actualización y vuelta atrás si falla.
+- Actualizaciones manuales.
+- Desinstalar pregunta si conservar los datos y explica cómo quitar el certificado.
+
+Si la tablet va a estar siempre enchufada, activa la protección de batería si tu modelo la ofrece.
+
+## 14. Calidad y pruebas
+
+### Criterios de aceptación
+
+| Código | Se cumple cuando |
+| --- | --- |
+| CA-01 | Una instalación nueva no tiene teclas ni macros |
+| CA-02 | Se crea una tecla con imagen y macro sin tocar archivos |
+| CA-03 | Tras reiniciar, todo sigue igual |
+| CA-04 | Sin emparejar no se lee ni se ejecuta nada |
+| CA-05 | El 95 % de los toques inicia la acción en menos de 150 ms |
+| CA-06 | **Parar** detiene en menos de 500 ms y suelta las teclas |
+| CA-07 | Reconecta en menos de 20 s tras recuperar la red |
+| CA-08 | 8 horas de uso sin bloqueos ni reinicios manuales |
+| CA-09 | Exportar, borrar e importar recupera la lista y sus imágenes |
+| CA-10 | La tablet no puede crear ni cambiar rutas ni scripts |
+| CA-11 | Una macro importada no corre sin aprobación en el PC |
+| CA-12 | Ninguna rejilla ofrecida tiene teclas de menos de 96 px |
+| CA-13 | Borrar una tecla se puede deshacer |
+| CA-14 | El registro no contiene el texto de las macros |
+
+### Pruebas
+
+| Nivel | Cubre |
+| --- | --- |
+| Unitarias | Motor, cola, cancelación y validación |
+| Integración | API, emparejamiento, base de datos y migraciones |
+| Navegador | Recorridos con Playwright |
+| Manual en la tablet | Tacto, legibilidad, pantalla encendida e instalación |
+| Manual en el PC | Entrada real, volumen, micrófono y suspensión |
+
+## 15. Plan de construcción
+
+| Fase | Entrega | Criterios |
+| --- | --- | --- |
+| 0 | Maqueta táctil con estilo y editor | Tu aprobación en la tablet |
+| 1 | Servidor, certificado y emparejamiento | CA-04 |
+| 2 | Listas, teclas, imágenes y edición | CA-01, 02, 03, 12, 13 |
+| 3 | Motor, pasos y seguridad de edición | CA-05, 06, 10, 14 |
+| 4 | Importación, instalador y copias | CA-07, 08, 09, 11 |
+
+Más adelante, si lo echas en falta: cambio de lista según la aplicación activa, teclas con uso de CPU y GPU, control de OBS y deslizadores de volumen por aplicación.
+
+## 16. Herramientas y referencias
+
+| Recurso | Para qué |
+| --- | --- |
+| [anthropics/skills](https://github.com/anthropics/skills) | `frontend-design`, `webapp-testing` y `doc-coauthoring` |
+| [superpowers](https://github.com/obra/superpowers) | Planificación y pruebas |
+| [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) | Revisar la documentación |
+| [Simple Icons](https://github.com/simple-icons/simple-icons) | Logos |
+| [Lucide](https://github.com/lucide-icons/lucide) | Iconos |
+| [SortableJS](https://github.com/SortableJS/Sortable) | Arrastrar teclas |
+| [Fontsource](https://github.com/fontsource/fontsource) | Fuentes locales |
+| [AutoHotkey](https://github.com/AutoHotkey/AutoHotkey) | Entrada en Windows |
+| [mkcert](https://github.com/FiloSottile/mkcert) | Certificado local |
+| [sharp](https://github.com/lovell/sharp) | Imágenes |
+| [ws](https://github.com/websockets/ws) | Tiempo real |
+| [Zod](https://github.com/colinhacks/zod) | Validación |
+| [Macro Deck](https://github.com/Macro-Deck-App) | Referencia funcional |
+| [OpenDeck](https://github.com/nekename/OpenDeck) | Referencia funcional |
+
+Antes de incorporar cualquiera se revisan su licencia, su mantenimiento y su código de instalación. Los logos de marcas pertenecen a sus dueños.
+
+## 17. Pendiente de ti
+
+- [ ] Versión de Android y navegador de la tablet.
+- [ ] Salida de `winver` en el PC.
+- [ ] Aprobar la maqueta de la tablet.
+- [ ] Decidir si la tablet puede editar o solo el PC.
+- [ ] Dónde irá el código y si el repositorio será privado.

@@ -1,0 +1,1727 @@
+<title>Compás</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<style>
+/* Panel negro a pantalla completa: barra lateral de listas a la izquierda y rejilla de teclas cuadradas.
+   En vertical, las listas pasan arriba. Tokens tomados de la especificación (sección 4). */
+:root{
+  color-scheme: dark;
+  --fondo:#000000; --superficie:#141414; --elevado:#262626; --elevado-2:#333333; --borde:#6B6B6B;
+  --texto:#FFFFFF; --texto-suave:#A3A3A3; --foco:#60A5FA; --sobre-color:#000000;
+  --ok:#4ADE80; --aviso:#FBBF24; --error:#F87171;
+  --velo:rgba(0,0,0,.7); --cortina:rgba(0,0,0,.6);
+  --f-tecla:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-ui:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --hueco:12px; --margen:16px; --k:120px; --lateral:200px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font:400 1rem/1.45 var(--f-ui);overflow:hidden;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit}
+input,textarea,select{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+svg{flex:none}
+p{margin:0}
+.oculto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.suave{color:var(--texto-suave)}
+
+/* ---------- estructura ---------- */
+#app{height:100%;display:grid;grid-template-columns:var(--lateral) minmax(0,1fr)}
+#app.plegada{grid-template-columns:minmax(0,1fr)}
+#app.plegada .lateral{display:none}
+.lateral{background:var(--superficie);display:flex;flex-direction:column;gap:4px;padding:16px 12px;min-width:0;overflow:auto}
+.marca{display:flex;align-items:center;gap:10px;padding:0 4px 16px;font:600 1.375rem/1 var(--f-tecla);letter-spacing:.01em}
+.marca .logo{width:32px;height:32px}
+.listas{display:flex;flex-direction:column;gap:4px}
+.pestana-fila{display:flex;align-items:center;gap:2px;min-width:0}
+.pestana{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;border-radius:8px;border:0;background:transparent;text-align:left;cursor:pointer}
+.pestana:hover{background:var(--elevado)}
+.pestana .muestra{width:14px;height:14px;border-radius:4px;flex:none}
+.pestana .nom{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pestana[aria-current="true"]{background:var(--elevado);font-weight:700}
+.pestana.objetivo{outline:3px solid var(--foco);outline-offset:-3px}
+.lateral .btn{justify-content:flex-start;width:100%;padding:0 12px}
+.lateral .pie{margin-top:auto}
+
+.principal{display:flex;flex-direction:column;min-width:0;min-height:0}
+.cabecera{display:flex;align-items:center;gap:8px;min-height:72px;padding:12px 16px 8px;flex-wrap:wrap}
+.titulo{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1 1 160px}
+.titulo h1{margin:0;font:600 1.5rem/1.15 var(--f-tecla);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ruta{color:var(--texto-suave);font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estado{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid currentColor;font-size:.875rem;font-weight:700;white-space:nowrap}
+.estado svg{width:16px;height:16px}
+.estado.ok{color:var(--ok)} .estado.aviso{color:var(--aviso)} .estado.error{color:var(--error)}
+.acciones{display:flex;align-items:center;gap:8px;margin-left:auto}
+
+.escenario{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:0 8px 8px;border-radius:16px}
+.editando .escenario{box-shadow:inset 0 0 0 2px var(--foco)}
+.banda-conexion{display:flex;align-items:center;gap:12px;margin:8px 16px 0;padding:8px 8px 8px 16px;border-radius:12px;border:1px solid var(--error);background:var(--superficie);min-height:56px}
+.banda-conexion .ic{color:var(--error);display:grid}
+.banda-conexion .txt{flex:1;min-width:0}
+.ventana{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y}
+.rejilla{display:grid;grid-template-columns:repeat(var(--dc),var(--k));grid-auto-rows:var(--k);gap:var(--hueco);padding:var(--margen)}
+.rejilla.entra-der{animation:entra-der 160ms ease-out}
+.rejilla.entra-izq{animation:entra-izq 160ms ease-out}
+.rejilla.entra{animation:aparece 160ms ease-out}
+@keyframes entra-der{from{transform:translateX(48px);opacity:.3}}
+@keyframes entra-izq{from{transform:translateX(-48px);opacity:.3}}
+@keyframes aparece{from{transform:scale(.98);opacity:.3}}
+
+/* ---------- teclas ---------- */
+.celda{position:relative;width:var(--k);height:var(--k)}
+.tecla{position:relative;width:100%;height:100%;border:0;border-radius:14px;background-color:var(--kc,var(--elevado));
+  background-size:cover;background-position:center;color:var(--kt,var(--texto));display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:6px;padding:8px;overflow:hidden;cursor:pointer;
+  font:600 1rem/1.1 var(--f-tecla);text-align:center;transition:transform 120ms ease-out,opacity 160ms;touch-action:pan-y}
+.tecla .ico{width:40%;height:40%}
+.tecla .lbl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;overflow-wrap:anywhere}
+.tecla .lbl.arriba{order:-1}
+.tecla .lbl.banda{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;background:var(--velo);color:var(--texto)}
+.tecla .lbl.banda.arriba{top:0;bottom:auto}
+.tecla.abajo{transform:scale(.94);transition-duration:60ms}
+.tecla::after{content:"";position:absolute;inset:0;background:var(--kt,var(--texto));opacity:.22;transform:scaleY(0);transform-origin:bottom;pointer-events:none}
+.tecla.sosteniendo::after{transform:scaleY(1);transition:transform 1000ms linear}
+.tecla.ok{box-shadow:inset 0 0 0 3px var(--ok)}
+.tecla.fallo{box-shadow:inset 0 0 0 3px var(--error)}
+.tecla .prog{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--kt,var(--texto))}
+.tecla .en-cola{position:absolute;top:6px;right:6px;font:700 .875rem/1 var(--f-ui);background:var(--velo);color:var(--texto);padding:4px 6px;border-radius:6px}
+.tecla .insignia{position:absolute;top:7px;left:7px;width:18px;height:18px;opacity:.85}
+.tecla .insignia svg{width:100%;height:100%}
+.sin-conexion .tecla{opacity:.4}
+.editando .tecla{touch-action:none;cursor:grab}
+.hueco{width:100%;height:100%;border-radius:14px;background:var(--superficie);border:0;display:grid;place-items:center;color:var(--texto-suave)}
+.hueco.cargando{background:var(--elevado)}
+button.hueco{background:transparent;border:2px dashed var(--borde);cursor:pointer}
+button.hueco svg{width:32px;height:32px}
+button.hueco:hover{background:var(--superficie)}
+.celda.objetivo .hueco,.celda.objetivo .tecla{outline:3px solid var(--foco);outline-offset:2px}
+.celda.origen .tecla{opacity:.25}
+.kmenu{position:absolute;top:0;right:0;width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center;padding:0;cursor:pointer}
+.kmenu span{width:32px;height:32px;border-radius:8px;background:var(--velo);display:grid;place-items:center;color:var(--texto)}
+.kmenu svg{width:20px;height:20px}
+.fantasma-arrastre{position:fixed;left:0;top:0;z-index:70;pointer-events:none;outline:3px solid var(--foco);opacity:.92}
+.tecla.muestra{width:160px;height:160px;cursor:default}
+
+.vacio{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:var(--cortina)}
+.vacio-caja{background:var(--elevado);border-radius:16px;padding:28px 24px;max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.vacio-caja h2{margin:0;font:600 1.5rem/1.15 var(--f-tecla)}
+.vacio-caja p{color:var(--texto-suave)}
+.vacio-caja .logo{width:56px;height:56px;margin-bottom:4px}
+
+.puntos{display:flex;align-items:center;justify-content:center;gap:4px;min-height:56px;padding-bottom:8px;flex-wrap:wrap}
+.punto{width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.punto span{width:12px;height:12px;border-radius:6px;border:2px solid var(--borde)}
+.punto[aria-current="true"] span{background:var(--texto);border-color:var(--texto);width:28px}
+.punto.objetivo span{outline:3px solid var(--foco);outline-offset:3px}
+
+/* ---------- controles ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:8px;border:1px solid var(--borde);
+  background:transparent;color:var(--texto);font:700 1rem/1 var(--f-ui);cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn svg{width:20px;height:20px}
+.btn:hover{background:var(--elevado)}
+.btn.primario{background:var(--foco);border-color:var(--foco);color:var(--sobre-color)}
+.btn.primario:hover{background:#7DB6FB}
+.btn.peligro{border-color:var(--error);color:var(--error)}
+.btn.parar{background:var(--error);border-color:var(--error);color:var(--sobre-color)}
+.btn.fantasma{border-color:transparent}
+.btn.grande{min-height:56px;padding:0 24px;font-size:1.0625rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.iconbtn{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:8px;border:0;background:transparent;color:var(--texto);cursor:pointer;padding:0;flex:none}
+.iconbtn svg{width:22px;height:22px}
+.iconbtn:hover{background:var(--elevado)}
+.iconbtn:disabled{opacity:.3;cursor:not-allowed}
+.enlace{background:none;border:0;color:var(--foco);text-decoration:underline;text-underline-offset:3px;min-height:48px;padding:0 8px;cursor:pointer;font-size:.875rem}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:10px;background:var(--fondo);border:1px solid var(--borde)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--texto);font:700 .9375rem/1.1 var(--f-ui);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--texto);color:var(--fondo)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.seg.compacto{flex:0 1 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;min-width:64px;padding:0 14px;border-radius:8px;border:1px solid var(--borde);background:transparent;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
+.sw{width:64px;height:48px;border:0;background:transparent;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.sw .pista{position:relative;width:52px;height:32px;border-radius:16px;border:2px solid var(--borde);background:var(--fondo)}
+.sw .pista::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--texto-suave);transition:transform 120ms}
+.sw[aria-checked="true"] .pista{background:var(--foco);border-color:var(--foco)}
+.sw[aria-checked="true"] .pista::after{transform:translateX(20px);background:var(--sobre-color)}
+.campo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.campo label,.etq{font-size:.875rem;color:var(--texto-suave);font-weight:700}
+.campo input:not([type=range]):not([type=color]),.campo select,.campo textarea,.sel-comun{min-height:48px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);padding:0 12px;width:100%}
+.campo textarea{padding:12px;min-height:96px;resize:vertical;line-height:1.4}
+.campo input[type=range]{width:100%;height:48px;accent-color:var(--foco)}
+.cuenta-car{align-self:flex-end;font-size:.875rem;color:var(--texto-suave);font-variant-numeric:tabular-nums}
+.err{display:flex;gap:8px;align-items:flex-start;color:var(--error);font-size:.875rem}
+.err svg,.nota svg{width:16px;height:16px;margin-top:2px}
+.nota{color:var(--texto-suave);font-size:.875rem;display:flex;gap:8px;align-items:flex-start}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fila-botones{display:flex;flex-wrap:wrap;gap:8px}
+.muestras{display:flex;flex-wrap:wrap;gap:8px}
+.muestra-color{position:relative;width:48px;height:48px;border-radius:10px;border:0;display:grid;place-items:center;cursor:pointer;padding:0}
+.muestra-color svg{width:22px;height:22px}
+.muestra-color[aria-pressed="true"]{box-shadow:0 0 0 2px var(--fondo),0 0 0 4px var(--texto)}
+.muestra-color.libre{background:var(--fondo);border:1px dashed var(--borde);font:700 .875rem var(--f-ui);overflow:hidden}
+.muestra-color.libre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.muestra-color.libre.activo{box-shadow:0 0 0 2px var(--fondo),0 0 0 4px var(--texto)}
+.iconos{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+.icono-op{height:48px;border-radius:8px;border:1px solid var(--elevado-2);background:var(--fondo);display:grid;place-items:center;cursor:pointer;padding:0}
+.icono-op svg{width:24px;height:24px}
+.icono-op[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--elevado-2);overflow-x:auto}
+.tabs button{min-height:48px;padding:0 14px;border:0;background:transparent;color:var(--texto-suave);font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--texto);border-bottom-color:var(--foco)}
+
+/* ---------- capas ---------- */
+#avisos{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;width:min(600px,calc(100% - 32px));pointer-events:none}
+.aviso-t{pointer-events:auto;display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 4px 4px 16px;border-radius:12px;background:var(--elevado);border:1px solid var(--borde)}
+.aviso-t .ic{display:grid}
+.aviso-t .ic svg{width:20px;height:20px}
+.aviso-t.ok .ic{color:var(--ok)} .aviso-t.error{border-color:var(--error)} .aviso-t.error .ic{color:var(--error)} .aviso-t.aviso .ic{color:var(--aviso)} .aviso-t.info .ic{color:var(--foco)}
+.aviso-t .txt{flex:1;min-width:0;padding:8px 0}
+.velo{position:fixed;inset:0;background:var(--cortina);display:grid;place-items:center;padding:16px;z-index:80}
+.velo.transparente{background:transparent;display:block}
+.dialogo{width:min(640px,100%);max-height:calc(100% - 32px);overflow:auto;background:var(--elevado);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.dialogo h2{margin:0;font:700 1.25rem/1.25 var(--f-ui)}
+.dl-cuerpo{display:flex;flex-direction:column;gap:16px}
+.dialogo .botones{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dialogo .campo input:not([type=range]),.dialogo .muestras{background:var(--fondo)}
+.dialogo .muestras{background:transparent}
+.grupo{margin:4px 0 0;font:700 .875rem var(--f-ui);color:var(--texto-suave)}
+.tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.tipo-paso{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border-radius:10px;border:1px solid var(--elevado-2);background:var(--fondo);text-align:left;cursor:pointer;font-weight:700}
+.tipo-paso svg{width:22px;height:22px}
+.tipo-paso:hover{border-color:var(--borde)}
+.tipo-paso:disabled{opacity:.5;cursor:not-allowed}
+.tipo-paso .candado{margin-left:auto;width:18px;height:18px}
+.menu{position:fixed;z-index:85;background:var(--elevado);border:1px solid var(--borde);border-radius:12px;padding:6px;min-width:220px;display:flex;flex-direction:column}
+.menu button{min-height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;background:transparent;border-radius:8px;text-align:left;cursor:pointer}
+.menu button svg{width:20px;height:20px}
+.menu button:hover{background:var(--elevado-2)}
+.menu button:disabled{opacity:.4;cursor:not-allowed}
+.menu .peligro{color:var(--error)}
+
+.pantalla{position:fixed;inset:0;z-index:60;background:var(--fondo);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.pantalla-cab{display:flex;align-items:center;gap:8px;min-height:72px;padding:12px 16px;border-bottom:1px solid var(--elevado);flex-wrap:wrap}
+.pantalla-cab h2{flex:1 1 140px;margin:0;font:600 1.5rem/1.15 var(--f-tecla)}
+.editor-cuerpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;padding:16px;overflow:hidden}
+.col{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:16px;padding-bottom:96px}
+@media (max-width:820px),(orientation:portrait){
+  .editor-cuerpo{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .col{overflow:visible;padding-bottom:0}
+  .editor-cuerpo{padding-bottom:96px}
+}
+.bloque{background:var(--superficie);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.bloque h3{margin:0;font:700 1rem/1.25 var(--f-ui)}
+.bloque.vista{align-items:center;gap:12px;padding:24px 16px}
+.bloque.vista .seg{width:100%;max-width:320px}
+.pasos{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.paso{background:var(--fondo);border:1px solid var(--elevado-2);border-radius:12px;min-width:0}
+.paso.dentro{margin-left:28px}
+.paso.err{border-color:var(--error)}
+.paso.corriendo{border-color:var(--foco);box-shadow:inset 0 0 0 1px var(--foco)}
+.paso.moviendo{border-color:var(--foco);opacity:.85}
+.paso-fila{display:flex;align-items:center;gap:2px;min-height:56px;padding:4px}
+.asa{width:36px;height:48px;display:grid;place-items:center;color:var(--texto-suave);cursor:grab;touch-action:none;border:0;background:transparent;padding:0;flex:none}
+.asa svg{width:20px;height:20px}
+.paso-txt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;border:0;background:transparent;text-align:left;padding:0 6px;cursor:pointer;border-radius:8px}
+.paso-txt .pi{width:20px;height:20px;color:var(--texto-suave)}
+.paso-txt .pc{width:18px;height:18px;color:var(--texto-suave);margin-left:auto}
+.paso-txt .pt{min-width:0;flex:1}
+.paso-txt .t{display:block;font-weight:700}
+.paso-txt .s{display:block;color:var(--texto-suave);font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paso.off .paso-txt .pt{opacity:.55}
+.paso-err{padding:0 16px 12px 46px}
+.paso-form{padding:4px 16px 16px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--elevado)}
+.paso-form > :first-child{margin-top:12px}
+.solo-pc{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;font-weight:700;color:var(--texto-suave);padding:0 8px;white-space:nowrap}
+.solo-pc svg{width:16px;height:16px}
+.sin-permiso{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--superficie);border:1px solid var(--borde)}
+.sin-permiso svg{width:20px;height:20px}
+.datos{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:.875rem}
+.datos dt{color:var(--texto-suave)} .datos dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace}
+.vacio-pasos{color:var(--texto-suave);padding:20px 16px;border:2px dashed var(--elevado-2);border-radius:12px;text-align:center}
+.recorte{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+#lienzo{width:240px;height:240px;max-width:100%;border-radius:14px;align-self:center;touch-action:none;cursor:move}
+.miniatura{display:flex;align-items:center;gap:16px}
+.miniatura img{width:80px;height:80px;border-radius:14px;object-fit:cover}
+.destinos{display:flex;flex-direction:column;gap:6px}
+.destino{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border-radius:10px;border:1px solid var(--elevado-2);background:var(--fondo);text-align:left;cursor:pointer;font-weight:700}
+.destino[aria-pressed="true"]{border-color:var(--texto);box-shadow:inset 0 0 0 1px var(--texto)}
+.destino .muestra{width:16px;height:16px;border-radius:4px}
+.destino svg{margin-left:auto;width:20px;height:20px}
+
+.ajustes-cuerpo{flex:1;overflow:auto;padding:16px 16px 96px}
+.ajustes-cuerpo > div{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.bloque.ajustes{gap:0}
+.bloque.ajustes h3{margin-bottom:8px}
+.fila-ajuste{display:flex;align-items:center;gap:12px 16px;min-height:64px;padding:8px 0;border-top:1px solid var(--elevado);flex-wrap:wrap}
+.bloque.ajustes h3 + .fila-ajuste,.bloque.ajustes .nota + .fila-ajuste{border-top:0}
+.fa-txt{flex:1 1 240px;min-width:0}
+.fa-txt .t{display:block;font-weight:700}
+.fa-txt .s{display:block;color:var(--texto-suave);font-size:.875rem}
+.bloque.maqueta{border:1px dashed var(--borde)}
+.bloque.ajustes .fila-botones{padding-top:12px}
+
+.emparejar{flex:1;overflow:auto;display:grid;place-items:center;padding:24px 16px}
+.emp-caja{max-width:460px;width:100%;text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center}
+.emp-caja .logo{width:72px;height:72px}
+.emp-caja h3{margin:0;font:600 1.75rem/1.15 var(--f-tecla)}
+.emp-caja > p{color:var(--texto-suave)}
+#codigo{font:600 2.5rem/1 var(--f-tecla);letter-spacing:.35em;text-indent:.35em;text-align:center;height:76px;width:100%;max-width:340px;border-radius:12px;border:1px solid var(--borde);background:var(--superficie);font-variant-numeric:tabular-nums}
+#codigo:disabled{opacity:.4}
+
+.cuenta{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.88);display:grid;place-items:center;text-align:center;padding:16px}
+.cuenta .num{font:600 8rem/1 var(--f-tecla);font-variant-numeric:tabular-nums}
+.cuenta > div{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:420px}
+.atenuado{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.88);display:grid;place-items:end center;padding-bottom:48px;color:var(--texto-suave)}
+
+@media (orientation:portrait){
+  #app,#app.plegada{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #app.plegada .lateral{display:flex}
+  .lateral{flex-direction:row;align-items:center;padding:8px 12px;overflow-x:auto;overflow-y:hidden;gap:4px}
+  .marca{padding:0 8px 0 4px}
+  .marca span{display:none}
+  .listas{flex-direction:row}
+  .pestana{flex:0 0 auto;max-width:220px}
+  .lateral .btn{width:48px;padding:0;justify-content:center}
+  .txt-lat{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lateral .pie{margin-top:0;margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .tecla,.rejilla{transition:none!important;animation:none!important}
+  .tecla.abajo{transform:none;box-shadow:inset 0 0 0 3px var(--texto)}
+  .tecla::after{display:none}
+  .tecla.sosteniendo{box-shadow:inset 0 0 0 3px var(--aviso)}
+  .sw .pista::after{transition:none}
+}
+</style>
+
+<div id="app"></div>
+<div id="capa-pantalla"></div>
+<div id="capa"></div>
+<div id="avisos" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= constantes =================
+const CLAVE = 'compas-maqueta-v1';
+const COLORES = [['Grafito','#262626'],['Azul','#1D4ED8'],['Rojo','#B91C1C'],['Verde','#166534'],['Violeta','#6D28D9'],['Naranja','#9A3412'],['Rosa','#9D174D']];
+const LOGO = '<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x=".5" y=".5" width="63" height="63" rx="14" fill="#000" stroke="#333"/><rect x="10" y="10" width="20" height="20" rx="5" fill="#1D4ED8"/><rect x="34" y="10" width="20" height="20" rx="5" fill="#262626"/><rect x="10" y="34" width="20" height="20" rx="5" fill="#262626"/><rect x="34.6" y="34.6" width="18.8" height="18.8" rx="4.7" fill="#B91C1C"/></svg>';
+const ICON = {
+  play:'M7 4l13 8-13 8z', pause:'M7 4h3v16H7zM14 4h3v16h-3z', playpause:'M3 5l8 7-8 7zM15 5v14M20 5v14',
+  next:'M5 4l10 8-10 8zM19 4v16', prev:'M19 4L9 12l10 8zM5 4v16',
+  mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+  micoff:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18',
+  volume:'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
+  voldown:'M4 9h4l5-4v14l-5-4H4zM16 12h5', volup:'M4 9h4l5-4v14l-5-4H4zM16 12h6M19 9v6', mute:'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6',
+  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+  folder:'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+  terminal:'M3 5h18v14H3zM7 10l3 2-3 2M12 15h5', keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
+  camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', crop:'M6 2v14h14M2 6h14v14',
+  monitor:'M3 4h18v12H3zM8 20h8M12 16v4', mail:'M3 5h18v14H3zM3 6l9 7 9-7',
+  star:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z', power:'M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0',
+  bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
+  code:'M8 7l-5 5 5 5M16 7l5 5-5 5', message:'M4 4h16v12H8l-4 4z', clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 2',
+  mouse:'M7 9a5 5 0 0 1 10 0v6a5 5 0 0 1-10 0zM12 4v5', type:'M5 7V4h14v3M12 4v16M9 20h6', window:'M3 4h18v16H3zM3 9h18',
+  repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  game:'M6 8h12a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-2a4 4 0 0 1 4-4zM7 10v4M5 12h4M16 11h.01M18 13h.01',
+  lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', image:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 9h.01',
+  copy:'M8 8h12v12H8zM4 16V4h12', paste:'M9 3h6v3H9zM7 4H5v17h14V4h-2',
+  cut:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.1 8.1L20 20M8.1 15.9L20 4',
+  home:'M3 11l9-8 9 8M5 10v10h14V10', back:'M19 12H5M11 6l-6 6 6 6', link:'M7 17L17 7M8 7h9v9', down:'M12 4v12M6 10l6 6 6-6M5 20h14',
+  plus:'M12 5v14M5 12h14', x:'M6 6l12 12M18 6L6 18', more:'M5 12h.01M12 12h.01M19 12h.01', check:'M5 12l5 5 9-10',
+  undo:'M9 14l-5-5 5-5M4 9h11a5 5 0 0 1 0 10h-3', redo:'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  sliders:'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+  trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', up:'M6 15l6-6 6 6', chevdown:'M6 9l6 6 6-6', stop:'M6 6h12v12H6z',
+  wifi:'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
+  wifioff:'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M3 3l18 18',
+  alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01', info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 11v5M12 8h.01', sidebar:'M3 4h18v16H3zM9 4v16',
+  heart:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',
+  music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', video:'M3 6h13v12H3zM16 10l5-3v10l-5-3z',
+  record:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
+  sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon:'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z', edit:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'
+};
+const ICON_NOMBRE = {mic:'Micrófono',micoff:'Micrófono silenciado',volume:'Volumen',voldown:'Bajar volumen',volup:'Subir volumen',mute:'Silencio',play:'Reproducir',pause:'Pausa',playpause:'Reproducir o pausar',prev:'Anterior',next:'Siguiente',music:'Música',video:'Vídeo',record:'Grabar',camera:'Cámara',crop:'Recorte',monitor:'Pantalla',window:'Ventana',keyboard:'Teclado',mouse:'Ratón',globe:'Web',mail:'Correo',message:'Mensaje',folder:'Carpeta',terminal:'Terminal',code:'Código',game:'Mando',star:'Estrella',heart:'Corazón',bulb:'Bombilla',sun:'Sol',moon:'Luna',power:'Apagar',lock:'Candado',home:'Inicio',search:'Buscar',clock:'Reloj',copy:'Copiar',paste:'Pegar',cut:'Cortar',link:'Enlace',x:'Cerrar',type:'Texto',repeat:'Repetir'};
+const ICONOS_TECLA = ['mic','micoff','volume','voldown','volup','mute','playpause','play','pause','prev','next','music','video','record','camera','crop','monitor','window','keyboard','mouse','globe','mail','message','folder','terminal','code','game','star','heart','bulb','sun','moon','power','lock','home','search','clock','copy','paste','cut','link','type','repeat','x'];
+const MODS = ['Ctrl','Alt','Mayús','Win'];
+const TECLAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({length:24},(_,i)=>'F'+(i+1)),
+  'Intro','Esc','Tab','Espacio','Retroceso','Supr','Insert','Inicio','Fin','RePág','AvPág','↑','↓','←','→','ImprPant','Pausa'];
+const TECLAS_MANTENER = [...MODS, ...TECLAS];
+const COMUNES = [['Copiar',['Ctrl'],'C'],['Cortar',['Ctrl'],'X'],['Pegar',['Ctrl'],'V'],['Deshacer',['Ctrl'],'Z'],['Guardar',['Ctrl'],'S'],['Buscar',['Ctrl'],'F'],
+  ['Recorte de pantalla',['Win','Mayús'],'S'],['Mostrar escritorio',['Win'],'D'],['Explorador de archivos',['Win'],'E'],['Bloquear el PC',['Win'],'L'],
+  ['Cambiar de ventana',['Alt'],'Tab'],['Cerrar ventana',['Alt'],'F4'],['Administrador de tareas',['Ctrl','Mayús'],'Esc'],['Grabar clip de juego',['Win','Alt'],'G']];
+const MAPA_TECLAS = {Enter:'Intro',Escape:'Esc',Tab:'Tab',' ':'Espacio',Backspace:'Retroceso',Delete:'Supr',Insert:'Insert',Home:'Inicio',End:'Fin',PageUp:'RePág',PageDown:'AvPág',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',PrintScreen:'ImprPant',Pause:'Pausa'};
+const N_RATON = {left:'Clic izquierdo',right:'Clic derecho',middle:'Clic central',double:'Doble clic',wheelUp:'Rueda arriba',wheelDown:'Rueda abajo',move:'Mover a una posición'};
+const N_MEDIA = {playpause:'Reproducir o pausar',prev:'Anterior',next:'Siguiente',stop:'Detener'};
+const N_VOL = {up:'Subir',down:'Bajar',set:'Fijar',mute:'Silenciar',unmute:'Activar',toggle:'Alternar silencio de'};
+const UNIDAD = {ms:1, s:1000, min:60000};
+const PASOS = {
+  shortcut:{name:'Atajo', icon:'keyboard', def:()=>({mods:[], key:''})},
+  hold:{name:'Mantener o soltar tecla', icon:'down', def:()=>({action:'down', key:'Mayús'})},
+  text:{name:'Escribir texto', icon:'type', def:()=>({text:'', speed:'fast'})},
+  mouse:{name:'Ratón', icon:'mouse', def:()=>({action:'left', x:0, y:0, amount:3})},
+  media:{name:'Multimedia', icon:'playpause', def:()=>({action:'playpause'})},
+  volume:{name:'Volumen y micrófono', icon:'volume', def:()=>({target:'vol', action:'up', value:5})},
+  web:{name:'Abrir web', icon:'globe', def:()=>({url:'https://'})},
+  wait:{name:'Esperar tiempo', icon:'clock', def:()=>({amount:500, unit:'ms'})},
+  waitwin:{name:'Esperar ventana', icon:'window', def:()=>({program:'', timeout:10})},
+  window:{name:'Enfocar o cerrar ventana', icon:'window', def:()=>({action:'focus', program:''})},
+  repeat:{name:'Repetir', icon:'repeat', def:()=>({times:2, count:1})},
+  program:{name:'Abrir programa, archivo o carpeta', icon:'folder', pcOnly:true},
+  script:{name:'Ejecutar script', icon:'terminal', pcOnly:true}
+};
+
+// ================= utilidades =================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = p => p + '_' + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clon = o => JSON.parse(JSON.stringify(o));
+const recorta = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+const num = n => (n == null || Number.isNaN(n)) ? '—' : String(n).replace('.', ',');
+const menosMov = matchMedia('(prefers-reduced-motion: reduce)');
+const svg = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n] || ''}"/></svg>`;
+function lum(hex){
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+}
+function textoSobre(hex){ const L = lum(hex); return (1.05 / (L + .05)) >= ((L + .05) / .05) ? '#FFFFFF' : '#000000'; }
+const vertical = () => innerHeight > innerWidth;
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+// ================= estado =================
+function fabrica(){
+  return { v:1, lists:[{ id:uid('l'), name:'Mi lista', color:'#1D4ED8', cols:5, rows:3, pages:[{}] }],
+    settings:{ awake:true, dim:5, vibra:true, sonido:false, ultima:true, pin:null },
+    demo:{ conn:'ok', bloqueado:false, soloPC:false }, last:null };
+}
+function cargar(){
+  try {
+    const t = localStorage.getItem(CLAVE); if (!t) return null;
+    const s = JSON.parse(t); if (!s || !Array.isArray(s.lists) || !s.lists.length) return null;
+    const f = fabrica(); s.settings = {...f.settings, ...s.settings}; s.demo = {...f.demo, ...s.demo};
+    if (s.demo.conn === 'retry') s.demo.conn = 'ok';
+    return s;
+  } catch { return null; }
+}
+let S = cargar() || fabrica();
+let avisadoEspacio = false;
+function guardar(){
+  try { localStorage.setItem(CLAVE, JSON.stringify(S)); avisadoEspacio = false; }
+  catch {
+    if (!avisadoEspacio) { avisadoEspacio = true; aviso('error', 'No queda espacio en este navegador para guardar los cambios. Quita alguna imagen y vuelve a intentarlo.'); }
+  }
+}
+const ui = { nav:{ listId:null, path:[], page:{} }, editando:false, plegada:false, editor:null, pantalla:null, emp:null,
+  portapapeles:null, deshacer:[], rehacer:[], cargando:true, anim:'', flash:{}, ignorarClick:0, wakeFallo:false, reintento:{espera:1, quedan:1} };
+ui.nav.listId = (S.settings.ultima && S.last && S.lists.some(l => l.id === S.last)) ? S.last : S.lists[0].id;
+const capas = [];
+
+function teclaNueva(){
+  return { id:uid('k'), type:'macro', label:'', textPos:'bottom', color:'#262626', icon:null, image:null, confirm:'none',
+    macros:{ tap:{ onError:'stop', steps:[] }, longPress:null }, alt:null, state:0, source:'last', target:null, pages:null, revision:1 };
+}
+const altNueva = () => ({ label:'', color:'#B91C1C', icon:null, image:null, onError:'stop', steps:[] });
+const look = k => (k.type === 'toggle' && k.state === 1 && k.alt) ? k.alt : k;
+const nombre = k => look(k).label || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
+
+function lista(id = ui.nav.listId){ return S.lists.find(l => l.id === id) || S.lists[0]; }
+function buscarEn(c, id){ for (const p of c.pages) for (const rc in p) if (p[rc].id === id) return p[rc]; return null; }
+function contenedor(){
+  let c = lista();
+  for (const id of ui.nav.path) { const k = buscarEn(c, id); if (!k || k.type !== 'folder' || !k.pages) { ui.nav.path = []; return lista(); } c = k; }
+  return c;
+}
+function buscarProf(c, id){
+  for (const p of c.pages) for (const k of Object.values(p)) {
+    if (k.id === id) return k;
+    if (k.type === 'folder' && k.pages) { const r = buscarProf(k, id); if (r) return r; }
+  }
+  return null;
+}
+function contenedorPorId(id){ for (const l of S.lists) { if (l.id === id) return l; const r = buscarProf(l, id); if (r) return r; } return null; }
+function paginaActual(c = contenedor()){ const i = ui.nav.page[c.id] ?? 0; return Math.max(0, Math.min(i, c.pages.length - 1)); }
+const posARc = (i, l) => `${Math.floor(i / l.cols)}-${i % l.cols}`;
+function dims(l = lista()){ return vertical() ? { dc:l.rows, dr:l.cols } : { dc:l.cols, dr:l.rows }; }
+const esCarpeta = c => c.type === 'folder';
+const vacia = c => c.pages.every(p => !Object.keys(p).length);
+function primerLibre(c, desde = 0, l = lista()){
+  const n = l.cols * l.rows, orden = [];
+  for (let pi = desde; pi < c.pages.length; pi++) orden.push(pi);
+  for (let pi = 0; pi < desde && pi < c.pages.length; pi++) orden.push(pi);
+  for (const pi of orden) for (let i = 0; i < n; i++) {
+    const rc = posARc(i, l); if (esCarpeta(c) && rc === '0-0') continue;
+    if (!c.pages[pi][rc]) return { pi, rc };
+  }
+  c.pages.push({});
+  return { pi:c.pages.length - 1, rc:posARc(esCarpeta(c) ? 1 : 0, l) };
+}
+function profundidad(k){ if (k.type !== 'folder' || !k.pages) return 0; let m = 0; k.pages.forEach(p => Object.values(p).forEach(x => { m = Math.max(m, profundidad(x)); })); return 1 + m; }
+function reId(k){
+  k.id = uid('k'); const f = m => m?.steps?.forEach(s => s.id = uid('s'));
+  f(k.macros?.tap); f(k.macros?.longPress); f(k.alt); k.pages?.forEach(p => Object.values(p).forEach(reId)); return k;
+}
+function limpiarPC(k){
+  let n = 0;
+  const f = m => { if (!m) return; const a = m.steps.length; m.steps = m.steps.filter(s => !PASOS[s.type].pcOnly); n += a - m.steps.length; };
+  f(k.macros?.tap); f(k.macros?.longPress); f(k.alt); k.pages?.forEach(p => Object.values(p).forEach(x => { n += limpiarPC(x); }));
+  return n;
+}
+function reajustar(l, cols, rows){
+  l.cols = cols; l.rows = rows;
+  const fix = c => {
+    const sobran = [];
+    c.pages = c.pages.map(p => {
+      const np = {};
+      Object.keys(p).sort((a, b) => { const [ra, ca] = a.split('-').map(Number), [rb, cb] = b.split('-').map(Number); return ra - rb || ca - cb; })
+        .forEach(rc => { const [r, cc] = rc.split('-').map(Number); if (r < rows && cc < cols) np[rc] = p[rc]; else sobran.push(p[rc]); });
+      return np;
+    });
+    c.pages.forEach(p => Object.values(p).forEach(k => { if (k.type === 'folder' && k.pages) fix(k); }));
+    sobran.forEach(k => { if (k.type === 'folder' && k.pages) fix(k); });
+    if (sobran.length) {
+      let pag = {}; let i = 0; const n = cols * rows;
+      for (const k of sobran) {
+        let rc;
+        do { if (i >= n) { c.pages.push(pag); pag = {}; i = 0; } rc = posARc(i++, l); } while (esCarpeta(c) && rc === '0-0');
+        pag[rc] = k;
+      }
+      c.pages.push(pag);
+    }
+  };
+  fix(l);
+}
+
+// historial (últimos 50 cambios)
+function pushHistorial(){ ui.deshacer.push(JSON.stringify(S.lists)); if (ui.deshacer.length > 50) ui.deshacer.shift(); ui.rehacer = []; }
+function tras(){ if (!S.lists.some(l => l.id === ui.nav.listId)) { ui.nav.listId = S.lists[0].id; ui.nav.path = []; } contenedor(); guardar(); render(); }
+function deshacer(){ if (!ui.deshacer.length) return; ui.rehacer.push(JSON.stringify(S.lists)); S.lists = JSON.parse(ui.deshacer.pop()); tras(); }
+function rehacer(){ if (!ui.rehacer.length) return; ui.deshacer.push(JSON.stringify(S.lists)); S.lists = JSON.parse(ui.rehacer.pop()); tras(); }
+
+// ================= pasos =================
+function resumen(s){
+  const d = s.data;
+  switch (s.type) {
+    case 'shortcut': return d.key ? [...d.mods, d.key].join(' + ') : 'Sin tecla elegida';
+    case 'hold': return d.key ? `${d.action === 'down' ? 'Mantener' : 'Soltar'} ${d.key}` : 'Sin tecla elegida';
+    case 'text': return d.text ? `«${recorta(d.text.replace(/\n/g, ' ⏎ '), 44)}»` : 'Sin texto';
+    case 'mouse': return d.action === 'move' ? `Mover a ${num(d.x)}, ${num(d.y)} px` : d.action.startsWith('wheel') ? `${N_RATON[d.action]} · ${num(d.amount)} pasos` : N_RATON[d.action];
+    case 'media': return N_MEDIA[d.action];
+    case 'volume': {
+      const t = d.target === 'mic' ? 'micrófono' : 'volumen';
+      if (d.action === 'set') return `Fijar ${t} en ${num(d.value)} %`;
+      if (d.action === 'up' || d.action === 'down') return `${N_VOL[d.action]} ${t} ${num(d.value)} %`;
+      return `${N_VOL[d.action]} ${t}`;
+    }
+    case 'web': return d.url || 'Sin dirección';
+    case 'wait': return `${num(d.amount)} ${d.unit}`;
+    case 'waitwin': return d.program ? `Hasta que aparezca ${d.program} · máx. ${num(d.timeout)} s` : 'Sin programa';
+    case 'window': return d.program ? `${d.action === 'focus' ? 'Enfocar' : 'Cerrar'} ${d.program}` : 'Sin programa';
+    case 'repeat': return `${d.count === 1 ? 'El paso siguiente' : `Los ${num(d.count)} pasos siguientes`}, ${num(d.times)} ${d.times === 1 ? 'vez' : 'veces'}`;
+    case 'program': return d.path + (d.args ? ' ' + d.args : '');
+    case 'script': return `${d.lang} · ${d.name}`;
+  }
+  return '';
+}
+function validar(s, pasos, i){
+  const d = s.data;
+  switch (s.type) {
+    case 'shortcut': return d.key ? null : 'Elige la tecla del atajo.';
+    case 'hold': return d.key ? null : 'Elige qué tecla mantener o soltar.';
+    case 'text': return d.text ? null : 'Escribe el texto que quieres enviar.';
+    case 'web': return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(d.url || '') ? null : 'La dirección debe empezar por http:// o https://.';
+    case 'wait': { const ms = d.amount * (UNIDAD[d.unit] || 1); return (ms >= 10 && ms <= 600000) ? null : 'La espera tiene que estar entre 10 ms y 10 min.'; }
+    case 'waitwin': if (!d.program?.trim()) return 'Escribe el programa, por ejemplo notepad.exe.'; return (d.timeout >= 1 && d.timeout <= 600) ? null : 'El tiempo máximo va de 1 a 600 s.';
+    case 'window': return d.program?.trim() ? null : 'Escribe el programa, por ejemplo notepad.exe.';
+    case 'mouse':
+      if (d.action === 'move' && !(d.x >= 0 && d.y >= 0)) return 'Indica la posición en píxeles, con números de 0 en adelante.';
+      if (d.action.startsWith('wheel') && !(d.amount >= 1 && d.amount <= 50)) return 'La rueda va de 1 a 50 pasos.';
+      return null;
+    case 'volume': return (['set','up','down'].includes(d.action) && !(d.value >= 0 && d.value <= 100)) ? 'El valor va de 0 a 100.' : null;
+    case 'repeat': {
+      const max = pasos.length - i - 1;
+      if (!(d.times >= 1 && d.times <= 100)) return 'Se puede repetir de 1 a 100 veces.';
+      if (max < 1) return 'Añade debajo los pasos que quieres repetir.';
+      if (!(d.count >= 1 && d.count <= max)) return `Elige entre 1 y ${max} pasos.`;
+      if (pasos.slice(i + 1, i + 1 + d.count).some(x => x.type === 'repeat')) return 'No se puede repetir dentro de otra repetición.';
+      return null;
+    }
+  }
+  return null;
+}
+function duracion(s){
+  const d = s.data || {};
+  switch (s.type) {
+    case 'wait': return Math.max(10, (d.amount || 0) * (UNIDAD[d.unit] || 1));
+    case 'text': return Math.min(3000, 80 + (d.text || '').length * ({instant:0, fast:15, human:70}[d.speed] ?? 15));
+    case 'waitwin': return 700;
+    case 'web': case 'program': case 'script': return 400;
+  }
+  return 180;
+}
+function aplanar(pasos){
+  const out = [];
+  for (let i = 0; i < pasos.length; i++) {
+    const s = pasos[i]; if (!s.enabled) continue;
+    if (s.type === 'repeat') {
+      const bloque = pasos.slice(i + 1, i + 1 + s.data.count).filter(x => x.enabled && x.type !== 'repeat');
+      for (let t = 0; t < s.data.times; t++) out.push(...bloque);
+      i += s.data.count;
+    } else out.push(s);
+  }
+  return out;
+}
+
+// ================= motor simulado =================
+const motor = { actual:null, cola:[], fallarSiguiente:false };
+const estaCorriendo = k => motor.actual?.k.id === k.id || motor.cola.some(t => t.k.id === k.id);
+const trabajoDe = k => motor.actual?.k.id === k.id ? motor.actual : motor.cola.find(t => t.k.id === k.id);
+function encolar(t){
+  if (S.demo.conn !== 'ok') {
+    aviso('error', S.demo.conn === 'retry' ? 'Reconectando con el PC. Espera unos segundos y vuelve a tocar.' : 'Sin conexión con el PC. Comprueba que está encendido y en la misma WiFi.');
+    flash(t.k, 'fallo'); return false;
+  }
+  if (S.demo.bloqueado) {
+    aviso('error', 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.', { accion:'Reintentar', fn:() => encolar(t) });
+    flash(t.k, 'fallo'); return false;
+  }
+  const plano = aplanar(t.pasos);
+  if (!plano.length) { aviso('info', t.prueba ? 'No hay pasos activos que probar.' : `«${t.nombre}» aún no tiene pasos. Toca Editar para añadirlos.`); return false; }
+  t.plano = plano; t.id = uid('r');
+  if (motor.actual) {
+    if (motor.cola.length >= 5) { aviso('aviso', 'Ya hay 5 macros esperando. Espera a que terminen o toca Parar.'); return false; }
+    motor.cola.push(t); refrescar(t); return true;
+  }
+  empezar(t); return true;
+}
+function refrescar(t){ render(); if (t?.prueba && ui.editor) renderEditor(); }
+function empezar(t){
+  motor.actual = t; t.i = -1; t.hecho = 0; t.fallos = 0;
+  t.total = t.plano.reduce((s, p) => s + duracion(p), 0);
+  refrescar(t); siguiente(t); progreso(t);
+}
+function siguiente(t){
+  if (motor.actual !== t) return;
+  t.i++;
+  if (t.i >= t.plano.length) return terminar(t, t.fallos ? 'parcial' : 'ok');
+  const p = t.plano[t.i]; t.onPaso?.(p, t.i);
+  t.inicioPaso = performance.now();
+  const d = duracion(p);
+  t.timer = setTimeout(() => {
+    t.hecho += d;
+    if (motor.fallarSiguiente) {
+      motor.fallarSiguiente = false;
+      const msg = 'Windows no deja controlar esa ventana. Suele pasar si está abierta como administrador.';
+      if (t.onError === 'continue') { t.fallos++; t.ultimoError = msg; }
+      else return terminar(t, 'fallo', { paso:p, msg });
+    }
+    siguiente(t);
+  }, d);
+}
+function progreso(t){
+  if (motor.actual !== t) return;
+  const el = $(`#ventana .tecla[data-k="${t.k.id}"] .prog`);
+  if (el) { const p = t.plano[t.i]; const hecho = t.hecho + (p ? Math.min(performance.now() - t.inicioPaso, duracion(p)) : 0); el.style.width = Math.min(100, 100 * hecho / t.total) + '%'; }
+  requestAnimationFrame(() => progreso(t));
+}
+function terminar(t, res, info){
+  clearTimeout(t.timer); if (motor.actual === t) motor.actual = null;
+  if (res === 'ok') flash(t.k, 'ok');
+  else if (res === 'fallo') { flash(t.k, 'fallo'); aviso('error', `«${t.nombre}» se detuvo en el paso «${PASOS[info.paso.type].name}». ${info.msg}`); }
+  else if (res === 'parcial') { flash(t.k, 'ok'); aviso('aviso', `«${t.nombre}» terminó, pero ${t.fallos === 1 ? 'falló 1 paso' : `fallaron ${t.fallos} pasos`}. ${t.ultimoError}`); }
+  else if (res === 'parada' && !t.silencio) aviso('info', `«${t.nombre}» detenida. Se soltaron todas las teclas y botones.`);
+  t.alTerminar?.(res);
+  if (t.prueba && ui.editor) renderEditor();
+  const n = motor.cola.shift();
+  if (n && S.demo.conn === 'ok') empezar(n); else refrescar(t);
+}
+function parar(t){
+  if (!t) {
+    const n = motor.cola.length + (motor.actual ? 1 : 0);
+    motor.cola = [];
+    if (motor.actual) { motor.actual.silencio = true; terminar(motor.actual, 'parada'); }
+    aviso('info', `${n === 1 ? 'Macro detenida' : 'Macros detenidas'}. Se soltaron todas las teclas y botones.`);
+    render(); if (ui.editor) renderEditor();
+    return;
+  }
+  if (t === motor.actual) terminar(t, 'parada');
+  else { motor.cola = motor.cola.filter(x => x !== t); aviso('info', `«${t.nombre}» quitada de la cola.`); refrescar(t); }
+}
+function flash(k, cls){
+  ui.flash[k.id] = cls;
+  $(`#ventana .tecla[data-k="${k.id}"]`)?.classList.add(cls);
+  setTimeout(() => { if (ui.flash[k.id] === cls) delete ui.flash[k.id]; $(`#ventana .tecla[data-k="${k.id}"]`)?.classList.remove(cls); }, cls === 'ok' ? 400 : 900);
+}
+function lanzar(k, gesto = 'tap'){
+  const m = k.type === 'toggle' ? (k.state === 1 ? k.alt : k.macros.tap) : (gesto === 'long' ? k.macros.longPress : k.macros.tap);
+  if (!m) return;
+  encolar({ k, pasos:m.steps, onError:m.onError, nombre:nombre(k), alTerminar:res => {
+    if ((res === 'ok' || res === 'parcial') && k.type === 'toggle') { k.state = k.state ? 0 : 1; guardar(); render(); }
+  }});
+}
+function activar(k, teclado){
+  if (k.type === 'folder') { ui.nav.path.push(k.id); ui.anim = 'entra'; render(); return; }
+  if (k.type === 'list') {
+    const d = S.lists.find(x => x.id === k.target);
+    if (!d) return aviso('error', 'La lista de destino ya no existe. Edita la tecla para elegir otra.');
+    irALista(d.id); return;
+  }
+  const t = trabajoDe(k);
+  if (t) return aviso('info', t === motor.actual ? `«${nombre(k)}» se está ejecutando.` : `«${nombre(k)}» está en la cola.`, { accion:'Parar', fn:() => parar(trabajoDe(k)) });
+  if (k.confirm === 'dialog' || (k.confirm === 'hold' && teclado)) return confirmar(`¿Ejecutar «${nombre(k)}»?`, 'Pedir confirmación evita pulsarla por accidente.', 'Ejecutar', () => lanzar(k));
+  lanzar(k);
+}
+function pulsacionLarga(k){
+  if (k.type === 'toggle') {
+    if (k.source !== 'last') return aviso('info', 'Este interruptor lee su estado de Windows, así que no hace falta corregirlo.');
+    k.state = k.state ? 0 : 1; guardar(); render();
+    aviso('ok', `Estado corregido a «${nombre(k)}». No se ha enviado nada al PC.`);
+    return;
+  }
+  lanzar(k, 'long');
+}
+
+// ================= conexión, pantalla, sonido =================
+let tReconexion = null, tCuenta = null;
+function ponerConexion(c){
+  S.demo.conn = c; clearTimeout(tReconexion); clearInterval(tCuenta);
+  if (c !== 'ok') {
+    const n = motor.cola.length; motor.cola = [];
+    if (n) aviso('aviso', `Se perdió la conexión. ${n === 1 ? 'Se descartó 1 macro pendiente' : `Se descartaron ${n} macros pendientes`}; ninguna se enviará sola al volver.`);
+  }
+  if (c === 'retry') tReconexion = setTimeout(() => { S.demo.conn = 'ok'; guardar(); aviso('ok', 'Conectado de nuevo con el PC.'); renderTodo(); }, 5000);
+  if (c === 'off') { ui.reintento = { espera:1, quedan:1 }; cuentaReintento(); }
+  guardar(); renderTodo();
+}
+function cuentaReintento(){
+  clearInterval(tCuenta);
+  tCuenta = setInterval(() => {
+    if (S.demo.conn !== 'off') return clearInterval(tCuenta);
+    const r = ui.reintento; r.quedan--;
+    if (r.quedan <= 0) { r.espera = Math.min(15, r.espera * 2); r.quedan = r.espera; }
+    const el = $('#seg-reintento'); if (el) el.textContent = r.quedan;
+  }, 1000);
+}
+let candado = null;
+async function pedirPantalla(){
+  if (!S.settings.awake) { try { await candado?.release(); } catch {} candado = null; return; }
+  try { candado = await navigator.wakeLock.request('screen'); ui.wakeFallo = false; } catch { ui.wakeFallo = true; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pedirPantalla(); });
+let actx = null;
+function sonar(){
+  if (!S.settings.sonido) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.frequency.value = 1400; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(t + .06);
+  } catch {}
+}
+function vibrar(){ if (!S.settings.vibra) return; try { navigator.vibrate?.(12); } catch {} }
+let tAtenuar = null;
+function reiniciarAtenuar(){ clearTimeout(tAtenuar); const m = S.settings.dim; if (m > 0) tAtenuar = setTimeout(atenuar, m * 60000); }
+function atenuar(){
+  if ($('.atenuado')) return;
+  const d = document.createElement('div'); d.className = 'atenuado'; d.innerHTML = '<p>Toca para despertar el panel</p>';
+  d.addEventListener('pointerdown', e => e.stopPropagation());
+  d.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); d.remove(); ui.ignorarClick = performance.now(); reiniciarAtenuar(); });
+  document.body.append(d);
+}
+
+// ================= avisos, diálogos y menús =================
+function aviso(tipo, texto, op = {}){
+  const caja = $('#avisos'); const el = document.createElement('div');
+  el.className = 'aviso-t ' + tipo; el.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+  const ic = { ok:'check', error:'alert', aviso:'alert', info:'info' }[tipo];
+  el.innerHTML = `<span class="ic">${svg(ic)}</span><span class="txt">${esc(texto)}</span>${op.accion ? `<button class="btn">${esc(op.accion)}</button>` : ''}<button class="iconbtn" aria-label="Cerrar aviso">${svg('x')}</button>`;
+  while (caja.children.length >= 3) caja.firstChild.remove();
+  caja.append(el);
+  const t = setTimeout(() => el.remove(), op.ms || (op.accion || tipo === 'error' ? 7000 : 3800));
+  el.querySelector('.iconbtn').onclick = () => { clearTimeout(t); el.remove(); };
+  if (op.accion) el.querySelector('.btn').onclick = () => { clearTimeout(t); el.remove(); op.fn(); };
+}
+function dialogo({ titulo, cuerpo = '', botones = [], alClic }){
+  const v = document.createElement('div'); v.className = 'velo';
+  const foco = document.activeElement;
+  v.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h2>${titulo}</h2><div class="dl-cuerpo">${cuerpo}</div>${botones.length ? `<div class="botones">${botones.map((b, i) => `<button class="btn ${b.cls || ''}" data-b="${i}">${b.txt}</button>`).join('')}</div>` : ''}</div>`;
+  const capa = { cerrar(){ v.remove(); const i = capas.indexOf(capa); if (i >= 0) capas.splice(i, 1); try { foco?.focus?.({ preventScroll:true }); } catch {} } };
+  capas.push(capa);
+  v.addEventListener('click', e => {
+    if (e.target === v) return capa.cerrar();
+    const b = e.target.closest('[data-b]');
+    if (b) { const r = botones[+b.dataset.b].fn?.(v); if (r !== false) capa.cerrar(); return; }
+    alClic?.(e, v);
+  });
+  v.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); v.querySelector('.botones .btn:last-child')?.click(); } });
+  $('#capa').append(v);
+  (v.querySelector('input') || v.querySelector('.botones .btn:last-child'))?.focus({ preventScroll:true });
+  return capa;
+}
+function confirmar(titulo, texto, ok, fn, peligro){
+  dialogo({ titulo, cuerpo:texto ? `<p>${texto}</p>` : '', botones:[{ txt:'Cancelar' }, { txt:ok, cls:peligro ? 'peligro' : 'primario', fn }] });
+}
+function menu(ancla, items){
+  const v = document.createElement('div'); v.className = 'velo transparente';
+  v.innerHTML = `<div class="menu" role="menu">${items.map((it, i) => `<button role="menuitem" data-m="${i}" class="${it.peligro ? 'peligro' : ''}" ${it.disabled ? 'disabled' : ''}>${svg(it.icon)}<span>${it.txt}</span></button>`).join('')}</div>`;
+  const capa = { cerrar(){ v.remove(); const i = capas.indexOf(capa); if (i >= 0) capas.splice(i, 1); } };
+  capas.push(capa);
+  $('#capa').append(v);
+  const m = v.firstChild, r = ancla.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - mw), innerWidth - mw - 8), top = r.bottom + 4;
+  if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+  m.style.left = left + 'px'; m.style.top = top + 'px';
+  v.addEventListener('click', e => {
+    const b = e.target.closest('[data-m]');
+    if (b) { capa.cerrar(); items[+b.dataset.m].fn(); return; }
+    if (e.target === v) capa.cerrar();
+  });
+  m.querySelector('button:not([disabled])')?.focus({ preventScroll:true });
+}
+
+// ================= panel =================
+function cara(k, a){
+  const lbl = (a.label && k.textPos !== 'hidden') ? `<span class="lbl${a.image ? ' banda' : ''}${k.textPos === 'top' ? ' arriba' : ''}">${esc(a.label)}</span>` : '';
+  const ico = (!a.image && a.icon) ? svg(a.icon, 'ico') : '';
+  const ins = k.type === 'folder' ? `<span class="insignia">${svg('folder')}</span>` : k.type === 'list' ? `<span class="insignia">${svg('link')}</span>` : '';
+  return ins + ico + lbl;
+}
+function estiloTecla(a){ const c = a.color || '#262626'; return `--kc:${c};--kt:${textoSobre(c)};${a.image ? `background-image:url('${a.image}')` : ''}`; }
+function nombreAcc(k){
+  const a = look(k);
+  let n = a.label || (a.icon && ICON_NOMBRE[a.icon]) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
+  if (k.type === 'folder') n += ', carpeta';
+  if (k.type === 'list') n += `, ir a la lista ${lista(k.target)?.id === k.target ? lista(k.target).name : 'que ya no existe'}`;
+  if (k.type === 'toggle') n += `, interruptor, estado ${k.state + 1} de 2`;
+  if (k.confirm === 'hold') n += ', mantén pulsado para confirmar';
+  return n;
+}
+function migas(){
+  const l = lista(), nombres = [l.name]; let c = l;
+  for (const id of ui.nav.path) { const k = buscarEn(c, id); if (!k) break; nombres.push(look(k).label || 'Carpeta'); c = k; }
+  return nombres;
+}
+function celdaTecla(k, rc){
+  const a = look(k), corr = motor.actual?.k.id === k.id, cola = motor.cola.some(t => t.k.id === k.id), fl = ui.flash[k.id] || '';
+  return `<div class="celda" data-rc="${rc}" ${ui.editando ? 'data-drop="hueco"' : ''}>
+    <button class="tecla${corr ? ' corriendo' : ''}${fl ? ' ' + fl : ''}" data-k="${k.id}" style="${estiloTecla(a)}" aria-label="${ui.editando ? 'Editar ' : ''}${esc(nombreAcc(k))}${corr ? ', ejecutándose' : ''}${cola ? ', en cola' : ''}">${cara(k, a)}${corr ? '<span class="prog"></span>' : ''}${cola ? '<span class="en-cola">En cola</span>' : ''}</button>
+    ${ui.editando ? `<button class="kmenu" data-act="kmenu" data-rc="${rc}" aria-label="Opciones de ${esc(nombre(k))}"><span>${svg('more')}</span></button>` : ''}
+  </div>`;
+}
+function render(){
+  const app = $('#app'), l = lista(), c = contenedor(), pi = paginaActual(c), d = dims(l), pag = c.pages[pi];
+  app.className = (ui.plegada ? 'plegada ' : '') + (ui.editando ? 'editando' : '');
+  const conn = S.demo.conn;
+  const estado = conn === 'ok' ? `<span class="estado ok">${svg('wifi')}Conectado</span>` : conn === 'retry' ? `<span class="estado aviso">${svg('wifi')}Reconectando…</span>` : `<span class="estado error">${svg('wifioff')}Sin conexión</span>`;
+  const n = migas(), ruta = n.slice(0, -1).join(' › ');
+  const ocupado = motor.actual || motor.cola.length;
+
+  const pestanas = S.lists.map(x => `<div class="pestana-fila"><button class="pestana" data-act="lista" data-id="${x.id}" data-drop="lista" aria-current="${x.id === l.id}"><span class="muestra" style="background:${x.color}"></span><span class="nom">${esc(x.name)}</span></button>${ui.editando ? `<button class="iconbtn" data-act="menu-lista" data-id="${x.id}" aria-label="Opciones de ${esc(x.name)}">${svg('more')}</button>` : ''}</div>`).join('');
+
+  let celdas = '';
+  for (let i = 0; i < l.cols * l.rows; i++) {
+    const rc = posARc(i, l);
+    if (ui.cargando) { celdas += '<div class="celda"><div class="hueco cargando"></div></div>'; continue; }
+    if (esCarpeta(c) && rc === '0-0') { celdas += `<div class="celda"><button class="tecla volver" style="--kc:var(--elevado);--kt:var(--texto)" aria-label="Volver a ${esc(n[n.length - 2] || '')}">${svg('back', 'ico')}<span class="lbl">Volver</span></button></div>`; continue; }
+    const k = pag[rc];
+    if (k) celdas += celdaTecla(k, rc);
+    else celdas += ui.editando
+      ? `<div class="celda" data-rc="${rc}" data-drop="hueco"><button class="hueco" data-act="hueco" data-rc="${rc}" aria-label="Hueco vacío ${i + 1}. Añadir tecla">${svg('plus')}</button></div>`
+      : '<div class="celda"><div class="hueco" aria-hidden="true"></div></div>';
+  }
+  let vacio = '';
+  if (!ui.cargando && !ui.editando && vacia(c)) {
+    vacio = esCarpeta(c)
+      ? `<div class="vacio"><div class="vacio-caja"><h2>Carpeta vacía</h2><p>Añade teclas para agrupar acciones parecidas.</p><button class="btn primario grande" data-act="primera">${svg('plus')}Añadir tecla</button></div></div>`
+      : `<div class="vacio"><div class="vacio-caja">${LOGO}<h2>Esta lista está vacía</h2><p>Las teclas que crees aparecerán aquí. Cada una ejecuta en el PC los pasos que le des.</p><button class="btn primario grande" data-act="primera">${svg('plus')}Crear tu primera tecla</button>${S.lists.length === 1 ? `<button class="enlace" data-act="demo-ejemplo">Ver con teclas de ejemplo (solo en la maqueta)</button>` : ''}</div></div>`;
+  }
+  let puntos = '';
+  if (c.pages.length > 1 || ui.editando) {
+    puntos = c.pages.map((_, i) => `<button class="punto" data-act="pagina" data-i="${i}" ${ui.editando ? 'data-drop="pagina"' : ''} aria-label="Página ${i + 1} de ${c.pages.length}" aria-current="${i === pi}"><span></span></button>`).join('');
+    if (ui.editando) {
+      puntos += `<button class="iconbtn" data-act="nueva-pagina" aria-label="Añadir página">${svg('plus')}</button>`;
+      if (c.pages.length > 1 && !Object.keys(pag).length) puntos += `<button class="btn fantasma" data-act="quitar-pagina">${svg('trash')}Quitar página vacía</button>`;
+    }
+  }
+  const banda = conn === 'off' ? `<div class="banda-conexion" role="status"><span class="ic">${svg('wifioff')}</span><span class="txt">Sin conexión con el PC. Reintentando en <span id="seg-reintento">${ui.reintento.quedan}</span> s.</span><button class="btn" data-act="reintentar">Reintentar ahora</button></div>` : '';
+
+  app.innerHTML = `
+  <nav class="lateral" aria-label="Listas">
+    <div class="marca">${LOGO}<span>Compás</span></div>
+    <div class="listas">${pestanas}</div>
+    <button class="btn fantasma" data-act="nueva-lista">${svg('plus')}<span class="txt-lat">Nueva lista</span></button>
+    <button class="btn fantasma pie" data-act="ajustes">${svg('sliders')}<span class="txt-lat">Ajustes</span></button>
+  </nav>
+  <main class="principal">
+    <header class="cabecera">
+      ${!vertical() ? `<button class="iconbtn" data-act="plegar" aria-label="${ui.plegada ? 'Mostrar listas' : 'Ocultar listas'}" aria-expanded="${!ui.plegada}">${svg('sidebar')}</button>` : ''}
+      <div class="titulo"><h1>${esc(n[n.length - 1])}</h1>${ui.editando ? '<span class="ruta">Modo edición</span>' : ruta ? `<span class="ruta">en ${esc(ruta)}</span>` : ''}</div>
+      ${estado}
+      <div class="acciones">
+        ${ui.editando ? `<button class="iconbtn" data-act="deshacer" aria-label="Deshacer" ${ui.deshacer.length ? '' : 'disabled'}>${svg('undo')}</button><button class="iconbtn" data-act="rehacer" aria-label="Rehacer" ${ui.rehacer.length ? '' : 'disabled'}>${svg('redo')}</button>` : ''}
+        ${ocupado ? `<button class="btn parar" data-act="parar">${svg('stop')}Parar${motor.cola.length ? ` (${motor.cola.length + (motor.actual ? 1 : 0)})` : ''}</button>` : ''}
+        ${ui.editando ? `<button class="btn primario" data-act="terminar">${svg('check')}Terminar</button>` : `<button class="btn" data-act="editar">${svg('edit')}Editar</button>`}
+      </div>
+    </header>
+    <section class="escenario${conn === 'off' ? ' sin-conexion' : ''}" aria-label="Teclas">
+      ${banda}
+      <div class="ventana" id="ventana"><div class="rejilla ${ui.anim}" id="rejilla" style="--dc:${d.dc}">${celdas}</div>${vacio}</div>
+      <div class="puntos">${puntos}</div>
+    </section>
+  </main>`;
+  ui.anim = '';
+  maquetar();
+}
+function maquetar(){
+  const v = $('#ventana'), r = $('#rejilla'); if (!v || !r) return;
+  const d = dims(), W = v.clientWidth, H = v.clientHeight;
+  const k = Math.floor(Math.min((W - 32 - (d.dc - 1) * 12) / d.dc, (H - 32 - (d.dr - 1) * 12) / d.dr));
+  r.style.setProperty('--k', Math.max(96, Math.min(k, 260)) + 'px');
+}
+function cabe(cols, rows){
+  const v = $('#ventana'); const W = v?.clientWidth || innerWidth - 216, H = v?.clientHeight || innerHeight - 136;
+  const [dc, dr] = vertical() ? [rows, cols] : [cols, rows];
+  return Math.min((W - 32 - (dc - 1) * 12) / dc, (H - 32 - (dr - 1) * 12) / dr) >= 96;
+}
+function renderTodo(){ render(); renderCapa(); }
+function irALista(id){ ui.nav.listId = id; ui.nav.path = []; S.last = id; guardar(); ui.anim = 'entra'; render(); }
+function irAPagina(i){
+  const c = contenedor(), cur = paginaActual(c);
+  if (i < 0 || i >= c.pages.length || i === cur) return;
+  ui.nav.page[c.id] = i; ui.anim = i > cur ? 'entra-der' : 'entra-izq'; render();
+}
+const teclaDe = t => t.dataset.k ? buscarEn(contenedor(), t.dataset.k) : null;
+function tocarTecla(t, teclado){
+  if (t.classList.contains('volver')) { ui.nav.path.pop(); ui.anim = 'entra'; render(); return; }
+  const k = teclaDe(t); if (!k) return;
+  if (ui.editando) { abrirEditor(t.closest('.celda').dataset.rc, paginaActual()); return; }
+  if (k.confirm === 'hold' && k.type === 'macro' && !teclado && !estaCorriendo(k)) { aviso('info', `Mantén pulsada «${nombre(k)}» 1 segundo para ejecutarla.`); return; }
+  activar(k, teclado);
+}
+function pedirEditar(luego){
+  if (S.demo.soloPC) {
+    dialogo({ titulo:'No se puede editar desde la tablet', cuerpo:`<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC. Está activado «Toda edición solo desde el PC». Puedes seguir usando las teclas con normalidad.</p></div>`, botones:[{ txt:'Entendido', cls:'primario' }] });
+    return;
+  }
+  const entrar = () => { ui.editando = true; render(); luego?.(); };
+  if (S.settings.pin) {
+    dialogo({ titulo:'Escribe el PIN para editar', cuerpo:`<div class="campo"><label for="pin-in">PIN de edición</label><input id="pin-in" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div><p class="err" id="pin-err" hidden></p>`,
+      botones:[{ txt:'Cancelar' }, { txt:'Editar', cls:'primario', fn:v => {
+        if ($('#pin-in', v).value === S.settings.pin) { entrar(); return; }
+        const e = $('#pin-err', v); e.hidden = false; e.innerHTML = svg('alert') + 'Ese PIN no es correcto. Vuelve a intentarlo.'; $('#pin-in', v).select(); return false;
+      } }] });
+    return;
+  }
+  entrar();
+}
+function tocarHueco(rc, el){
+  const pi = paginaActual();
+  if (ui.portapapeles) menu(el, [{ txt:'Nueva tecla', icon:'plus', fn:() => abrirEditor(rc, pi) }, { txt:`Pegar «${esc(recorta(nombre(ui.portapapeles), 20))}»`, icon:'paste', fn:() => pegar(rc) }]);
+  else abrirEditor(rc, pi);
+}
+function pegar(rc){
+  const clip = ui.portapapeles; if (!clip) return;
+  if (ui.nav.path.length + profundidad(clip) > 3) return aviso('error', 'No caben más de 3 niveles de carpetas. Pégala en un nivel superior.');
+  const c = contenedor(), pi = paginaActual(c), k = reId(clon(clip)), n = limpiarPC(k);
+  pushHistorial(); c.pages[pi][rc] = k; guardar(); render();
+  aviso('ok', n ? `Tecla pegada. ${n === 1 ? 'Se quitó 1 paso' : `Se quitaron ${n} pasos`} de abrir programas o scripts: esos solo se crean en el PC.` : 'Tecla pegada.');
+}
+function menuTecla(rc, el){
+  const c = contenedor(), pi = paginaActual(c), k = c.pages[pi][rc]; if (!k) return;
+  menu(el, [
+    { txt:'Editar', icon:'edit', fn:() => abrirEditor(rc, pi) },
+    ...(k.type === 'folder' ? [{ txt:'Abrir carpeta', icon:'folder', fn:() => { ui.nav.path.push(k.id); ui.anim = 'entra'; render(); } }] : []),
+    { txt:'Copiar', icon:'copy', fn:() => { ui.portapapeles = clon(k); aviso('ok', 'Tecla copiada. Toca un hueco vacío para pegarla.'); } },
+    { txt:'Duplicar', icon:'plus', fn:() => {
+      const copia = reId(clon(k)), n = limpiarPC(copia), pos = primerLibre(c, pi);
+      pushHistorial(); c.pages[pos.pi][pos.rc] = copia; guardar(); render();
+      aviso('ok', (pos.pi !== pi ? `Duplicada en la página ${pos.pi + 1}.` : 'Tecla duplicada.') + (n ? ' Los pasos de programas y scripts no se copian desde la tablet.' : ''));
+    } },
+    { txt:'Borrar', icon:'trash', peligro:true, fn:() => { pushHistorial(); delete c.pages[pi][rc]; guardar(); render(); aviso('info', `Tecla «${nombre(k)}» borrada.`, { accion:'Deshacer', fn:deshacer }); } }
+  ]);
+}
+function menuLista(id, el){
+  const i = S.lists.findIndex(l => l.id === id), l = S.lists[i];
+  menu(el, [
+    { txt:'Ajustes de la lista', icon:'sliders', fn:() => dialogoLista(l) },
+    { txt:'Duplicar', icon:'copy', fn:() => {
+      const c = clon(l); c.id = uid('l'); c.name = recorta(l.name + ' (copia)', 32); let n = 0;
+      c.pages.forEach(p => Object.values(p).forEach(k => { reId(k); n += limpiarPC(k); }));
+      pushHistorial(); S.lists.splice(i + 1, 0, c); guardar(); irALista(c.id);
+      aviso('ok', 'Lista duplicada.' + (n ? ' Los pasos de programas y scripts no se copian desde la tablet.' : ''));
+    } },
+    { txt:'Subir', icon:'up', disabled:i === 0, fn:() => { pushHistorial(); [S.lists[i - 1], S.lists[i]] = [S.lists[i], S.lists[i - 1]]; guardar(); render(); } },
+    { txt:'Bajar', icon:'chevdown', disabled:i === S.lists.length - 1, fn:() => { pushHistorial(); [S.lists[i + 1], S.lists[i]] = [S.lists[i], S.lists[i + 1]]; guardar(); render(); } },
+    { txt:S.lists.length < 2 ? 'Borrar (debe quedar una lista)' : 'Borrar', icon:'trash', peligro:true, disabled:S.lists.length < 2, fn:() => {
+      pushHistorial(); S.lists.splice(i, 1);
+      if (ui.nav.listId === id) { ui.nav.listId = S.lists[Math.max(0, i - 1)].id; ui.nav.path = []; }
+      guardar(); render(); aviso('info', `Lista «${l.name}» borrada.`, { accion:'Deshacer', fn:deshacer });
+    } }
+  ]);
+}
+function dialogoLista(l){
+  const nueva = !l; let color = l?.color || COLORES[1][1], cols = l?.cols || 5, rows = l?.rows || 3;
+  const ops = []; for (let r = 2; r <= 4; r++) for (let c = 3; c <= 8; c++) if (cabe(c, r)) ops.push([c, r]);
+  if (!ops.length) ops.push([3, 2]);
+  if (!ops.some(([c, r]) => c === cols && r === rows)) { const p = ops.find(([c, r]) => c === 5 && r === 3) || ops[ops.length - 1]; if (nueva) [cols, rows] = p; }
+  dialogo({ titulo:nueva ? 'Nueva lista' : 'Ajustes de la lista',
+    cuerpo:`<div class="campo"><label for="lista-nombre">Nombre</label><input id="lista-nombre" maxlength="32" value="${esc(l?.name || '')}" placeholder="Por ejemplo, Edición de vídeo" autocomplete="off"></div>
+      <p class="err" id="lista-err" hidden></p>
+      <div class="campo"><span class="etq">Color</span><div class="muestras">${COLORES.map(([n, v]) => `<button type="button" class="muestra-color" style="background:${v};color:#FFFFFF" data-d="color" data-v="${v}" aria-label="${n}" aria-pressed="${color === v}">${color === v ? svg('check') : ''}</button>`).join('')}</div></div>
+      <div class="campo"><span class="etq">Rejilla (columnas × filas)</span><div class="chips">${ops.map(([c, r]) => `<button type="button" class="chip" data-d="rej" data-v="${c}x${r}" aria-pressed="${c === cols && r === rows}">${c} × ${r}</button>`).join('')}</div>
+      <p class="nota">${svg('info')}<span>Solo aparecen las rejillas que caben en esta pantalla con teclas de 96 px o más.${nueva ? '' : ' Si la reduces, las teclas que no quepan pasan a páginas nuevas. No se borra ninguna.'}</span></p></div>`,
+    alClic:(e, v) => {
+      const b = e.target.closest('[data-d]'); if (!b) return;
+      if (b.dataset.d === 'color') color = b.dataset.v; else [cols, rows] = b.dataset.v.split('x').map(Number);
+      $$('[data-d="color"]', v).forEach(x => { const on = x.dataset.v === color; x.setAttribute('aria-pressed', on); x.innerHTML = on ? svg('check') : ''; });
+      $$('[data-d="rej"]', v).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === `${cols}x${rows}`));
+    },
+    botones:[{ txt:'Cancelar' }, { txt:nueva ? 'Crear lista' : 'Guardar', cls:'primario', fn:v => {
+      const nom = $('#lista-nombre', v).value.trim();
+      if (!nom) { const er = $('#lista-err', v); er.hidden = false; er.innerHTML = svg('alert') + 'Ponle un nombre a la lista.'; $('#lista-nombre', v).focus(); return false; }
+      pushHistorial();
+      if (nueva) { const nl = { id:uid('l'), name:nom, color, cols, rows, pages:[{}] }; S.lists.push(nl); guardar(); irALista(nl.id); aviso('ok', `Lista «${nom}» creada.`); return; }
+      const antes = l.pages.length; l.name = nom; l.color = color;
+      if (l.cols !== cols || l.rows !== rows) reajustar(l, cols, rows);
+      guardar(); render();
+      const extra = l.pages.length - antes;
+      aviso('ok', extra > 0 ? `Lista guardada. ${extra === 1 ? 'Se creó 1 página nueva' : `Se crearon ${extra} páginas nuevas`} con las teclas que no cabían.` : 'Lista guardada.');
+    } }] });
+}
+
+// ================= arrastrar en modo edición =================
+let g = null;
+function limpiarTimers(G){ clearTimeout(G.tArr); clearTimeout(G.tHold); clearTimeout(G.tLp); }
+function iniciarArrastre(G){
+  if (!G || G.arr || !G.t?.dataset.k) return;
+  const t = G.t, celda = t.closest('.celda'), r = t.getBoundingClientRect();
+  const f = t.cloneNode(true); f.classList.remove('abajo'); f.classList.add('fantasma-arrastre');
+  f.style.width = r.width + 'px'; f.style.height = r.height + 'px'; document.body.append(f);
+  G.arr = { rc:celda.dataset.rc, fant:f, ox:G.x - r.left, oy:G.y - r.top, obj:null };
+  celda.classList.add('origen'); t.classList.remove('abajo'); vibrar();
+  f.style.transform = `translate(${G.x - G.arr.ox}px,${G.y - G.arr.oy}px) scale(1.05)`;
+}
+function moverArrastre(G, e){
+  const a = G.arr; if (Math.hypot(e.clientX - G.x, e.clientY - G.y) > 10) G.movido = true;
+  a.fant.style.transform = `translate(${e.clientX - a.ox}px,${e.clientY - a.oy}px) scale(1.05)`;
+  const obj = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]') || null;
+  if (obj !== a.obj) { a.obj?.classList.remove('objetivo'); obj?.classList.add('objetivo'); a.obj = obj; }
+}
+function limpiarArrastre(a){ a.fant.remove(); a.obj?.classList.remove('objetivo'); $$('.origen').forEach(x => x.classList.remove('origen')); }
+function soltarArrastre(G){
+  const a = G.arr, obj = a.obj; limpiarArrastre(a);
+  const c = contenedor(), pi = paginaActual(c), page = c.pages[pi], k = page[a.rc];
+  if (!obj || !k) return render();
+  const tipo = obj.dataset.drop;
+  if (tipo === 'hueco') {
+    const dest = obj.dataset.rc; if (dest === a.rc) return render();
+    pushHistorial(); const otra = page[dest]; page[dest] = k; if (otra) page[a.rc] = otra; else delete page[a.rc];
+    guardar(); return render();
+  }
+  if (tipo === 'lista') {
+    const l = S.lists.find(x => x.id === obj.dataset.id);
+    if (!l || (l.id === ui.nav.listId && !ui.nav.path.length)) return render();
+    pushHistorial(); delete page[a.rc]; const pos = primerLibre(l, 0, l); l.pages[pos.pi][pos.rc] = k; guardar(); render();
+    return aviso('ok', `«${nombre(k)}» movida a «${l.name}».`, { accion:'Deshacer', fn:deshacer });
+  }
+  if (tipo === 'pagina') {
+    const i = +obj.dataset.i; if (i === pi) return render();
+    pushHistorial(); delete page[a.rc]; const pos = primerLibre(c, i); c.pages[pos.pi][pos.rc] = k; guardar();
+    ui.nav.page[c.id] = pos.pi; ui.anim = pos.pi > pi ? 'entra-der' : 'entra-izq'; render();
+    return aviso('ok', `«${nombre(k)}» movida a la página ${pos.pi + 1}.`, { accion:'Deshacer', fn:deshacer });
+  }
+  render();
+}
+
+// ================= gestos =================
+document.addEventListener('pointerdown', e => {
+  ui.ignorarClick = 0; reiniciarAtenuar();
+  if (e.button > 0 || !e.target.closest('#ventana')) return;
+  const t = e.target.closest('.tecla');
+  g = { x:e.clientX, y:e.clientY, t:e.target.closest('.kmenu') ? null : t, id:e.pointerId, movido:false };
+  if (!g.t) return;
+  t.classList.add('abajo');
+  if (ui.editando) { if (t.dataset.k) { const G = g; G.tArr = setTimeout(() => iniciarArrastre(G), 450); } return; }
+  vibrar(); sonar();
+  const k = teclaDe(t); if (!k) return;
+  const G = g;
+  if (k.confirm === 'hold' && k.type === 'macro' && !estaCorriendo(k)) {
+    t.classList.add('sosteniendo');
+    G.tHold = setTimeout(() => { G.holdOk = true; t.classList.remove('sosteniendo', 'abajo'); vibrar(); lanzar(k); }, 1000);
+  } else if ((k.type === 'toggle' || k.macros.longPress?.steps.length) && !estaCorriendo(k)) {
+    G.tLp = setTimeout(() => { G.largo = true; t.classList.remove('abajo'); vibrar(); pulsacionLarga(k); }, 600);
+  }
+});
+document.addEventListener('pointermove', e => {
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (g.arr) return moverArrastre(g, e);
+  if (!g.movido && Math.hypot(dx, dy) > 10) {
+    g.movido = true; limpiarTimers(g); g.t?.classList.remove('abajo', 'sosteniendo');
+    if (ui.editando && g.t?.dataset.k) { iniciarArrastre(g); g.movido = true; return moverArrastre(g, e); }
+    if (Math.abs(dx) > Math.abs(dy)) g.swipe = true;
+  }
+  if (g.swipe && !menosMov.matches) { const r = $('#rejilla'); if (r) r.style.transform = `translateX(${dx * .5}px)`; }
+});
+document.addEventListener('pointerup', e => {
+  if (!g || e.pointerId !== g.id) return;
+  const G = g; g = null; limpiarTimers(G);
+  if (G.arr) { ui.ignorarClick = performance.now(); if (G.movido) soltarArrastre(G); else { limpiarArrastre(G.arr); tocarTecla(G.t); } return; }
+  if (G.swipe) {
+    ui.ignorarClick = performance.now();
+    const dx = e.clientX - G.x, r = $('#rejilla'); if (r) r.style.transform = '';
+    const c = contenedor(), pi = paginaActual(c);
+    if (dx < -60) irAPagina(pi + 1); else if (dx > 60) irAPagina(pi - 1);
+    return;
+  }
+  if (G.movido) { ui.ignorarClick = performance.now(); return; }
+  if (!G.t) return;
+  G.t.classList.remove('abajo', 'sosteniendo');
+  if (G.largo || G.holdOk) { ui.ignorarClick = performance.now(); return; }
+  ui.ignorarClick = performance.now();
+  tocarTecla(G.t);
+});
+document.addEventListener('pointercancel', () => {
+  if (!g) return; const G = g; g = null; limpiarTimers(G);
+  G.t?.classList.remove('abajo', 'sosteniendo'); if (G.arr) limpiarArrastre(G.arr);
+  const r = $('#rejilla'); if (r) r.style.transform = '';
+});
+
+// ================= editor de tecla =================
+const aspecto = d => (d.type === 'toggle' && ui.editor.aspecto === 1) ? d.alt : d;
+function macroActual(d){
+  const p = ui.editor.pest;
+  if (d.type === 'toggle') return p === 's2' ? d.alt : d.macros.tap;
+  return p === 'long' ? d.macros.longPress : d.macros.tap;
+}
+function pasoPorId(id){
+  const d = ui.editor?.d; if (!d) return null;
+  for (const m of [d.macros.tap, d.macros.longPress, d.alt]) { const s = m?.steps.find(x => x.id === id); if (s) return s; }
+  return null;
+}
+function abrirEditor(rc, pi){
+  const c = contenedor(), k = c.pages[pi][rc], d = k ? clon(k) : teclaNueva();
+  ui.editor = { rc, pi, cid:c.id, nueva:!k, d, orig:JSON.stringify(d), pest:'tap', aspecto:0, img:d.image ? 'subir' : 'iconos',
+    abierto:null, errores:{}, recorte:null, grabando:null, nivel:ui.nav.path.length };
+  renderEditor(); $('#ed-t')?.focus({ preventScroll:true });
+}
+function renderCapa(){
+  if (ui.editor) return renderEditor();
+  const capa = $('#capa-pantalla'), sc = $('.ajustes-cuerpo', capa)?.scrollTop || 0;
+  capa.innerHTML = ui.pantalla === 'ajustes' ? ajustesHTML() : ui.pantalla === 'emparejar' ? emparejarHTML() : '';
+  const b = $('.ajustes-cuerpo', capa); if (b) b.scrollTop = sc;
+}
+function renderEditor(){
+  const capa = $('#capa-pantalla');
+  if (!ui.editor) { capa.innerHTML = ''; return; }
+  const sc = $$('.col', capa).map(x => x.scrollTop), scB = $('.editor-cuerpo', capa)?.scrollTop || 0;
+  capa.innerHTML = editorHTML();
+  $$('.col', capa).forEach((x, i) => x.scrollTop = sc[i] || 0);
+  const b = $('.editor-cuerpo', capa); if (b) b.scrollTop = scB;
+  if (ui.editor.recorte) dibujarRecorte();
+}
+function teclaMuestra(d){
+  const a = aspecto(d);
+  return `<div class="tecla muestra" style="${estiloTecla(a)}" role="img" aria-label="Vista previa: ${esc(a.label || 'sin nombre')}">${cara(d, a)}</div>`;
+}
+function vista(){ const v = $('#vista'); if (v) v.innerHTML = teclaMuestra(ui.editor.d); }
+function editorHTML(){
+  const e = ui.editor, d = e.d, a = aspecto(d);
+  const probando = motor.actual?.prueba || motor.cola.some(t => t.prueba);
+  const esMacro = d.type === 'macro' || d.type === 'toggle';
+  const llena = d.type === 'folder' && d.pages?.some(p => Object.keys(p).length);
+  const motivo = t => {
+    if (llena && t !== 'folder') return 'Vacía la carpeta para cambiar su tipo.';
+    if (t === 'folder' && e.nivel >= 3 && d.type !== 'folder') return 'Aquí no cabe otra carpeta: el máximo son 3 niveles.';
+    if (t === 'list' && S.lists.length < 2) return 'Para usar «Ir a lista» crea antes otra lista.';
+    return null;
+  };
+  const tipos = [['macro','Macro'],['toggle','Interruptor'],['folder','Carpeta'],['list','Ir a lista']];
+  const razones = [...new Set(tipos.map(([t]) => t !== d.type && motivo(t)).filter(Boolean))];
+  const esPersonal = !COLORES.some(([, v]) => v === (a.color || '').toUpperCase());
+
+  // ---- columna izquierda: apariencia
+  let img = '';
+  if (e.img === 'iconos') {
+    img = `<div class="iconos"><button class="icono-op" aria-pressed="${!a.icon}" data-act="icono" data-v="" aria-label="Sin icono">${svg('x')}</button>${ICONOS_TECLA.map(n => `<button class="icono-op" aria-pressed="${a.icon === n}" data-act="icono" data-v="${n}" aria-label="${ICON_NOMBRE[n] || n}" title="${ICON_NOMBRE[n] || n}">${svg(n)}</button>`).join('')}</div>
+      <p class="nota">${svg('info')}<span>Muestra de iconos. La versión final usa Lucide completo, con buscador.${a.image ? ' Al elegir un icono se quita la imagen.' : ''}</span></p>`;
+  } else if (e.img === 'subir') {
+    const r = e.recorte;
+    if (r) img = `<div class="recorte"><canvas id="lienzo" width="480" height="480" aria-label="Arrastra para encuadrar la imagen" style="background:${a.color}"></canvas>
+        <div class="campo"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step="0.01" value="${r.zoom}"></div>
+        <div class="seg" role="group" aria-label="Ajuste">${[['cover','Rellenar'],['contain','Contener']].map(([v, t]) => `<button aria-pressed="${r.ajuste === v}" data-act="rec-ajuste" data-v="${v}">${t}</button>`).join('')}</div>
+        ${r.gif ? `<p class="nota">${svg('info')}<span>En la maqueta los GIF se quedan quietos. En la versión final se animan si lo activas.</span></p>` : ''}
+        <div class="fila-botones"><button class="btn" data-act="rec-cancelar">Cancelar</button><button class="btn primario" data-act="rec-usar">${svg('check')}Usar imagen</button></div></div>`;
+    else if (a.image) img = `<div class="miniatura"><img src="${a.image}" alt="Imagen actual de la tecla"><div class="fila-botones"><button class="btn" data-act="img-elegir">${svg('image')}Cambiar</button><button class="btn peligro" data-act="img-quitar">${svg('trash')}Quitar</button></div></div>`;
+    else img = `<div><button class="btn" data-act="img-elegir">${svg('image')}Elegir imagen</button></div><p class="nota">${svg('info')}<span>PNG, JPG, WebP, SVG o GIF de hasta 5 MB. Después podrás recortarla.</span></p>`;
+    img += '<input id="f-img" class="oculto" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" tabindex="-1" aria-hidden="true">';
+  } else if (e.img === 'logos') {
+    img = `<p class="nota">${svg('info')}<span>Los logos de Simple Icons llegarán con el servidor del PC. Cada logo pertenece a su marca.</span></p>`;
+  } else {
+    img = `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC. Allí podrás sacar el icono de cualquier programa (.exe).</p></div>`;
+  }
+  const izq = `
+    <div class="bloque vista"><div id="vista">${teclaMuestra(d)}</div>
+      ${d.type === 'toggle' ? `<div class="seg" role="group" aria-label="Apariencia que estás editando">${[0, 1].map(i => `<button aria-pressed="${e.aspecto === i}" data-act="aspecto" data-v="${i}">Estado ${i + 1}</button>`).join('')}</div>` : '<p class="nota">Vista previa</p>'}
+    </div>
+    <div class="bloque">
+      <h3 id="h-tipo">Tipo</h3>
+      <div class="seg" role="group" aria-labelledby="h-tipo">${tipos.map(([v, t]) => `<button aria-pressed="${d.type === v}" data-act="tipo" data-v="${v}" ${v !== d.type && motivo(v) ? 'disabled' : ''}>${t}</button>`).join('')}</div>
+      ${razones.length ? `<p class="nota">${svg('info')}<span>${razones.join(' ')}</span></p>` : ''}
+      <div class="campo"><label for="f-nombre">Nombre${d.type === 'toggle' ? ` del estado ${e.aspecto + 1}` : ''} (opcional)</label>
+        <input id="f-nombre" data-f="label" maxlength="32" value="${esc(a.label)}" autocomplete="off" placeholder="${d.type === 'folder' ? 'Por ejemplo, Ventanas' : 'Por ejemplo, Silenciar micro'}">
+        <span class="cuenta-car" id="cuenta-nombre">${a.label.length}/32</span></div>
+      <div class="campo"><span class="etq" id="et-texto">Texto en la tecla</span>
+        <div class="seg" role="group" aria-labelledby="et-texto">${[['top','Arriba'],['bottom','Abajo'],['hidden','Oculto']].map(([v, t]) => `<button aria-pressed="${d.textPos === v}" data-act="textpos" data-v="${v}">${t}</button>`).join('')}</div>
+        ${d.textPos === 'hidden' ? '<p class="nota">El nombre no se ve, pero los lectores de pantalla lo siguen leyendo.</p>' : ''}</div>
+    </div>
+    <div class="bloque">
+      <h3 id="h-color">Color${d.type === 'toggle' ? ` del estado ${e.aspecto + 1}` : ''}</h3>
+      <div class="muestras" role="group" aria-labelledby="h-color">${COLORES.map(([n, v]) => { const on = (a.color || '').toUpperCase() === v; return `<button class="muestra-color" style="background:${v};color:${textoSobre(v)}" aria-pressed="${on}" aria-label="${n}" data-act="color" data-v="${v}">${on ? svg('check') : ''}</button>`; }).join('')}
+        <label class="muestra-color libre${esPersonal ? ' activo' : ''}" ${esPersonal ? `style="background:${a.color};color:${textoSobre(a.color)};border-style:solid"` : ''}><input type="color" id="f-color-libre" value="${(a.color || '#262626').toLowerCase()}" aria-label="Color personalizado">${esPersonal ? svg('check') : 'Otro'}</label></div>
+      ${esPersonal ? `<p class="nota">Color personalizado ${esc(a.color)}. El texto se pone en ${textoSobre(a.color) === '#FFFFFF' ? 'blanco' : 'negro'} para que se lea bien.</p>` : ''}
+    </div>
+    <div class="bloque">
+      <h3>Imagen o icono${d.type === 'toggle' ? ` del estado ${e.aspecto + 1}` : ''}</h3>
+      <div class="tabs" role="tablist">${[['iconos','Iconos'],['subir','Subir imagen'],['logos','Logos'],['programa','De un programa']].map(([v, t]) => `<button role="tab" aria-selected="${e.img === v}" data-act="img-tab" data-v="${v}">${t}</button>`).join('')}</div>
+      ${img}
+    </div>`;
+
+  // ---- columna derecha: comportamiento
+  let der = '';
+  if (esMacro) {
+    const tabs = d.type === 'toggle' ? [['tap','Estado 1'],['s2','Estado 2']] : [['tap','Al tocar'],['long','Pulsación larga']];
+    const m = macroActual(d);
+    der += `<div class="bloque"><h3>Pasos</h3>
+      <div class="tabs" role="tablist">${tabs.map(([v, t]) => `<button role="tab" aria-selected="${e.pest === v}" data-act="pest" data-v="${v}">${t}${v === 'long' && d.macros.longPress ? ` · ${d.macros.longPress.steps.length}` : ''}</button>`).join('')}</div>`;
+    if (e.pest === 'long' && !m) {
+      der += d.confirm === 'hold'
+        ? `<p class="nota">${svg('info')}<span>No hay pulsación larga si la confirmación es «Mantener 1 s».</span></p>`
+        : `<p class="nota">Una segunda macro que se ejecuta al mantener la tecla 600 ms.</p><div><button class="btn" data-act="add-long">${svg('plus')}Añadir pulsación larga</button></div>`;
+    } else {
+      if (d.type === 'toggle') der += `<p class="nota">${e.pest === 'tap' ? 'Se ejecuta al tocar mientras la tecla muestra el estado 1. Después pasa al estado 2.' : 'Se ejecuta al tocar mientras la tecla muestra el estado 2. Después vuelve al estado 1.'}</p>`;
+      der += listaPasos(m);
+      der += `<div class="fila-botones"><button class="btn" data-act="anadir-paso">${svg('plus')}Añadir paso</button>${e.pest === 'long' ? `<button class="btn fantasma peligro" data-act="quitar-long">${svg('trash')}Quitar pulsación larga</button>` : ''}</div>`;
+      der += `<div class="campo"><span class="etq" id="et-onerror">Si falla un paso</span><div class="seg" role="group" aria-labelledby="et-onerror">${[['stop','Detener la macro'],['continue','Seguir con el siguiente']].map(([v, t]) => `<button aria-pressed="${m.onError === v}" data-act="onerror" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+    }
+    der += '</div>';
+    const lp = d.type === 'macro' && d.macros.longPress;
+    der += `<div class="bloque"><h3 id="h-conf">Confirmación</h3>
+      <div class="seg" role="group" aria-labelledby="h-conf">${[['none','Ninguna'],['hold','Mantener 1 s'],['dialog','Preguntar']].map(([v, t]) => `<button aria-pressed="${d.confirm === v}" data-act="confirm" data-v="${v}" ${v === 'hold' && (lp || d.type === 'toggle') ? 'disabled' : ''}>${t}</button>`).join('')}</div>
+      <p class="nota">${d.confirm === 'hold' ? 'Hay que mantener la tecla 1 segundo; un toque corto no hace nada.' : d.confirm === 'dialog' ? 'Al tocar, el panel pregunta antes de ejecutar.' : 'Úsala en teclas como «Bloquear PC» o «Cerrar ventana».'}${lp ? ' «Mantener 1 s» no está disponible mientras haya pulsación larga.' : ''}${d.type === 'toggle' ? ' En los interruptores, mantener pulsado corrige el estado.' : ''}</p></div>`;
+    if (d.type === 'toggle') der += `<div class="bloque"><h3 id="h-origen">Estado del interruptor</h3>
+      <div class="seg" role="group" aria-labelledby="h-origen">${[['last','Último enviado'],['mic','Micrófono de Windows'],['vol','Volumen de Windows']].map(([v, t]) => `<button aria-pressed="${d.source === v}" data-act="origen" data-v="${v}">${t}</button>`).join('')}</div>
+      <p class="nota">${d.source === 'last' ? 'Compás recuerda el último estado enviado. Si no coincide con el PC, mantén pulsada la tecla para corregirlo.' : 'El estado se lee de Windows, así que siempre coincide con el PC.'}</p></div>`;
+  } else if (d.type === 'folder') {
+    der += `<div class="bloque"><h3>Carpeta</h3><p>Al tocarla se abre otra rejilla dentro de «${esc(lista().name)}», con una tecla <strong>Volver</strong> fija arriba a la izquierda.</p>
+      <p class="nota">Nivel ${e.nivel + 1} de 3. Para añadir teclas dentro, guarda y elige «Abrir carpeta» en el menú de la tecla.</p></div>`;
+  } else {
+    der += `<div class="bloque"><h3>Lista de destino</h3><div class="destinos">${S.lists.filter(l => l.id !== ui.nav.listId).map(l => `<button class="destino" aria-pressed="${d.target === l.id}" data-act="destino" data-v="${l.id}"><span class="muestra" style="background:${l.color}"></span>${esc(l.name)}${d.target === l.id ? svg('check') : ''}</button>`).join('') || '<p class="nota">No hay otras listas.</p>'}</div></div>`;
+  }
+
+  return `<div class="pantalla" role="dialog" aria-modal="true" aria-labelledby="ed-t">
+    <header class="pantalla-cab">
+      <button class="btn fantasma" data-act="ed-cancelar">${svg('x')}Cancelar</button>
+      <h2 id="ed-t" tabindex="-1">${e.nueva ? 'Nueva tecla' : 'Editar tecla'}</h2>
+      ${esMacro ? (probando ? `<button class="btn parar" data-act="parar">${svg('stop')}Parar</button>` : `<button class="btn" data-act="ed-probar">${svg('play')}Probar</button>`) : ''}
+      <button class="btn primario" data-act="ed-guardar">${svg('check')}Guardar</button>
+    </header>
+    <div class="editor-cuerpo"><div class="col">${izq}</div><div class="col">${der}</div></div>
+  </div>`;
+}
+function listaPasos(m){
+  if (!m.steps.length) return '<p class="vacio-pasos">Todavía no hay pasos. Añade el primero: un atajo, un texto o abrir una web.</p>';
+  const dentro = new Set();
+  m.steps.forEach((s, i) => { if (s.type === 'repeat') for (let j = 1; j <= (s.data.count || 0); j++) dentro.add(i + j); });
+  return `<ol class="pasos">${m.steps.map((s, i) => pasoHTML(s, i, dentro.has(i))).join('')}</ol>`;
+}
+function pasoHTML(s, i, dentro){
+  const P = PASOS[s.type], e = ui.editor, err = e.errores[s.id], ab = e.abierto === s.id;
+  return `<li class="paso${s.enabled ? '' : ' off'}${err ? ' err' : ''}${dentro ? ' dentro' : ''}" data-sid="${s.id}">
+    <div class="paso-fila">
+      <button type="button" class="asa" data-grip="${s.id}" aria-label="Arrastra para mover el paso ${i + 1}">${svg('grip')}</button>
+      <button type="button" class="paso-txt" data-act="paso-abrir" data-sid="${s.id}" aria-expanded="${ab}">${svg(P.icon, 'pi')}<span class="pt"><span class="t">${i + 1}. ${P.name}${s.enabled ? '' : ' · desactivado'}</span><span class="s" data-sum="${s.id}">${esc(resumen(s))}</span></span>${svg(ab ? 'up' : 'chevdown', 'pc')}</button>
+      ${P.pcOnly ? `<span class="solo-pc">${svg('lock')}Solo PC</span>` : `<button type="button" class="sw" role="switch" aria-checked="${s.enabled}" aria-label="Paso ${i + 1} activo" data-act="paso-activo" data-sid="${s.id}"><span class="pista"></span></button>`}
+      <button type="button" class="iconbtn" data-act="paso-menu" data-sid="${s.id}" aria-label="Opciones del paso ${i + 1}">${svg('more')}</button>
+    </div>
+    ${err ? `<p class="err paso-err">${svg('alert')}${esc(err)}</p>` : ''}
+    ${ab ? `<div class="paso-form">${formPaso(s)}</div>` : ''}
+  </li>`;
+}
+function formPaso(s){
+  const d = s.data, id = s.id;
+  const inp = (f, lab, attrs = '') => `<div class="campo"><label for="p-${id}-${f}">${lab}</label><input id="p-${id}-${f}" data-sid="${id}" data-sf="${f}" value="${esc(Number.isNaN(d[f]) || d[f] == null ? '' : d[f])}" ${attrs}></div>`;
+  const numero = (f, lab, min, max) => inp(f, lab, `type="number" inputmode="numeric" min="${min}" max="${max}"`);
+  const seg = (f, ops, lab) => `<div class="campo"><span class="etq" id="e-${id}-${f}">${lab}</span><div class="seg" role="group" aria-labelledby="e-${id}-${f}">${ops.map(([v, t]) => `<button type="button" aria-pressed="${d[f] === v}" data-act="set" data-sid="${id}" data-sf="${f}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+  const sel = (f, ops, lab) => `<div class="campo"><label for="p-${id}-${f}">${lab}</label><select id="p-${id}-${f}" data-sid="${id}" data-sf="${f}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${d[f] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+  const opsTecla = lista => [['', 'Elige una tecla'], ...(d.key && !lista.includes(d.key) ? [[d.key, d.key]] : []), ...lista.map(t => [t, t])];
+  switch (s.type) {
+    case 'shortcut': return `<div class="campo"><span class="etq">Modificadores</span><div class="chips">${MODS.map(x => `<button type="button" class="chip" aria-pressed="${d.mods.includes(x)}" data-act="mod" data-sid="${id}" data-v="${x}">${x}</button>`).join('')}</div></div>
+      ${sel('key', opsTecla(TECLAS), 'Tecla')}
+      <div class="fila-botones"><button type="button" class="btn" data-act="grabar" data-sid="${id}">${svg('keyboard')}${ui.editor.grabando === id ? 'Pulsa el atajo en el teclado…' : 'Grabar con teclado'}</button>
+        <select class="sel-comun" data-comun="${id}" aria-label="Elegir un atajo común" style="flex:1 1 220px"><option value="">Atajos comunes…</option>${COMUNES.map((c, i) => `<option value="${i}">${c[0]} · ${[...c[1], c[2]].join(' + ')}</option>`).join('')}</select></div>
+      <p class="nota">Android se reserva algunos atajos. Si uno no se graba, márcalo con los botones.</p>`;
+    case 'hold': return `${seg('action', [['down','Mantener'],['up','Soltar']], 'Acción')}${sel('key', opsTecla(TECLAS_MANTENER), 'Tecla')}<p class="nota">Al terminar, fallar o parar la macro se sueltan solas todas las teclas mantenidas.</p>`;
+    case 'text': return `<div class="campo"><label for="p-${id}-text">Texto</label><textarea id="p-${id}-text" data-sid="${id}" data-sf="text" rows="3">${esc(d.text)}</textarea></div>
+      ${seg('speed', [['instant','Instantánea'],['fast','Rápida'],['human','Como una persona']], 'Velocidad')}
+      <p class="nota">${svg('lock')}<span>Se envía como caracteres, así que funciona con cualquier distribución de teclado. No guardes contraseñas en macros.</span></p>`;
+    case 'mouse': return `${sel('action', Object.entries(N_RATON), 'Acción')}
+      ${d.action === 'move' ? `<div class="dos">${numero('x', 'X (px)', 0, 10000)}${numero('y', 'Y (px)', 0, 10000)}</div>` : ''}
+      ${d.action.startsWith('wheel') ? numero('amount', 'Pasos de rueda', 1, 50) : ''}`;
+    case 'media': return seg('action', Object.entries(N_MEDIA), 'Acción');
+    case 'volume': return `${seg('target', [['vol','Volumen'],['mic','Micrófono']], 'Qué controla')}
+      ${sel('action', [['up','Subir'],['down','Bajar'],['set','Fijar un nivel'],['mute','Silenciar'],['unmute','Activar'],['toggle','Alternar silencio']], 'Acción')}
+      ${d.action === 'set' ? numero('value', 'Nivel (%)', 0, 100) : (d.action === 'up' || d.action === 'down') ? numero('value', 'Cantidad (%)', 1, 100) : ''}`;
+    case 'web': return inp('url', 'Dirección', 'type="url" inputmode="url" autocomplete="off" placeholder="https://"');
+    case 'wait': return `<div class="dos">${numero('amount', 'Cantidad', 0, 600000)}${seg('unit', [['ms','ms'],['s','s'],['min','min']], 'Unidad')}</div><p class="nota">De 10 ms a 10 min.</p>`;
+    case 'waitwin': return `${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}${numero('timeout', 'Tiempo máximo (s)', 1, 600)}<p class="nota">Si la ventana no aparece a tiempo, el paso falla.</p>`;
+    case 'window': return `${seg('action', [['focus','Enfocar'],['close','Cerrar']], 'Acción')}${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}`;
+    case 'repeat': return `<div class="dos">${numero('times', 'Veces', 1, 100)}${numero('count', 'Pasos que repite', 1, 50)}</div><p class="nota">Repite los pasos que hay justo debajo. Se ven con sangría.</p>`;
+    case 'program': return `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC.</p></div><dl class="datos"><dt>Ruta</dt><dd>${esc(d.path)}</dd><dt>Argumentos</dt><dd>${esc(d.args || 'Ninguno')}</dd></dl>`;
+    case 'script': return `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC.</p></div><dl class="datos"><dt>Tipo</dt><dd>${esc(d.lang)}</dd><dt>Script</dt><dd>${esc(d.name)}</dd></dl>`;
+  }
+  return '';
+}
+function revisar(pasos){
+  const errs = {};
+  pasos?.forEach((s, i) => { const er = validar(s, pasos, i); if (er) errs[s.id] = er; });
+  return errs;
+}
+function guardarEditor(){
+  const e = ui.editor, d = e.d;
+  if (e.recorte) return aviso('aviso', 'Termina de recortar la imagen: toca «Usar imagen» o «Cancelar».');
+  const grupos = d.type === 'macro' ? [['tap', d.macros.tap], ['long', d.macros.longPress]] : d.type === 'toggle' ? [['tap', d.macros.tap], ['s2', d.alt]] : [];
+  let errs = {}, primera = null;
+  for (const [p, m] of grupos) { const r = revisar(m?.steps); if (!primera && Object.keys(r).length) primera = { p, id:Object.keys(r)[0] }; errs = {...errs, ...r}; }
+  if (d.type === 'list' && !S.lists.some(l => l.id === d.target)) return aviso('error', 'Elige a qué lista lleva esta tecla.');
+  if (primera) {
+    e.errores = errs; e.pest = primera.p; e.abierto = primera.id; renderEditor();
+    const n = Object.keys(errs).length;
+    $(`.paso[data-sid="${primera.id}"]`)?.scrollIntoView({ block:'center' });
+    return aviso('error', n === 1 ? 'Hay un paso por completar. Está marcado en rojo.' : `Hay ${n} pasos por completar. Están marcados en rojo.`);
+  }
+  if (d.type !== 'toggle') d.alt = null; else { d.macros.longPress = null; if (d.confirm === 'hold') d.confirm = 'none'; }
+  if (d.type === 'folder') d.pages ||= [{}]; else if (d.pages && vacia(d)) d.pages = null;
+  d.revision = (d.revision || 0) + 1;
+  const c = contenedorPorId(e.cid);
+  if (!c) { aviso('error', 'La lista o carpeta de esta tecla ya no existe. No se ha guardado nada.'); return; }
+  pushHistorial();
+  if (!c.pages[e.pi]) c.pages[e.pi] = {};
+  c.pages[e.pi][e.rc] = d; guardar();
+  const nueva = e.nueva; cerrarEditor();
+  aviso('ok', nueva ? 'Tecla creada.' : 'Tecla guardada.');
+}
+function cancelarEditor(){
+  const e = ui.editor;
+  if (JSON.stringify(e.d) !== e.orig || e.recorte) {
+    dialogo({ titulo:'Tienes cambios sin guardar', cuerpo:'<p>Si sales ahora, se pierden.</p>',
+      botones:[{ txt:'Seguir editando' }, { txt:'Descartar', cls:'peligro', fn:cerrarEditor }, { txt:'Guardar', cls:'primario', fn:() => { setTimeout(guardarEditor); } }] });
+  } else cerrarEditor();
+}
+function cerrarEditor(){
+  if (motor.actual?.prueba) { motor.actual.silencio = true; terminar(motor.actual, 'parada'); }
+  motor.cola = motor.cola.filter(t => !t.prueba);
+  ui.editor = null; renderEditor(); render();
+}
+function probar(pasos){
+  const d = ui.editor.d, m = macroActual(d);
+  if (!m) return;
+  pasos ||= m.steps;
+  const errs = revisar(pasos.length === 1 ? [] : pasos);
+  if (Object.keys(errs).length) { ui.editor.errores = errs; renderEditor(); return aviso('error', 'Completa los pasos marcados en rojo antes de probar.'); }
+  if (pasos.length === 1) { const er = validar(pasos[0], pasos, 0); if (er && pasos[0].type !== 'repeat') { ui.editor.errores[pasos[0].id] = er; renderEditor(); return aviso('error', er); } }
+  if (S.demo.conn !== 'ok') return aviso('error', 'Sin conexión con el PC. No se puede probar ahora.');
+  if (S.demo.bloqueado) return aviso('error', 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.');
+  const n = aplanar(pasos).length;
+  if (!n) return aviso('info', 'No hay pasos activos que probar.');
+  cuentaAtras(() => encolar({ k:d, pasos, onError:m.onError, nombre:'Prueba', prueba:true,
+    onPaso:p => { $$('.paso.corriendo').forEach(x => x.classList.remove('corriendo')); $(`.paso[data-sid="${p.id}"]`)?.classList.add('corriendo'); },
+    alTerminar:res => { $$('.paso.corriendo').forEach(x => x.classList.remove('corriendo')); if (res === 'ok') aviso('ok', `Prueba completada: ${n} ${n === 1 ? 'paso enviado' : 'pasos enviados'} al PC.`); } }));
+}
+function cuentaAtras(fn){
+  let n = 3; const el = document.createElement('div'); el.className = 'cuenta';
+  el.innerHTML = `<div role="status"><div class="num">3</div><p>Pon delante la ventana donde quieres probar la macro.</p><button class="btn grande">Cancelar</button></div>`;
+  const capa = { cerrar(){ clearInterval(t); el.remove(); const i = capas.indexOf(capa); if (i >= 0) capas.splice(i, 1); } };
+  capas.push(capa);
+  const t = setInterval(() => { n--; if (n <= 0) { capa.cerrar(); fn(); } else el.querySelector('.num').textContent = n; }, 1000);
+  el.querySelector('button').onclick = () => capa.cerrar();
+  document.body.append(el); el.querySelector('button').focus();
+}
+function dialogoAnadirPaso(){
+  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Ventanas y web', ['web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Solo desde el PC', ['program','script']]];
+  const capa = dialogo({ titulo:'Añadir paso',
+    cuerpo:grupos.map(([n, ts]) => `<h3 class="grupo">${n}</h3><div class="tipos">${ts.map(t => { const P = PASOS[t]; return `<button class="tipo-paso" data-d="${t}" ${P.pcOnly ? 'disabled' : ''}>${svg(P.icon)}<span>${P.name}</span>${P.pcOnly ? svg('lock', 'candado') : ''}</button>`; }).join('')}</div>`).join('') +
+      `<p class="nota">${svg('lock')}<span>Esto solo se puede editar desde el PC. Así, quien tenga la tablet no puede crear órdenes nuevas que abran programas en tu ordenador.</span></p>`,
+    botones:[{ txt:'Cancelar' }],
+    alClic:e => {
+      const b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
+      const m = macroActual(ui.editor.d), t = b.dataset.d, s = { id:uid('s'), type:t, enabled:true, data:PASOS[t].def() };
+      if (t === 'repeat') s.data.count = 1;
+      m.steps.push(s); ui.editor.abierto = s.id; capa.cerrar(); renderEditor();
+      $(`.paso[data-sid="${s.id}"]`)?.scrollIntoView({ block:'nearest' });
+    } });
+}
+function menuPaso(sid, el){
+  const m = macroActual(ui.editor.d), i = m.steps.findIndex(s => s.id === sid), s = m.steps[i];
+  menu(el, [
+    { txt:'Probar este paso', icon:'play', disabled:s.type === 'repeat' || !s.enabled, fn:() => probar([s]) },
+    { txt:'Subir', icon:'up', disabled:i === 0, fn:() => { [m.steps[i - 1], m.steps[i]] = [m.steps[i], m.steps[i - 1]]; renderEditor(); } },
+    { txt:'Bajar', icon:'chevdown', disabled:i === m.steps.length - 1, fn:() => { [m.steps[i + 1], m.steps[i]] = [m.steps[i], m.steps[i + 1]]; renderEditor(); } },
+    { txt:PASOS[s.type].pcOnly ? 'Duplicar (solo en el PC)' : 'Duplicar', icon:'copy', disabled:PASOS[s.type].pcOnly, fn:() => { m.steps.splice(i + 1, 0, {...clon(s), id:uid('s')}); renderEditor(); } },
+    { txt:'Borrar', icon:'trash', peligro:true, fn:() => {
+      m.steps.splice(i, 1); delete ui.editor.errores[sid]; if (ui.editor.abierto === sid) ui.editor.abierto = null; renderEditor();
+      aviso('info', 'Paso borrado.', { accion:'Deshacer', fn:() => { if (!ui.editor) return; m.steps.splice(i, 0, s); renderEditor(); } });
+    } }
+  ]);
+}
+// imágenes
+function cargarImagen(file){
+  if (!file) return;
+  if (!['image/png','image/jpeg','image/webp','image/svg+xml','image/gif'].includes(file.type)) return aviso('error', 'Ese formato no vale. Usa PNG, JPG, WebP, SVG o GIF.');
+  if (file.size > 5 * 1024 * 1024) return aviso('error', 'La imagen pesa más de 5 MB. Elige una más ligera.');
+  const fr = new FileReader();
+  fr.onerror = () => aviso('error', 'No se pudo leer el archivo. Prueba con otro.');
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => { if (!ui.editor) return; ui.editor.recorte = { img, w:img.naturalWidth || 512, h:img.naturalHeight || 512, zoom:1, ajuste:'cover', ox:0, oy:0, gif:file.type === 'image/gif', jpeg:file.type === 'image/jpeg' }; renderEditor(); };
+    img.onerror = () => aviso('error', 'No se pudo leer la imagen. Prueba con otro archivo.');
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function pintar(ctx, L, r){
+  ctx.clearRect(0, 0, L, L);
+  const base = r.ajuste === 'cover' ? Math.max(L / r.w, L / r.h) : Math.min(L / r.w, L / r.h), s = base * r.zoom, dw = r.w * s, dh = r.h * s;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(r.img, (L - dw) / 2 + r.ox * L, (L - dh) / 2 + r.oy * L, dw, dh);
+}
+function dibujarRecorte(){ const c = $('#lienzo'); if (c && ui.editor?.recorte) pintar(c.getContext('2d'), c.width, ui.editor.recorte); }
+
+// pasos: arrastrar para reordenar
+document.addEventListener('pointerdown', e => {
+  const asa = e.target.closest('[data-grip]'); if (!asa || !ui.editor) return;
+  e.preventDefault();
+  const li = asa.closest('.paso'), ol = li.parentElement; li.classList.add('moviendo');
+  try { asa.setPointerCapture(e.pointerId); } catch {}
+  const mover = ev => {
+    let antes = null;
+    for (const h of [...ol.children].filter(x => x !== li)) { const r = h.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { antes = h; break; } }
+    if (li.nextElementSibling !== antes) ol.insertBefore(li, antes);
+  };
+  const fin = () => {
+    asa.removeEventListener('pointermove', mover); asa.removeEventListener('pointerup', fin); asa.removeEventListener('pointercancel', fin);
+    const orden = [...ol.children].map(x => x.dataset.sid), m = macroActual(ui.editor.d);
+    m.steps.sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id)); renderEditor();
+  };
+  asa.addEventListener('pointermove', mover); asa.addEventListener('pointerup', fin); asa.addEventListener('pointercancel', fin);
+});
+// recorte: arrastrar para encuadrar
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest('#lienzo'); if (!c || !ui.editor?.recorte) return;
+  const r = ui.editor.recorte, w = c.getBoundingClientRect().width; let x = e.clientX, y = e.clientY;
+  try { c.setPointerCapture(e.pointerId); } catch {}
+  const mover = ev => { r.ox += (ev.clientX - x) / w; r.oy += (ev.clientY - y) / w; x = ev.clientX; y = ev.clientY; dibujarRecorte(); };
+  const fin = () => { c.removeEventListener('pointermove', mover); c.removeEventListener('pointerup', fin); c.removeEventListener('pointercancel', fin); };
+  c.addEventListener('pointermove', mover); c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
+});
+
+// ================= ajustes y emparejar =================
+function ajustesHTML(){
+  const st = S.settings, dm = S.demo;
+  const sw = (id, on, act = 'ajuste') => `<button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="aj-${id}" data-act="${act}" data-k="${id}"><span class="pista"></span></button>`;
+  const fila = (id, t, s, ctrl) => `<div class="fila-ajuste"><div class="fa-txt"><span class="t" id="aj-${id}">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</div>${ctrl}</div>`;
+  const segm = (id, act, ops, val) => `<div class="seg compacto" role="group" aria-labelledby="aj-${id}">${ops.map(([v, t]) => `<button aria-pressed="${val === v}" data-act="${act}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="pantalla" role="dialog" aria-modal="true" aria-labelledby="aj-titulo">
+    <header class="pantalla-cab"><button class="btn fantasma" data-act="cerrar-pantalla">${svg('back')}Panel</button><h2 id="aj-titulo">Ajustes del panel</h2></header>
+    <div class="ajustes-cuerpo"><div>
+      <section class="bloque ajustes"><h3>Pantalla</h3>
+        ${fila('awake', 'Mantener la pantalla encendida', ui.wakeFallo && st.awake ? 'Este navegador no deja mantenerla encendida. En Android, sube el tiempo en Ajustes › Pantalla › Tiempo de espera de la pantalla.' : 'Mientras Compás está abierto.', sw('awake', st.awake))}
+        ${fila('dim', 'Atenuar tras un rato sin usar', 'Al atenuar, el primer toque solo despierta el panel.', segm('dim', 'atenuar', [[0, 'Nunca'], [1, '1 min'], [5, '5 min'], [10, '10 min']], st.dim))}
+        ${fila('ultima', 'Abrir la última lista usada', '', sw('ultima', st.ultima))}
+      </section>
+      <section class="bloque ajustes"><h3>Al tocar</h3>
+        ${fila('vibra', 'Vibración', 'vibrate' in navigator ? '' : 'Esta tablet o este navegador no admite vibración.', sw('vibra', st.vibra))}
+        ${fila('sonido', 'Sonido', '', sw('sonido', st.sonido))}
+      </section>
+      <section class="bloque ajustes"><h3>Edición</h3>
+        ${fila('pin', 'Pedir PIN para editar', st.pin ? 'Activado. Se pide al tocar Editar.' : 'Evita cambios por accidente si alguien más usa la tablet.', sw('pin', !!st.pin))}
+        <p class="nota" style="padding-top:8px">${svg('info')}<span>Dispositivos emparejados, aprobación de macros importadas, copias, registro y arranque se gestionan en Compás del PC.</span></p>
+      </section>
+      <section class="bloque ajustes maqueta"><h3>Solo en la maqueta</h3>
+        <p class="nota">Estos controles simulan lo que pasaría con el PC real. No existirán en la versión final.</p>
+        ${fila('conn', 'Conexión con el PC', '', segm('conn', 'demo-conn', [['ok', 'Conectado'], ['retry', 'Reconectando'], ['off', 'Sin conexión']], dm.conn))}
+        ${fila('bloq', 'PC bloqueado', 'Las teclas avisan de que hay que desbloquear el PC.', sw('bloq', dm.bloqueado, 'demo-bloq'))}
+        ${fila('solopc', 'Toda edición solo desde el PC', 'Así se vería la tablet si decides que solo edite el PC.', sw('solopc', dm.soloPC, 'demo-solopc'))}
+        <div class="fila-botones">
+          <button class="btn" data-act="demo-fallo">${svg('alert')}Hacer fallar el próximo paso</button>
+          <button class="btn" data-act="demo-emparejar">${svg('link')}Ver la pantalla de emparejar</button>
+          <button class="btn" data-act="demo-ejemplo">${svg('plus')}Cargar listas de ejemplo</button>
+          <button class="btn peligro" data-act="demo-fabrica">${svg('trash')}Volver al estado de fábrica</button>
+        </div>
+      </section>
+    </div></div></div>`;
+}
+let tEmp = null;
+function emparejarHTML(){
+  const p = ui.emp, resto = Math.max(0, Math.ceil((p.fin - Date.now()) / 1000)), caducado = resto === 0, agotado = p.intentos <= 0;
+  return `<div class="pantalla" role="dialog" aria-modal="true" aria-labelledby="emp-t">
+    <header class="pantalla-cab"><button class="btn fantasma" data-act="cerrar-pantalla">${svg('back')}Volver</button><h2>Emparejar</h2></header>
+    <div class="emparejar"><div class="emp-caja">${LOGO}
+    ${p.ok ? `<h3 id="emp-t">Tablet emparejada</h3><p>Ya puedes usar el panel. No hará falta repetir esto salvo que revoques la tablet desde el PC.</p><button class="btn primario grande" data-act="cerrar-pantalla">Ir al panel</button>` : `
+      <h3 id="emp-t">Emparejar con el PC</h3>
+      <p>Abre Compás en el PC. El asistente muestra un código de 6 cifras: escríbelo aquí.</p>
+      <label class="solo-lector" for="codigo">Código de emparejamiento</label>
+      <input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" ${caducado || agotado ? 'disabled' : ''}>
+      <p class="suave">${caducado ? 'El código ha caducado.' : `Caduca en <span id="emp-reloj">${mmss(resto)}</span> · ${p.intentos === 1 ? 'queda 1 intento' : `quedan ${p.intentos} intentos`}`}</p>
+      ${p.error ? `<p class="err" role="alert">${svg('alert')}${esc(p.error)}</p>` : ''}
+      ${caducado || agotado ? `<button class="btn primario grande" data-act="emp-nuevo">${svg('repeat')}He pedido un código nuevo en el PC</button>` : `<button class="btn primario grande" data-act="emparejar">Emparejar</button>`}
+      <p class="nota">${svg('info')}<span>En la maqueta, el código correcto es 482913.</span></p>`}
+    </div></div></div>`;
+}
+function abrirEmparejar(){
+  ui.emp = { intentos:5, fin:Date.now() + 120000, error:'', ok:false }; ui.pantalla = 'emparejar'; renderCapa();
+  clearInterval(tEmp);
+  tEmp = setInterval(() => {
+    if (ui.pantalla !== 'emparejar') return clearInterval(tEmp);
+    const resto = Math.max(0, Math.ceil((ui.emp.fin - Date.now()) / 1000)), el = $('#emp-reloj');
+    if (resto === 0 && !ui.emp.ok) { ui.emp.error = 'El código ha caducado. Pide uno nuevo en el PC.'; renderCapa(); clearInterval(tEmp); }
+    else if (el) el.textContent = mmss(resto);
+  }, 1000);
+}
+function cambiarPin(){
+  if (S.settings.pin) {
+    dialogo({ titulo:'Quitar el PIN', cuerpo:`<div class="campo"><label for="pin-act">PIN actual</label><input id="pin-act" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div><p class="err" id="pin-err" hidden></p>`,
+      botones:[{ txt:'Cancelar' }, { txt:'Quitar PIN', cls:'primario', fn:v => {
+        if ($('#pin-act', v).value !== S.settings.pin) { const e = $('#pin-err', v); e.hidden = false; e.innerHTML = svg('alert') + 'Ese PIN no es correcto.'; return false; }
+        S.settings.pin = null; guardar(); renderCapa(); aviso('ok', 'PIN quitado. Ya se puede editar sin él.');
+      } }] });
+    return;
+  }
+  dialogo({ titulo:'Elegir un PIN de edición', cuerpo:`<div class="dos"><div class="campo"><label for="pin-1">PIN (4 a 8 cifras)</label><input id="pin-1" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div><div class="campo"><label for="pin-2">Repite el PIN</label><input id="pin-2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div></div><p class="err" id="pin-err" hidden></p>`,
+    botones:[{ txt:'Cancelar' }, { txt:'Guardar PIN', cls:'primario', fn:v => {
+      const a = $('#pin-1', v).value, b = $('#pin-2', v).value, e = $('#pin-err', v);
+      if (!/^\d{4,8}$/.test(a)) { e.hidden = false; e.innerHTML = svg('alert') + 'El PIN tiene que tener de 4 a 8 cifras.'; return false; }
+      if (a !== b) { e.hidden = false; e.innerHTML = svg('alert') + 'Los dos PIN no coinciden.'; return false; }
+      S.settings.pin = a; guardar(); renderCapa(); aviso('ok', 'PIN guardado. Se pedirá al tocar Editar.');
+    } }] });
+}
+function cargarEjemplo(){
+  pushHistorial();
+  const ej = ejemplo();
+  if (S.lists.length === 1 && vacia(S.lists[0])) S.lists = ej; else S.lists.push(...ej);
+  ui.nav.listId = ej[0].id; ui.nav.path = []; ui.pantalla = null; guardar(); renderCapa(); render();
+  aviso('ok', 'Listas de ejemplo cargadas.', { accion:'Deshacer', fn:deshacer });
+}
+function ejemplo(){
+  const p = (type, data) => ({ id:uid('s'), type, enabled:true, data });
+  const at = (mods, key) => p('shortcut', { mods, key });
+  const T = o => { const k = teclaNueva(); const { pasos, largo, ...resto } = o; Object.assign(k, resto); if (pasos) k.macros.tap.steps = pasos; if (largo) k.macros.longPress = { onError:'stop', steps:largo }; return k; };
+  const idT = uid('l'), idJ = uid('l');
+  const carpeta = T({ type:'folder', label:'Ventanas', icon:'window', pages:[{
+    '0-1':T({ label:'Explorador', icon:'folder', color:'#1D4ED8', pasos:[at(['Win'], 'E')] }),
+    '0-2':T({ label:'Bloc de notas', icon:'type', pasos:[p('program', { path:'C:\\Windows\\notepad.exe', args:'' }), p('waitwin', { program:'notepad.exe', timeout:10 }), p('text', { text:'Notas del día: ', speed:'fast' })] }),
+    '0-3':T({ label:'Administrador de tareas', icon:'monitor', pasos:[at(['Ctrl', 'Mayús'], 'Esc')] }),
+    '1-0':T({ label:'Cerrar ventana', icon:'x', color:'#B91C1C', confirm:'dialog', pasos:[at(['Alt'], 'F4')] }),
+    '1-1':T({ label:'Copia de documentos', icon:'terminal', color:'#6D28D9', pasos:[p('script', { lang:'PowerShell', name:'copia-documentos.ps1' })] })
+  }] });
+  const micro = T({ type:'toggle', source:'mic', label:'Micro activo', icon:'mic', color:'#166534', pasos:[p('volume', { target:'mic', action:'mute', value:0 })],
+    alt:{ label:'Micro silenciado', icon:'micoff', color:'#B91C1C', image:null, onError:'stop', steps:[p('volume', { target:'mic', action:'unmute', value:0 })] } });
+  return [
+    { id:idT, name:'Trabajo (ejemplo)', color:'#1D4ED8', cols:5, rows:3, pages:[{
+      '0-0':micro,
+      '0-1':T({ label:'Bajar volumen', icon:'voldown', pasos:[p('volume', { target:'vol', action:'down', value:5 })] }),
+      '0-2':T({ label:'Subir volumen', icon:'volup', pasos:[p('volume', { target:'vol', action:'up', value:5 })] }),
+      '0-3':T({ label:'Reproducir o pausar', icon:'playpause', color:'#6D28D9', pasos:[p('media', { action:'playpause' })] }),
+      '0-4':T({ label:'Siguiente', icon:'next', color:'#6D28D9', pasos:[p('media', { action:'next' })] }),
+      '1-0':T({ label:'Recorte de pantalla', icon:'crop', color:'#1D4ED8', pasos:[at(['Win', 'Mayús'], 'S')] }),
+      '1-1':T({ label:'Escritorio', icon:'monitor', pasos:[at(['Win'], 'D')] }),
+      '1-2':T({ label:'El tiempo', icon:'sun', color:'#9A3412', pasos:[p('web', { url:'https://www.aemet.es' })] }),
+      '1-3':T({ label:'Firma de correo', icon:'mail', pasos:[p('text', { text:'Un saludo.', speed:'fast' })] }),
+      '1-4':carpeta,
+      '2-0':T({ label:'Bloquear PC', icon:'lock', color:'#B91C1C', confirm:'hold', pasos:[at(['Win'], 'L')] }),
+      '2-1':T({ label:'Copiar', icon:'copy', pasos:[at(['Ctrl'], 'C')], largo:[at(['Ctrl'], 'X')] }),
+      '2-2':T({ label:'Pegar', icon:'paste', pasos:[at(['Ctrl'], 'V')] }),
+      '2-4':T({ type:'list', target:idJ, label:'Juegos', icon:'game', color:'#6D28D9' })
+    }] },
+    { id:idJ, name:'Juegos (ejemplo)', color:'#6D28D9', cols:5, rows:3, pages:[{
+      '0-0':T({ label:'Grabar clip', icon:'record', color:'#B91C1C', pasos:[at(['Win', 'Alt'], 'G')] }),
+      '0-1':T({ label:'Captura', icon:'camera', pasos:[at(['Win', 'Alt'], 'ImprPant')] }),
+      '0-2':T({ label:'Hablar 2 s', icon:'mic', color:'#166534', pasos:[p('hold', { action:'down', key:'V' }), p('wait', { amount:2, unit:'s' }), p('hold', { action:'up', key:'V' })] }),
+      '0-3':T({ label:'Triple salto', icon:'repeat', color:'#9D174D', pasos:[p('repeat', { times:3, count:2 }), at([], 'Espacio'), p('wait', { amount:150, unit:'ms' })] }),
+      '0-4':T({ label:'Pausa', icon:'pause', pasos:[at([], 'Esc')] }),
+      '2-4':T({ type:'list', target:idT, label:'Trabajo', icon:'home', color:'#1D4ED8' })
+    }] }
+  ];
+}
+
+// ================= acciones =================
+const A = {
+  lista:el => irALista(el.dataset.id),
+  'menu-lista':el => menuLista(el.dataset.id, el),
+  'nueva-lista':() => dialogoLista(null),
+  ajustes:() => { ui.pantalla = 'ajustes'; renderCapa(); },
+  plegar:() => { ui.plegada = !ui.plegada; render(); },
+  editar:() => pedirEditar(),
+  terminar:() => { ui.editando = false; render(); },
+  deshacer, rehacer,
+  parar:() => parar(),
+  hueco:el => tocarHueco(el.dataset.rc, el),
+  kmenu:el => menuTecla(el.dataset.rc, el),
+  pagina:el => irAPagina(+el.dataset.i),
+  'nueva-pagina':() => { const c = contenedor(); pushHistorial(); c.pages.push({}); guardar(); irAPagina(c.pages.length - 1); },
+  'quitar-pagina':() => { const c = contenedor(), pi = paginaActual(c); if (c.pages.length < 2 || Object.keys(c.pages[pi]).length) return; pushHistorial(); c.pages.splice(pi, 1); ui.nav.page[c.id] = Math.max(0, pi - 1); guardar(); render(); },
+  primera:() => pedirEditar(() => { const c = contenedor(), pos = primerLibre(c, paginaActual(c)); ui.nav.page[c.id] = pos.pi; render(); abrirEditor(pos.rc, pos.pi); }),
+  reintentar:() => { ui.reintento = { espera:1, quedan:1 }; aviso('error', 'El PC sigue sin responder. Comprueba que está encendido, despierto y en la misma WiFi.'); },
+  'ed-cancelar':() => cancelarEditor(),
+  'ed-guardar':() => guardarEditor(),
+  'ed-probar':() => probar(),
+  tipo:el => {
+    const d = ui.editor.d, t = el.dataset.v; d.type = t;
+    if (t === 'toggle') { d.alt ||= altNueva(); if (d.confirm === 'hold') d.confirm = 'none'; ui.editor.pest = 'tap'; }
+    else { ui.editor.aspecto = 0; if (ui.editor.pest === 's2') ui.editor.pest = 'tap'; }
+    if (t === 'folder') { d.pages ||= [{}]; if (!d.icon && !d.image) d.icon = 'folder'; }
+    if (t === 'list') { if (!d.target) d.target = S.lists.find(l => l.id !== ui.nav.listId)?.id || null; if (!d.icon && !d.image) d.icon = 'link'; }
+    renderEditor();
+  },
+  aspecto:el => { ui.editor.aspecto = +el.dataset.v; renderEditor(); },
+  textpos:el => { ui.editor.d.textPos = el.dataset.v; renderEditor(); },
+  color:el => { aspecto(ui.editor.d).color = el.dataset.v; renderEditor(); },
+  icono:el => { const a = aspecto(ui.editor.d); a.icon = el.dataset.v || null; if (a.icon) a.image = null; renderEditor(); },
+  'img-tab':el => { ui.editor.img = el.dataset.v; renderEditor(); },
+  'img-elegir':() => $('#f-img')?.click(),
+  'img-quitar':() => { aspecto(ui.editor.d).image = null; renderEditor(); },
+  'rec-ajuste':el => { const r = ui.editor.recorte; r.ajuste = el.dataset.v; r.ox = 0; r.oy = 0; r.zoom = 1; renderEditor(); },
+  'rec-cancelar':() => { ui.editor.recorte = null; renderEditor(); },
+  'rec-usar':() => {
+    const r = ui.editor.recorte, cv = document.createElement('canvas'); cv.width = cv.height = 256; pintar(cv.getContext('2d'), 256, r);
+    let url; try { url = cv.toDataURL(r.jpeg && r.ajuste === 'cover' ? 'image/jpeg' : 'image/png', .86); } catch { return aviso('error', 'No se pudo preparar la imagen. Prueba con otro archivo.'); }
+    aspecto(ui.editor.d).image = url; ui.editor.recorte = null; renderEditor();
+  },
+  pest:el => { ui.editor.pest = el.dataset.v; ui.editor.abierto = null; renderEditor(); },
+  'add-long':() => { ui.editor.d.macros.longPress = { onError:'stop', steps:[] }; renderEditor(); },
+  'quitar-long':() => {
+    const d = ui.editor.d, prev = d.macros.longPress; d.macros.longPress = null; renderEditor();
+    aviso('info', 'Pulsación larga quitada.', { accion:'Deshacer', fn:() => { if (ui.editor) { ui.editor.d.macros.longPress = prev; renderEditor(); } } });
+  },
+  onerror:el => { macroActual(ui.editor.d).onError = el.dataset.v; renderEditor(); },
+  confirm:el => { ui.editor.d.confirm = el.dataset.v; renderEditor(); },
+  origen:el => { ui.editor.d.source = el.dataset.v; renderEditor(); },
+  destino:el => { ui.editor.d.target = el.dataset.v; renderEditor(); },
+  'paso-abrir':el => { const id = el.dataset.sid; ui.editor.abierto = ui.editor.abierto === id ? null : id; renderEditor(); },
+  'paso-activo':el => { const s = pasoPorId(el.dataset.sid); s.enabled = !s.enabled; renderEditor(); },
+  'paso-menu':el => menuPaso(el.dataset.sid, el),
+  'anadir-paso':() => dialogoAnadirPaso(),
+  mod:el => {
+    const s = pasoPorId(el.dataset.sid), v = el.dataset.v, i = s.data.mods.indexOf(v);
+    if (i >= 0) s.data.mods.splice(i, 1); else { s.data.mods.push(v); s.data.mods.sort((a, b) => MODS.indexOf(a) - MODS.indexOf(b)); }
+    renderEditor();
+  },
+  grabar:el => {
+    const e = ui.editor; e.grabando = e.grabando === el.dataset.sid ? null : el.dataset.sid; renderEditor();
+    clearTimeout(e.tGrab);
+    if (e.grabando) e.tGrab = setTimeout(() => { if (ui.editor?.grabando) { ui.editor.grabando = null; renderEditor(); aviso('aviso', 'No llegó ningún atajo. Si Android se lo queda, márcalo con los botones.'); } }, 8000);
+  },
+  set:el => { const s = pasoPorId(el.dataset.sid); s.data[el.dataset.sf] = el.dataset.v; delete ui.editor.errores[s.id]; renderEditor(); },
+  'cerrar-pantalla':() => { ui.pantalla = null; clearInterval(tEmp); renderCapa(); render(); },
+  ajuste:el => {
+    const k = el.dataset.k; if (k === 'pin') return cambiarPin();
+    S.settings[k] = !S.settings[k]; guardar(); renderCapa();
+    if (k === 'awake') pedirPantalla().then(renderCapa);
+  },
+  atenuar:el => { S.settings.dim = +el.dataset.v; guardar(); reiniciarAtenuar(); renderCapa(); },
+  'demo-conn':el => ponerConexion(el.dataset.v),
+  'demo-bloq':() => { S.demo.bloqueado = !S.demo.bloqueado; guardar(); renderCapa(); },
+  'demo-solopc':() => { S.demo.soloPC = !S.demo.soloPC; if (S.demo.soloPC) ui.editando = false; guardar(); renderCapa(); render(); },
+  'demo-fallo':() => { motor.fallarSiguiente = true; aviso('info', 'El próximo paso que se ejecute fallará, como si la ventana estuviera abierta como administrador.'); },
+  'demo-emparejar':() => abrirEmparejar(),
+  'demo-ejemplo':() => cargarEjemplo(),
+  'demo-fabrica':() => confirmar('¿Volver al estado de fábrica?', 'Se borran todas las listas, teclas y ajustes de esta maqueta.', 'Borrar todo', () => {
+    S = fabrica(); motor.cola = []; if (motor.actual) { motor.actual.silencio = true; terminar(motor.actual, 'parada'); }
+    Object.assign(ui, { editando:false, portapapeles:null, deshacer:[], rehacer:[], pantalla:null });
+    ui.nav = { listId:S.lists[0].id, path:[], page:{} }; guardar(); renderTodo(); aviso('ok', 'Maqueta en estado de fábrica.');
+  }, true),
+  emparejar:() => {
+    const p = ui.emp, v = ($('#codigo')?.value || '').replace(/\D/g, '');
+    if (v.length !== 6) p.error = 'El código tiene 6 cifras.';
+    else if (v === '482913') { p.ok = true; p.error = ''; }
+    else { p.intentos--; p.error = p.intentos > 0 ? `Ese código no coincide. ${p.intentos === 1 ? 'Queda 1 intento' : `Quedan ${p.intentos} intentos`}.` : 'Has agotado los 5 intentos. Pide un código nuevo en el PC.'; }
+    renderCapa(); if (!p.ok) $('#codigo')?.focus();
+  },
+  'emp-nuevo':() => abrirEmparejar()
+};
+document.addEventListener('click', e => {
+  // Tras un toque que ya se ha atendido, el navegador manda un clic. Si en ese momento hay
+  // una pantalla nueva encima (editor, diálogo), ese clic la activaría por accidente.
+  if (ui.ignorarClick) { const t = performance.now() - ui.ignorarClick; ui.ignorarClick = 0; if (t < 700) { e.preventDefault(); e.stopPropagation(); } }
+}, true);
+document.addEventListener('click', e => {
+  if (e.target.closest('.velo, .cuenta')) return;
+  const tk = e.target.closest('#ventana .tecla');
+  if (tk && e.detail === 0) { tocarTecla(tk, true); return; }
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  A[el.dataset.act]?.(el, e);
+});
+document.addEventListener('input', e => {
+  const t = e.target, ed = ui.editor; if (!ed) return;
+  if (t.dataset.f === 'label') { aspecto(ed.d).label = t.value; const c = $('#cuenta-nombre'); if (c) c.textContent = `${t.value.length}/32`; vista(); return; }
+  if (t.id === 'f-color-libre') { aspecto(ed.d).color = t.value.toUpperCase(); vista(); return; }
+  if (t.id === 'zoom') { ed.recorte.zoom = +t.value; dibujarRecorte(); return; }
+  if (t.dataset.sf && t.tagName !== 'SELECT') {
+    const s = pasoPorId(t.dataset.sid); if (!s) return;
+    s.data[t.dataset.sf] = t.type === 'number' ? (t.value === '' ? NaN : Number(t.value)) : t.value;
+    if (ed.errores[s.id]) { delete ed.errores[s.id]; const li = t.closest('.paso'); li?.classList.remove('err'); li?.querySelector('.paso-err')?.remove(); }
+    const sum = $(`[data-sum="${s.id}"]`); if (sum) sum.textContent = resumen(s);
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'f-img') { cargarImagen(t.files[0]); t.value = ''; return; }
+  const ed = ui.editor; if (!ed) return;
+  if (t.id === 'f-color-libre') { renderEditor(); return; }
+  if (t.dataset.comun) { const s = pasoPorId(t.dataset.comun), c = COMUNES[+t.value]; if (s && c) { s.data.mods = [...c[1]]; s.data.key = c[2]; delete ed.errores[s.id]; } renderEditor(); return; }
+  if (t.tagName === 'SELECT' && t.dataset.sf) { const s = pasoPorId(t.dataset.sid); if (s) { s.data[t.dataset.sf] = t.value; delete ed.errores[s.id]; } renderEditor(); }
+});
+document.addEventListener('keydown', e => {
+  reiniciarAtenuar();
+  const ed = ui.editor;
+  if (ed?.grabando) {
+    if (['Control','Alt','Shift','Meta','AltGraph','OS'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const s = pasoPorId(ed.grabando), mods = [];
+    if (e.ctrlKey) mods.push('Ctrl'); if (e.altKey) mods.push('Alt'); if (e.shiftKey) mods.push('Mayús'); if (e.metaKey) mods.push('Win');
+    let k = MAPA_TECLAS[e.key] || (/^F([1-9]|1\d|2[0-4])$/.test(e.key) ? e.key : null);
+    if (!k) { const m = /^(Key|Digit)(.)$/.exec(e.code || ''); k = m ? m[2] : (e.key.length === 1 ? e.key.toUpperCase() : null); }
+    if (!k) aviso('aviso', 'Esa tecla no se puede grabar. Elígela en la lista.');
+    else if (s) { s.data.mods = mods; s.data.key = k; delete ed.errores[s.id]; }
+    ed.grabando = null; clearTimeout(ed.tGrab); renderEditor(); return;
+  }
+  if (e.key === 'Escape') {
+    if (capas.length) { e.preventDefault(); capas[capas.length - 1].cerrar(); return; }
+    if (ed) { cancelarEditor(); return; }
+    if (ui.pantalla) { A['cerrar-pantalla'](); return; }
+    if (ui.editando) { ui.editando = false; render(); }
+    return;
+  }
+  if (capas.length || ed || ui.pantalla || e.target.matches('input,textarea,select')) return;
+  const c = contenedor(), pi = paginaActual(c);
+  if (e.key === 'PageDown' || (e.key === 'ArrowRight' && e.altKey)) { e.preventDefault(); irAPagina(pi + 1); }
+  if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && e.altKey)) { e.preventDefault(); irAPagina(pi - 1); }
+  if (ui.editando && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? rehacer() : deshacer(); }
+}, true);
+let tRes = null;
+addEventListener('resize', () => { clearTimeout(tRes); tRes = setTimeout(render, 120); });
+
+// ================= arranque =================
+render();
+setTimeout(() => { ui.cargando = false; render(); }, 450);
+if (S.demo.conn === 'off') cuentaReintento();
+pedirPantalla(); reiniciarAtenuar();
+})();
+</script>
