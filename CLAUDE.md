@@ -27,7 +27,7 @@ docs/                Especificación, tareas y decisiones
 | --- | --- |
 | `npm run preparar` | Descarga AutoHotkey v2 portátil en `herramientas/` (una vez) |
 | `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
-| `npm run paquete` | Crea `dist/Compás/` y el `.zip` instalable (Node y AutoHotkey incluidos) |
+| `npm run paquete` | Crea `dist/Compás/` y el `.zip` instalable (Node y AutoHotkey incluidos). Con `-- --publico`, el de Releases: sin la ruta a `datos-dev` |
 | `npm run prueba:larga -- <min>` | Prueba de aguante (CA-08). 480 minutos son las 8 horas de la especificación |
 | `npm run prueba` | Pruebas, incluidas las de navegador con Playwright (`npx playwright install chromium` la primera vez) |
 | `npm run tipos` | Comprobación de tipos |

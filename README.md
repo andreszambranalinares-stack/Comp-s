@@ -117,7 +117,7 @@ Las decisiones de diseño están explicadas en [docs/decisiones](docs/decisiones
 
 ## Instalar
 
-Descarga `Compás-x.y.z.zip` de la [última versión](https://github.com/andreszambranalinares-stack/Comp-s/releases/latest), descomprímelo y haz doble clic en `Instalar Compás.cmd`. No necesita permisos de administrador.
+Descarga `Compas-x.y.z-windows-x64.zip` de la [última versión](https://github.com/andreszambranalinares-stack/Comp-s/releases/latest), descomprímelo y haz doble clic en `Instalar Compás.cmd`. No necesita permisos de administrador.
 
 Para conectar la tablet:
 
@@ -143,7 +143,7 @@ npm run inicio     # arranca Compás con los datos en datos-dev/
 | --- | --- |
 | `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
 | `npm run comprobar` | Tipos, pruebas y revisión de la documentación |
-| `npm run paquete` | Crea el instalable en `dist/` |
+| `npm run paquete` | Crea el instalable en `dist/` (`-- --publico` para el de Releases) |
 | `npm run capturas` | Regenera las capturas y el GIF del README (necesita ffmpeg) |
 
 ### Pruebas

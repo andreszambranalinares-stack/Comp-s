@@ -69,10 +69,13 @@ for (const f of ['instalar.ps1', 'desinstalar.ps1', 'Instalar Compás.cmd', 'LEE
   cpSync(join(raiz, 'servidor', 'instalador', f), join(destino, f));
 }
 // Dónde están los datos de desarrollo, por si se quieren llevar a la instalación (no se copian aquí).
-writeFileSync(join(destino, 'origen-datos.txt'), join(raiz, 'datos-dev'));
+// Con --publico (paquete para Releases) no se incluye: es una ruta de este PC.
+const publico = process.argv.includes('--publico');
+if (!publico) writeFileSync(join(destino, 'origen-datos.txt'), join(raiz, 'datos-dev'));
 writeFileSync(join(destino, 'version.txt'), version);
 
 paso('Comprimiendo');
-const zip = join(dist, `Compás-${version}.zip`);
+// GitHub cambia los caracteres no ASCII del nombre de los archivos subidos: el público va sin tilde.
+const zip = join(dist, publico ? `Compas-${version}-windows-x64.zip` : `Compás-${version}.zip`);
 execFileSync(tar, ['-a', '-c', '-f', zip, 'Compás'], { cwd: dist });
 console.log(`\nListo: ${zip}\nPara instalar: abre dist\\Compás y haz doble clic en «Instalar Compás.cmd».`);
