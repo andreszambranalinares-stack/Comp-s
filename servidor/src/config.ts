@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const PUERTO_INICIAL = 8443;
 
 export function carpetaDatos(): string {

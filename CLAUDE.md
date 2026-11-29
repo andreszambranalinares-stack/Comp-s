@@ -25,6 +25,7 @@ docs/                Especificación, tareas y decisiones
 
 | Comando | Para qué |
 | --- | --- |
+| `npm run preparar` | Descarga AutoHotkey v2 portátil en `herramientas/` (una vez) |
 | `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
 | `npm run prueba` | Pruebas, incluidas las de navegador con Playwright (`npx playwright install chromium` la primera vez) |
 | `npm run tipos` | Comprobación de tipos |
@@ -41,7 +42,8 @@ docs/                Especificación, tareas y decisiones
 - Las peticiones que cambian algo exigen `Origin` igual al `Host` y la cabecera `X-Compas: 1`.
 - Todo lo que entra por red se valida con Zod (`protocolo.ts` y `perfil.ts`).
 - El panel nació de la maqueta: los cambios de interfaz se hacen en `servidor/web/panel.*`, no en `maqueta/`.
-- Nunca se construye código (AutoHotkey, PowerShell) juntando texto del usuario.
+- Nunca se construye código (AutoHotkey, PowerShell) juntando texto del usuario. Al ayudante solo le llegan órdenes de su lista cerrada, con los argumentos en hexadecimal.
+- Las pruebas usan `AyudanteFalso`: no pulsan teclas en el escritorio. Al ayudante real solo se le mandan órdenes inofensivas.
 - No se registran tokens, códigos ni texto de macros (CA-14).
 - Nada de recursos de terceros en tiempo de ejecución: fuentes e iconos van incluidos.
 

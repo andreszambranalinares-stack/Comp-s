@@ -7,6 +7,8 @@ import { prepararCertificados } from './certificado.ts';
 import { Datos } from './datos.ts';
 import { Emparejamiento } from './emparejamiento.ts';
 import { crearApp, type OpcionesApp } from './app.ts';
+import { AyudanteAHK } from './ayudante.ts';
+import { spawn } from 'node:child_process';
 
 const datosDir = asegurarCarpeta(carpetaDatos());
 const ajustes = leerAjustes(datosDir);
@@ -45,8 +47,12 @@ async function escuchar(app: FastifyInstance, host: string, desde: number): Prom
 let puertoTablet = ajustes.puerto ?? PUERTO_INICIAL;
 let puertoPC = puertoTablet + 1;
 
+const ayudante = new AyudanteAHK();
+// La web se abre con el navegador predeterminado. La dirección va como argumento, sin pasar por una shell.
+const abrirWeb = (url: string) => { spawn('explorer.exe', [url], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); };
+
 const comun: Omit<OpcionesApp, 'hosts'> = {
-  datos, emparejamiento, sockets, registro: true,
+  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb,
   autoridad: { pem: certs.autoridad, huella: certs.huella },
   direcciones: () => nombresDelPC().ips.filter(ip => ip !== '127.0.0.1').map(ip => `https://${ip}:${puertoTablet}`),
 };
@@ -83,8 +89,9 @@ console.log(`
   ${certs.regenerado ? 'Certificado del servidor renovado. ' : ''}Caduca en ${dias} días.
 
   Datos en ${datosDir}
+  ${AyudanteAHK.disponible() ? 'Motor de macros listo (AutoHotkey).' : 'Aviso: falta AutoHotkey. Ejecuta «npm run preparar» para que las macros funcionen.'}
 `);
 
-const cerrar = async () => { await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0); };
+const cerrar = async () => { ayudante.cerrar(); await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0); };
 process.on('SIGINT', cerrar);
 process.on('SIGTERM', cerrar);

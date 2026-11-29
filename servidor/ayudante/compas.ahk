@@ -1,0 +1,183 @@
+; Ayudante de Compás para Windows (AutoHotkey v2).
+; Lee órdenes por la entrada estándar, una por línea:   id <TAB> orden <TAB> arg1 <TAB> arg2 ...
+; Cada argumento llega en hexadecimal (UTF-8), así ningún texto del usuario se interpreta como código.
+; Responde una línea por orden:   id <TAB> ok [<TAB> valor]   o   id <TAB> error <TAB> código
+#Requires AutoHotkey v2.0
+#SingleInstance Off
+#NoTrayIcon
+#Warn All, Off
+SendMode "Input"
+SetKeyDelay -1
+SetMouseDelay -1
+CoordMode "Mouse", "Screen"
+SetTitleMatchMode 2
+
+; Nombres de tecla que se aceptan. Node ya los traduce desde la tablet; aquí se vuelven a comprobar.
+TECLA_VALIDA := "^(Ctrl|Alt|Shift|LWin|[A-Z0-9]|F([1-9]|1[0-9]|2[0-4])|Enter|Escape|Tab|Space|Backspace|Delete|Insert|Home|End|PgUp|PgDn|Up|Down|Left|Right|PrintScreen|Pause|Media_Play_Pause|Media_Prev|Media_Next|Media_Stop)$"
+EXE_VALIDO := "i)^[\w.()-]{1,100}\.exe$"
+
+entrada := FileOpen("*", "r", "UTF-8")
+if !entrada
+    ExitApp 2
+
+Loop {
+    linea := entrada.ReadLine()
+    if (linea = "" && entrada.AtEOF)
+        ExitApp 0
+    linea := Trim(linea, "`r`n")
+    if (linea = "")
+        continue
+    partes := StrSplit(linea, "`t")
+    id := partes[1]
+    if (partes.Length < 2) {
+        Responder(id "`terror`tformato")
+        continue
+    }
+    args := []
+    Loop partes.Length - 2
+        args.Push(DesdeHex(partes[A_Index + 2]))
+    try {
+        valor := Ejecutar(partes[2], args)
+        Responder(id "`tok" (valor != "" ? "`t" valor : ""))
+    } catch Error as e {
+        Responder(id "`terror`t" StrReplace(StrReplace(e.Message, "`t", " "), "`n", " "))
+    }
+}
+
+Responder(texto) {
+    FileAppend(texto "`n", "*", "UTF-8-RAW")
+}
+
+DesdeHex(h) {
+    if (h = "")
+        return ""
+    buf := Buffer(StrLen(h) // 2)
+    Loop buf.Size
+        NumPut("UChar", Integer("0x" SubStr(h, 2 * A_Index - 1, 2)), buf, A_Index - 1)
+    return StrGet(buf, "UTF-8")
+}
+
+Tecla(nombre) {
+    if !RegExMatch(nombre, TECLA_VALIDA)
+        throw Error("tecla-no-valida")
+    return nombre
+}
+
+Exe(nombre) {
+    if !RegExMatch(nombre, EXE_VALIDO)
+        throw Error("programa-no-valido")
+    return "ahk_exe " nombre
+}
+
+Entero(v, min, max) {
+    if !IsInteger(v)
+        throw Error("numero-no-valido")
+    v := Integer(v)
+    if (v < min || v > max)
+        throw Error("numero-fuera-de-rango")
+    return v
+}
+
+Ejecutar(orden, a) {
+    switch orden {
+        case "ping":
+            return "pong"
+        case "bloqueado":
+            ; Con el PC bloqueado está abierta la pantalla de inicio de sesión.
+            return ProcessExist("LogonUI.exe") ? "1" : "0"
+        case "pulsar":
+            mods := a[1] = "" ? [] : StrSplit(a[1], ",")
+            for m in mods
+                Send "{" Tecla(m) " down}"
+            Send "{" Tecla(a[2]) "}"
+            Loop mods.Length
+                Send "{" mods[mods.Length - A_Index + 1] " up}"
+        case "abajo":
+            Send "{" Tecla(a[1]) " down}"
+        case "arriba":
+            Send "{" Tecla(a[1]) " up}"
+        case "texto":
+            SendText a[1]
+        case "clic":
+            switch a[1] {
+                case "left": Click
+                case "right": Click "Right"
+                case "middle": Click "Middle"
+                case "double": Click 2
+                default: throw Error("boton-no-valido")
+            }
+        case "rueda":
+            n := Entero(a[2], 1, 50)
+            Click((a[1] = "up" ? "WheelUp " : "WheelDown ") n)
+        case "mover":
+            MouseMove Entero(a[1], 0, 100000), Entero(a[2], 0, 100000), 0
+        case "existe":
+            ; Node pregunta cada 100 ms en vez de bloquear aquí: así «Parar» responde al momento.
+            return WinExist(Exe(a[1])) ? "1" : "0"
+        case "enfocar":
+            t := Exe(a[1])
+            if !WinExist(t)
+                throw Error("sin-ventana")
+            WinActivate t
+            if !WinWaitActive(t, , 2)
+                throw Error("no-se-pudo-enfocar")
+        case "cerrar":
+            t := Exe(a[1])
+            if !WinExist(t)
+                throw Error("sin-ventana")
+            WinClose t
+        case "volumen":
+            return Volumen(a[1], a[2], a[3])
+        case "soltar":
+            ; Suelta todo lo que pueda haber quedado pulsado: modificadores, botones y teclas mantenidas.
+            for k in ["LButton", "RButton", "MButton", "LCtrl", "RCtrl", "LAlt", "RAlt", "LShift", "RShift", "LWin", "RWin"]
+                if GetKeyState(k)
+                    Send "{" k " up}"
+            for k in a
+                if (k != "")
+                    Send "{" Tecla(k) " up}"
+        default:
+            throw Error("orden-desconocida")
+    }
+    return ""
+}
+
+; Volumen y micrófono con la API de audio de Windows (IAudioEndpointVolume) del dispositivo predeterminado.
+; flujo: "vol" (altavoces) o "mic". Devuelve "nivel,silenciado" para que la tablet conozca el estado real.
+Volumen(flujo, accion, valor) {
+    static CLSID_ENUM := "{BCDE0395-E52F-467C-8E3D-C4579291692E}"
+    static IID_ENUM := "{A95664D2-9614-4F35-A746-DE8DB63617E6}"
+    enum := ComObject(CLSID_ENUM, IID_ENUM)
+    dispositivo := 0, ep := 0
+    try {
+        ComCall(4, enum, "Int", flujo = "mic" ? 1 : 0, "Int", 0, "Ptr*", &dispositivo)   ; GetDefaultAudioEndpoint
+    } catch
+        throw Error("sin-dispositivo")
+    iid := Buffer(16)
+    DllCall("ole32\CLSIDFromString", "Str", "{5CDF2C82-841E-4546-9722-0CF74078229A}", "Ptr", iid)
+    try {
+        ComCall(3, dispositivo, "Ptr", iid, "UInt", 23, "Ptr", 0, "Ptr*", &ep)            ; IMMDevice::Activate
+        nivel := 0.0, mudo := 0
+        ComCall(9, ep, "Float*", &nivel)                                                     ; GetMasterVolumeLevelScalar
+        ComCall(15, ep, "Int*", &mudo)                                                       ; GetMute
+        switch accion {
+            case "up", "down", "set":
+                v := Entero(valor, 0, 100) / 100
+                nuevo := accion = "set" ? v : accion = "up" ? Min(1, nivel + v) : Max(0, nivel - v)
+                ComCall(7, ep, "Float", nuevo, "Ptr", 0)                                    ; SetMasterVolumeLevelScalar
+                nivel := nuevo
+            case "mute", "unmute", "toggle":
+                mudo := accion = "mute" ? 1 : accion = "unmute" ? 0 : !mudo
+                ComCall(14, ep, "Int", mudo, "Ptr", 0)                                      ; SetMute
+            case "get":
+            default:
+                throw Error("accion-no-valida")
+        }
+        return Round(nivel * 100) "," (mudo ? 1 : 0)
+    } finally {
+        if ep
+            ObjRelease(ep)
+        if dispositivo
+            ObjRelease(dispositivo)
+    }
+}

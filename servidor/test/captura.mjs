@@ -12,7 +12,7 @@ const certs = prepararCertificados(dir, ['127.0.0.1'], ['localhost']);
 const datos = new Datos(join(dir, 'compas.db'));
 const emp = new Emparejamiento();
 let puerto = 0;
-const app = await crearApp({ datos, emparejamiento: emp, sockets: new Map(), autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => [], hosts: () => [`localhost:${puerto}`] },
+const app = await crearApp({ datos, emparejamiento: emp, sockets: new Map(), ayudante: new (await import('./ayudante-falso.ts')).AyudanteFalso(), abrirWeb: () => {}, autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => [], hosts: () => [`localhost:${puerto}`] },
   { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });
 await app.listen({ host: '127.0.0.1', port: 0 }); puerto = app.server.address().port;
 const { codigo } = emp.nuevo();

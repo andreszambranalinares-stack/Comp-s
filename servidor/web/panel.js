@@ -281,82 +281,75 @@ function aplanar(pasos){
   return out;
 }
 
-// ================= motor simulado =================
-const motor = { actual:null, cola:[], fallarSiguiente:false };
-let avisoSimulacion = false;
+// ================= motor (se ejecuta en el PC) =================
+// El panel envía press/probar/cancel y refleja lo que el PC cuenta con run.status.
+const motor = { actual:null, cola:[] };
+const trabajos = new Map();   // req → trabajo
 const estaCorriendo = k => motor.actual?.k.id === k.id || motor.cola.some(t => t.k.id === k.id);
 const trabajoDe = k => motor.actual?.k.id === k.id ? motor.actual : motor.cola.find(t => t.k.id === k.id);
 function encolar(t){
-  if (S.demo.conn !== 'ok') {
+  if (S.demo.conn !== 'ok' || !servidor.ws || servidor.ws.readyState !== WebSocket.OPEN) {
     aviso('error', S.demo.conn === 'retry' ? 'Reconectando con el PC. Espera unos segundos y vuelve a tocar.' : 'Sin conexión con el PC. Comprueba que está encendido y en la misma WiFi.');
     flash(t.k, 'fallo'); return false;
   }
-  if (S.demo.bloqueado) {
-    aviso('error', 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.', { accion:'Reintentar', fn:() => encolar(t) });
-    flash(t.k, 'fallo'); return false;
-  }
-  if (!avisoSimulacion) { avisoSimulacion = true; aviso('info', 'Simulación: el PC todavía no ejecuta macros. Llegará en la fase 3.', { ms:6000 }); }
   const plano = aplanar(t.pasos);
   if (!plano.length) { aviso('info', t.prueba ? 'No hay pasos activos que probar.' : `«${t.nombre}» aún no tiene pasos. Toca Editar para añadirlos.`); return false; }
-  t.plano = plano; t.id = uid('r');
-  if (motor.actual) {
-    if (motor.cola.length >= 5) { aviso('aviso', 'Ya hay 5 macros esperando. Espera a que terminen o toca Parar.'); return false; }
-    motor.cola.push(t); refrescar(t); return true;
-  }
-  empezar(t); return true;
+  t.plano = plano; t.req = uid('r'); t.i = -1; t.total = plano.length;
+  trabajos.set(t.req, t);
+  motor.cola.push(t);
+  servidor.ws.send(JSON.stringify(t.prueba
+    ? { type:'probar', req:t.req, pasos:t.pasos, onError:t.onError || 'stop' }
+    : { type:'press', req:t.req, key:t.k.id, gesto:t.gesto || 'tap' }));
+  refrescar(t); return true;
 }
 function refrescar(t){ render(); if (t?.prueba && ui.editor) renderEditor(); }
-function empezar(t){
-  motor.actual = t; t.i = -1; t.hecho = 0; t.fallos = 0;
-  t.total = t.plano.reduce((s, p) => s + duracion(p), 0);
-  refrescar(t); siguiente(t); progreso(t);
-}
-function siguiente(t){
-  if (motor.actual !== t) return;
-  t.i++;
-  if (t.i >= t.plano.length) return terminar(t, t.fallos ? 'parcial' : 'ok');
-  const p = t.plano[t.i]; t.onPaso?.(p, t.i);
-  t.inicioPaso = performance.now();
-  const d = duracion(p);
-  t.timer = setTimeout(() => {
-    t.hecho += d;
-    if (motor.fallarSiguiente) {
-      motor.fallarSiguiente = false;
-      const msg = 'Windows no deja controlar esa ventana. Suele pasar si está abierta como administrador.';
-      if (t.onError === 'continue') { t.fallos++; t.ultimoError = msg; }
-      else return terminar(t, 'fallo', { paso:p, msg });
-    }
-    siguiente(t);
-  }, d);
-}
-function progreso(t){
-  if (motor.actual !== t) return;
-  const el = $(`#ventana .tecla[data-k="${t.k.id}"] .prog`);
-  if (el) { const p = t.plano[t.i]; const hecho = t.hecho + (p ? Math.min(performance.now() - t.inicioPaso, duracion(p)) : 0); el.style.width = Math.min(100, 100 * hecho / t.total) + '%'; }
-  requestAnimationFrame(() => progreso(t));
-}
-function terminar(t, res, info){
-  clearTimeout(t.timer); if (motor.actual === t) motor.actual = null;
-  if (res === 'ok') flash(t.k, 'ok');
-  else if (res === 'fallo') { flash(t.k, 'fallo'); aviso('error', `«${t.nombre}» se detuvo en el paso «${PASOS[info.paso.type].name}». ${info.msg}`); }
-  else if (res === 'parcial') { flash(t.k, 'ok'); aviso('aviso', `«${t.nombre}» terminó, pero ${t.fallos === 1 ? 'falló 1 paso' : `fallaron ${t.fallos} pasos`}. ${t.ultimoError}`); }
-  else if (res === 'parada' && !t.silencio) aviso('info', `«${t.nombre}» detenida. Se soltaron todas las teclas y botones.`);
-  t.alTerminar?.(res);
-  if (t.prueba && ui.editor) renderEditor();
-  const n = motor.cola.shift();
-  if (n && S.demo.conn === 'ok') empezar(n); else refrescar(t);
-}
-function parar(t){
-  if (!t) {
-    const n = motor.cola.length + (motor.actual ? 1 : 0);
-    motor.cola = [];
-    if (motor.actual) { motor.actual.silencio = true; terminar(motor.actual, 'parada'); }
-    aviso('info', `${n === 1 ? 'Macro detenida' : 'Macros detenidas'}. Se soltaron todas las teclas y botones.`);
-    render(); if (ui.editor) renderEditor();
+function alEstado(m){
+  const t = trabajos.get(m.req); if (!t) return;
+  t.id = m.run;
+  if (t.pararAlSaberId && m.estado !== 'rechazada') { t.pararAlSaberId = false; parar(t); }
+  if (m.estado === 'cola') return;
+  if (m.estado === 'ejecutando') {
+    const nuevo = motor.actual !== t;
+    if (nuevo) { motor.cola = motor.cola.filter(x => x !== t); motor.actual = t; }
+    t.i = m.paso; t.total = m.total || t.total;
+    t.onPaso?.({ id:m.pasoId }, m.paso);
+    if (nuevo) refrescar(t); else progreso(t);
     return;
   }
-  if (t === motor.actual) terminar(t, 'parada');
-  else { motor.cola = motor.cola.filter(x => x !== t); aviso('info', `«${t.nombre}» quitada de la cola.`); refrescar(t); }
+  trabajos.delete(m.req);
+  if (m.estado === 'rechazada') {
+    if (motor.actual === t) motor.actual = null;
+    motor.cola = motor.cola.filter(x => x !== t);
+    flash(t.k, 'fallo'); aviso('error', m.error || 'El PC no aceptó la macro.');
+    t.alTerminar?.('fallo', m); refrescar(t); return;
+  }
+  terminar(t, m.estado, m);
+}
+function progreso(t){
+  const el = $(`#ventana .tecla[data-k="${t.k.id}"] .prog`);
+  if (el) el.style.width = Math.min(100, 100 * (t.i + 1) / t.total) + '%';
+}
+function terminar(t, res, info = {}){
+  if (motor.actual === t) motor.actual = null;
+  motor.cola = motor.cola.filter(x => x !== t);
+  if (res === 'ok') flash(t.k, 'ok');
+  else if (res === 'fallo') { flash(t.k, 'fallo'); aviso('error', `«${t.nombre}» se detuvo en el paso ${info.error || 'actual'}`); }
+  else if (res === 'parcial') { flash(t.k, 'ok'); aviso('aviso', `«${t.nombre}» terminó, pero falló algún paso. ${info.error || ''}`); }
+  else if (res === 'parada' && !t.silencio) aviso('info', `«${t.nombre}» detenida. Se soltaron todas las teclas y botones.`);
+  t.alTerminar?.(res, info);
+  refrescar(t);
+}
+function parar(t){
+  const ws = servidor.ws;
+  if (!ws || ws.readyState !== WebSocket.OPEN) return aviso('error', 'Sin conexión con el PC: no se puede parar desde aquí.');
+  if (!t) {
+    ws.send(JSON.stringify({ type:'cancel', run:'todas' }));
+    const n = motor.cola.length + (motor.actual ? 1 : 0);
+    aviso('info', `${n === 1 ? 'Parando la macro' : 'Parando las macros'}. Se soltarán todas las teclas y botones.`);
+    return;
+  }
+  if (t.id) ws.send(JSON.stringify({ type:'cancel', run:t.id }));
+  else t.pararAlSaberId = true;
 }
 function flash(k, cls){
   ui.flash[k.id] = cls;
@@ -366,8 +359,13 @@ function flash(k, cls){
 function lanzar(k, gesto = 'tap'){
   const m = k.type === 'toggle' ? (k.state === 1 ? k.alt : k.macros.tap) : (gesto === 'long' ? k.macros.longPress : k.macros.tap);
   if (!m) return;
-  encolar({ k, pasos:m.steps, onError:m.onError, nombre:nombre(k), alTerminar:res => {
-    if ((res === 'ok' || res === 'parcial') && k.type === 'toggle') { k.state = k.state ? 0 : 1; guardar(); render(); }
+  encolar({ k, gesto, pasos:m.steps, onError:m.onError, nombre:nombre(k), alTerminar:(res, info) => {
+    if ((res === 'ok' || res === 'parcial') && k.type === 'toggle') {
+      // Micrófono y volumen: el estado real de Windows («nivel,silenciado»). Si no, se alterna.
+      const audio = k.source !== 'last' && info?.audio ? info.audio.split(',') : null;
+      k.state = audio ? Number(audio[1]) : (k.state ? 0 : 1);
+      guardar(); render();
+    }
   }});
 }
 function activar(k, teclado){
@@ -397,7 +395,7 @@ let tReconexion = null, tCuenta = null;
 function ponerConexion(c){
   S.demo.conn = c; clearTimeout(tReconexion); clearInterval(tCuenta);
   if (c !== 'ok') {
-    const n = motor.cola.length; motor.cola = [];
+    const n = motor.cola.length; motor.cola = []; motor.actual = null; trabajos.clear();
     if (n) aviso('aviso', `Se perdió la conexión. ${n === 1 ? 'Se descartó 1 macro pendiente' : `Se descartaron ${n} macros pendientes`}; ninguna se enviará sola al volver.`);
   }
   if (c === 'off') cuentaReintento();
@@ -1030,8 +1028,8 @@ function cancelarEditor(){
   } else cerrarEditor();
 }
 function cerrarEditor(){
-  if (motor.actual?.prueba) { motor.actual.silencio = true; terminar(motor.actual, 'parada'); }
-  motor.cola = motor.cola.filter(t => !t.prueba);
+  // Al cerrar el editor se paran las pruebas que sigan en marcha o en cola.
+  [motor.actual, ...motor.cola].filter(t => t?.prueba).forEach(t => { t.silencio = true; parar(t); });
   ui.editor = null; renderEditor(); render();
 }
 function probar(pasos){
@@ -1416,7 +1414,7 @@ async function conectar(){
   } catch { return reconectarLuego(); }
   const ws = new WebSocket(`wss://${location.host}/ws`);
   servidor.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.2.0' }));
+  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.3.0' }));
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === 'snapshot') {
@@ -1432,6 +1430,7 @@ async function conectar(){
       if (habiaPerdido) aviso('ok', 'Conectado de nuevo con el PC.');
     }
     // Se decide por la revisión, no por quién lo cambió: así también se entera otra pestaña de la misma tablet.
+    if (m.type === 'run.status') { alEstado(m); return; }
     if (m.type === 'changed' && m.revision > servidor.revision) {
       fetch('/api/perfil', { cache:'no-store' }).then(x => x.json()).then(p => {
         if (p.revision <= servidor.revision) return;

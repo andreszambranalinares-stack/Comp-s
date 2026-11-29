@@ -12,6 +12,7 @@ import { prepararCertificados } from '../src/certificado.ts';
 import { Datos } from '../src/datos.ts';
 import { Emparejamiento, DURACION_MS, INTENTOS } from '../src/emparejamiento.ts';
 import { crearApp, type OpcionesApp } from '../src/app.ts';
+import { AyudanteFalso } from './ayudante-falso.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'compas-'));
 const IPS = ['127.0.0.1', '192.168.1.50'];
@@ -33,7 +34,7 @@ before(async () => {
   datos = new Datos(join(dir, 'compas.db'));
   emp = new Emparejamiento();
   const comun: Omit<OpcionesApp, 'hosts'> = {
-    datos, emparejamiento: emp, sockets, autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => [],
+    datos, emparejamiento: emp, sockets, ayudante: new AyudanteFalso(), abrirWeb: () => {}, autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => [],
   };
   tablet = await crearApp({ ...comun, hosts: () => [HOST(), `192.168.1.50:${puerto}`] }, { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });
   await tablet.listen({ host: '127.0.0.1', port: 0 });

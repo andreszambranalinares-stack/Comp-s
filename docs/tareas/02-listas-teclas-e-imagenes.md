@@ -1,6 +1,6 @@
 # 02. Listas, teclas, imágenes y edición
 
-Estado: hecha, falta probar en la tablet.
+Estado: hecha y probada en la tablet (2026-11-29). La fluidez al deslizar queda en [pendiente-fluidez](pendiente-fluidez.md).
 
 ## Objetivo
 

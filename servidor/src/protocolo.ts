@@ -6,15 +6,28 @@ export const PeticionEmparejar = z.object({
   nombre: z.string().trim().min(1).max(40),
 });
 
-// Mensajes de la tablet al PC por WebSocket. En la fase 1 solo existe hello;
-// press y cancel llegan con el motor de la fase 3.
+const idCorto = z.string().min(1).max(64).regex(/^[\w-]+$/);
+const PasoBruto = z.object({
+  id: idCorto,
+  type: z.enum(['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script']),
+  enabled: z.boolean(),
+  data: z.record(z.string(), z.unknown()),
+});
+
+// Mensajes de la tablet al PC por WebSocket.
 export const MensajeTablet = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hello'), version: z.string().max(20) }),
   z.object({ type: z.literal('ping') }),
+  // Tocar una tecla. req identifica el toque: el PC nunca ejecuta dos veces el mismo.
+  z.object({ type: z.literal('press'), req: idCorto, key: idCorto, gesto: z.enum(['tap', 'long']) }),
+  // Probar en el editor los pasos aún sin guardar.
+  z.object({ type: z.literal('probar'), req: idCorto, pasos: z.array(PasoBruto).min(1).max(200), onError: z.enum(['stop', 'continue']) }),
+  z.object({ type: z.literal('cancel'), run: z.union([idCorto, z.literal('todas')]) }),
 ]);
 
 export type MensajePC =
   | { type: 'snapshot'; revision: number; listas: unknown[]; dispositivo: { id: string; nombre: string } }
   | { type: 'changed'; revision: number; autor: string }
   | { type: 'pong' }
+  | import('./motor.ts').Estado
   | { type: 'error'; mensaje: string };

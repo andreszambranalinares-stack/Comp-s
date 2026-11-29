@@ -1,0 +1,246 @@
+// Motor de macros: cola, ejecución paso a paso, Parar y liberación de teclas.
+// Reglas (especificación §7): solo una macro a la vez, hasta 5 en cola, al terminar se suelta todo,
+// si se corta la conexión la macro en curso termina y las pendientes de esa tablet se descartan.
+import { randomUUID } from 'node:crypto';
+import { ErrorAyudante, type Ayudante } from './ayudante.ts';
+import { aplanar, msEspera, NOMBRE_PASO, teclaAhk, teclaMod, trozosTexto, validarPaso, type Paso } from './pasos.ts';
+
+export const MAX_COLA = 5;
+
+export type EstadoTrabajo = 'cola' | 'ejecutando' | 'ok' | 'parcial' | 'fallo' | 'parada' | 'rechazada';
+
+export interface Estado {
+  type: 'run.status';
+  run: string;
+  req: string;
+  key: string | null;
+  estado: EstadoTrabajo;
+  paso?: number;
+  total?: number;
+  pasoId?: string;
+  error?: string;
+  /** Nivel y silencio tras un paso de volumen o micrófono: «44,0». */
+  audio?: string;
+}
+
+interface Trabajo {
+  id: string;
+  req: string;
+  dispositivo: string;
+  tecla: string | null;
+  pasos: Paso[];
+  continuar: boolean;
+  cancelado: boolean;
+  despertar: (() => void) | null;
+  mantenidas: Set<string>;
+  recibido: number;
+  audio?: string;
+}
+
+export interface OpcionesMotor {
+  ayudante: Ayudante;
+  enviar: (dispositivo: string, estado: Estado) => void;
+  abrirWeb: (url: string) => void;
+  /** Registro sin datos de las macros (CA-14): solo tipos, cantidades y resultado. */
+  registro?: (mensaje: string, datos: Record<string, unknown>) => void;
+}
+
+const MSG: Record<string, string> = {
+  'sin-autohotkey': 'No encuentro AutoHotkey en el PC. Ejecuta «npm run preparar» y vuelve a abrir Compás.',
+  'ayudante-cerrado': 'El ayudante de Windows se cerró. Vuelve a intentarlo.',
+  'sin-respuesta': 'Windows tardó demasiado en responder. Vuelve a intentarlo.',
+  'sin-dispositivo-vol': 'No hay ninguna salida de sonido activa en Windows.',
+  'sin-dispositivo-mic': 'No hay ningún micrófono activo en Windows.',
+  'solo-pc-pendiente': 'Abrir programas y ejecutar scripts estará disponible cuando se puedan editar desde el PC.',
+  bloqueado: 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.',
+};
+
+export class Motor {
+  private actual: Trabajo | null = null;
+  private cola: Trabajo[] = [];
+  private readonly vistos = new Map<string, string[]>();
+  private readonly o: OpcionesMotor;
+  /** Milisegundos desde que llega el toque hasta que sale la primera orden (CA-05). */
+  readonly latencias: number[] = [];
+
+  constructor(o: OpcionesMotor) { this.o = o; }
+
+  get ocupado(): boolean { return !!this.actual; }
+
+  /** Pide ejecutar una lista de pasos. Devuelve false si se descarta (petición repetida). */
+  pedir(dispositivo: string, req: string, tecla: string | null, pasosBrutos: Paso[], onError: 'stop' | 'continue'): boolean {
+    // El mismo número de petición nunca se ejecuta dos veces (p. ej., un reintento tras reconectar).
+    const vistos = this.vistos.get(dispositivo) ?? [];
+    if (vistos.includes(req)) return false;
+    vistos.push(req);
+    if (vistos.length > 200) vistos.shift();
+    this.vistos.set(dispositivo, vistos);
+
+    const base = { type: 'run.status' as const, run: randomUUID(), req, key: tecla };
+    const rechazar = (error: string) => { this.o.enviar(dispositivo, { ...base, estado: 'rechazada', error }); return true; };
+
+    for (const p of pasosBrutos) {
+      const e = validarPaso(p);
+      if (e) return rechazar(e);
+    }
+    let pasos: Paso[];
+    try { pasos = aplanar(pasosBrutos); } catch { return rechazar('La macro tiene demasiados pasos al repetirse. Reduce las repeticiones.'); }
+    if (!pasos.length) return rechazar('No hay pasos activos que ejecutar.');
+    if (this.actual && this.cola.length >= MAX_COLA) return rechazar(`Ya hay ${MAX_COLA} macros esperando. Espera a que terminen o toca Parar.`);
+
+    const t: Trabajo = {
+      id: base.run, req, dispositivo, tecla, pasos, continuar: onError === 'continue',
+      cancelado: false, despertar: null, mantenidas: new Set(), recibido: performance.now(),
+    };
+    if (this.actual) {
+      this.cola.push(t);
+      this.o.enviar(dispositivo, { ...base, estado: 'cola', total: pasos.length });
+    } else {
+      void this.correr(t);
+    }
+    return true;
+  }
+
+  /** Para una ejecución concreta o todas. Solo se pueden parar las propias, salvo «todas». */
+  cancelar(dispositivo: string, run: string | 'todas'): void {
+    const afectados = run === 'todas' ? [...this.cola, ...(this.actual ? [this.actual] : [])] :
+      [...this.cola, ...(this.actual ? [this.actual] : [])].filter(t => t.id === run && t.dispositivo === dispositivo);
+    for (const t of afectados) {
+      if (t === this.actual) { t.cancelado = true; t.despertar?.(); continue; }
+      this.cola = this.cola.filter(x => x !== t);
+      this.o.enviar(t.dispositivo, { type: 'run.status', run: t.id, req: t.req, key: t.tecla, estado: 'parada' });
+    }
+  }
+
+  /** Se cortó la conexión de una tablet: lo pendiente suyo se descarta y no se reenvía al volver. */
+  desconectado(dispositivo: string): void {
+    this.cola = this.cola.filter(t => t.dispositivo !== dispositivo);
+  }
+
+  private esperar(t: Trabajo, ms: number): Promise<void> {
+    if (ms <= 0 || t.cancelado) return Promise.resolve();
+    return new Promise(ok => {
+      const fin = () => { clearTimeout(tm); t.despertar = null; ok(); };
+      const tm = setTimeout(fin, ms);
+      t.despertar = fin;
+    });
+  }
+
+  private async correr(t: Trabajo): Promise<void> {
+    this.actual = t;
+    const base = { type: 'run.status' as const, run: t.id, req: t.req, key: t.tecla };
+    let resultado: EstadoTrabajo = 'ok';
+    let error: string | undefined;
+    let fallos = 0;
+    try {
+      if (await this.o.ayudante.orden('bloqueado') === '1') throw new ErrorAyudante('bloqueado');
+      this.latencias.push(performance.now() - t.recibido);
+      if (this.latencias.length > 1000) this.latencias.shift();
+      for (let i = 0; i < t.pasos.length; i++) {
+        if (t.cancelado) { resultado = 'parada'; break; }
+        const p = t.pasos[i]!;
+        this.o.enviar(t.dispositivo, { ...base, estado: 'ejecutando', paso: i, total: t.pasos.length, pasoId: p.id });
+        try {
+          await this.paso(t, p);
+        } catch (e) {
+          const msg = `«${NOMBRE_PASO[p.type]}»: ${this.mensaje(e, p)}`;
+          if (t.continuar) { fallos++; error = msg; continue; }
+          resultado = 'fallo'; error = msg; break;
+        }
+      }
+      if (resultado === 'ok' && t.cancelado) resultado = 'parada';
+      if (resultado === 'ok' && fallos) resultado = 'parcial';
+    } catch (e) {
+      resultado = 'fallo';
+      error = this.mensaje(e, null);
+    } finally {
+      // Pase lo que pase, nada se queda pulsado.
+      try { await this.o.ayudante.orden('soltar', [...t.mantenidas]); } catch { /* el ayudante puede no estar */ }
+    }
+    this.o.registro?.('macro terminada', { estado: resultado, pasos: t.pasos.length, tipos: [...new Set(t.pasos.map(p => p.type))], fallos });
+    this.o.enviar(t.dispositivo, { ...base, estado: resultado, total: t.pasos.length, ...(error ? { error } : {}), ...(t.audio ? { audio: t.audio } : {}) });
+    this.actual = null;
+    const siguiente = this.cola.shift();
+    if (siguiente) void this.correr(siguiente);
+  }
+
+  private orden(_t: Trabajo, nombre: string, args: (string | number)[] = []): Promise<string> {
+    return this.o.ayudante.orden(nombre, args);
+  }
+
+  private async paso(t: Trabajo, p: Paso): Promise<void> {
+    const d = p.data as Record<string, never>;
+    switch (p.type) {
+      case 'shortcut':
+        await this.orden(t, 'pulsar', [(d.mods as string[]).map(teclaMod).join(','), teclaAhk(d.key)!]);
+        return;
+      case 'hold': {
+        const k = teclaAhk(d.key)!;
+        await this.orden(t, d.action === 'down' ? 'abajo' : 'arriba', [k]);
+        if (d.action === 'down') t.mantenidas.add(k); else t.mantenidas.delete(k);
+        return;
+      }
+      case 'text':
+        for (const { trozo, pausa } of trozosTexto(d.text, d.speed)) {
+          if (t.cancelado) return;
+          await this.orden(t, 'texto', [trozo]);
+          await this.esperar(t, pausa);
+        }
+        return;
+      case 'mouse': {
+        const a = d.action as string;
+        if (a === 'move') await this.orden(t, 'mover', [Math.round(d.x ?? 0), Math.round(d.y ?? 0)]);
+        else if (a === 'wheelUp' || a === 'wheelDown') await this.orden(t, 'rueda', [a === 'wheelUp' ? 'up' : 'down', Math.round(d.amount ?? 3)]);
+        else await this.orden(t, 'clic', [a]);
+        return;
+      }
+      case 'media': {
+        const k = { playpause: 'Media_Play_Pause', prev: 'Media_Prev', next: 'Media_Next', stop: 'Media_Stop' }[d.action as string]!;
+        await this.orden(t, 'pulsar', ['', k]);
+        return;
+      }
+      case 'volume':
+        try {
+          t.audio = await this.orden(t, 'volumen', [d.target, d.action, Math.round(d.value ?? 0)]);
+        } catch (e) {
+          if (e instanceof ErrorAyudante && e.codigo === 'sin-dispositivo') throw new ErrorAyudante(`sin-dispositivo-${d.target}`);
+          throw e;
+        }
+        return;
+      case 'web':
+        this.o.abrirWeb(d.url);
+        return;
+      case 'wait':
+        await this.esperar(t, msEspera(d as unknown as Parameters<typeof msEspera>[0]));
+        return;
+      case 'waitwin': {
+        const fin = Date.now() + (d.timeout as number) * 1000;
+        while (!t.cancelado) {
+          if (await this.orden(t, 'existe', [d.program]) === '1') return;
+          if (Date.now() >= fin) throw new ErrorAyudante('ventana-no-aparece');
+          await this.esperar(t, 100);
+        }
+        return;
+      }
+      case 'window':
+        await this.orden(t, d.action === 'focus' ? 'enfocar' : 'cerrar', [d.program]);
+        return;
+      case 'program':
+      case 'script':
+        throw new ErrorAyudante('solo-pc-pendiente');
+      case 'repeat':
+        return; // ya desplegado por aplanar
+    }
+  }
+
+  private mensaje(e: unknown, p: Paso | null): string {
+    const codigo = e instanceof ErrorAyudante ? e.codigo : 'desconocido';
+    const prog = (p?.data as { program?: string } | undefined)?.program ?? 'el programa';
+    switch (codigo) {
+      case 'sin-ventana': return `No hay ninguna ventana de ${prog} abierta.`;
+      case 'no-se-pudo-enfocar': return `Windows no dejó poner delante ${prog}. Suele pasar si está abierto como administrador.`;
+      case 'ventana-no-aparece': return `${prog} no apareció a tiempo.`;
+    }
+    return MSG[codigo] ?? 'Windows no aceptó el paso. Vuelve a intentarlo.';
+  }
+}

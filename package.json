@@ -1,6 +1,6 @@
 {
   "name": "compas",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Panel táctil de macros para controlar un PC con Windows desde una tablet",
   "type": "module",
@@ -8,6 +8,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "preparar": "node servidor/scripts/preparar-autohotkey.mjs",
     "inicio": "node servidor/src/principal.ts --datos datos-dev",
     "prueba": "node --test --test-timeout=30000 --experimental-test-isolation=none \"servidor/test/*.test.ts\"",
     "tipos": "tsc --noEmit -p servidor",

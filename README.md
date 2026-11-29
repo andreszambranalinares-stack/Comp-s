@@ -10,8 +10,8 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | --- | --- | --- |
 | 0 | Maqueta táctil con estilo y editor | Aprobada en el móvil, falta la tablet |
 | 1 | Servidor, certificado y emparejamiento | Hecha, emparejada en la tablet |
-| 2 | Listas, teclas, imágenes y edición | Hecha, falta probar en la tablet |
-| 3 | Motor, pasos y seguridad de edición | Pendiente |
+| 2 | Listas, teclas, imágenes y edición | Hecha y probada en la tablet |
+| 3 | Motor, pasos y seguridad de edición | Hecha, falta probar en la tablet |
 | 4 | Importación, instalador y copias | Pendiente |
 
 ## Arrancar Compás (fase 1)
@@ -20,8 +20,11 @@ Necesitas Node 22.13 o posterior.
 
 ```sh
 npm install
+npm run preparar
 npm run inicio
 ```
+
+`npm run preparar` descarga AutoHotkey v2 portátil (oficial, comprobado con su SHA-256) en `herramientas/`. Sin él, la tablet funciona pero las macros no se ejecutan.
 
 La consola muestra la ventana del PC (`http://localhost:8444`), la dirección para la tablet y la ruta del certificado. La primera vez Windows pregunta si Node puede usar la red: permite solo **Redes privadas**.
 

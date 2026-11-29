@@ -12,6 +12,7 @@ import { prepararCertificados } from '../src/certificado.ts';
 import { Datos } from '../src/datos.ts';
 import { Emparejamiento } from '../src/emparejamiento.ts';
 import { crearApp } from '../src/app.ts';
+import { AyudanteFalso } from './ayudante-falso.ts';
 import { perfilDeFabrica } from '../src/perfil.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'compas-f2-'));
@@ -30,7 +31,7 @@ async function arrancar() {
   datos = new Datos(join(dir, 'compas.db'));
   emp = new Emparejamiento();
   tablet = await crearApp({
-    datos, emparejamiento: emp, sockets: new Map(), autoridad: { pem: certs.autoridad, huella: certs.huella },
+    datos, emparejamiento: emp, sockets: new Map(), ayudante: new AyudanteFalso(), abrirWeb: () => {}, autoridad: { pem: certs.autoridad, huella: certs.huella },
     direcciones: () => [], hosts: () => [HOST()],
   }, { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });
   await tablet.listen({ host: '127.0.0.1', port: puerto });

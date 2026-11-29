@@ -250,7 +250,7 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 | Volumen y micrófono | Subir, bajar, fijar o silenciar | Tablet y PC |
 | Abrir web | Dirección `http` o `https` | Tablet y PC |
 | Esperar tiempo | De 10 ms a 10 min | Tablet y PC |
-| Esperar ventana | Programa y tiempo máximo | Tablet y PC |
+| Esperar ventana | Programa (`.exe`) y tiempo máximo | Tablet y PC |
 | Enfocar o cerrar ventana | Programa | Tablet y PC |
 | Abrir programa, archivo o carpeta | Ruta y argumentos | Solo PC |
 | Ejecutar script | PowerShell o AutoHotkey | Solo PC |

@@ -10,7 +10,10 @@ import { VERSION } from './config.ts';
 import type { Datos, Dispositivo } from './datos.ts';
 import type { Emparejamiento } from './emparejamiento.ts';
 import { MensajeTablet, PeticionEmparejar, type MensajePC } from './protocolo.ts';
-import { PeticionGuardar, revisar } from './perfil.ts';
+import { PeticionGuardar, buscarTecla, revisar } from './perfil.ts';
+import { Motor } from './motor.ts';
+import type { Ayudante } from './ayudante.ts';
+import type { Paso } from './pasos.ts';
 import { procesarImagen } from './imagenes.ts';
 import { z } from 'zod';
 
@@ -30,6 +33,9 @@ export interface OpcionesApp {
   autoridad: { pem: string; huella: string };
   /** Direcciones que se muestran en el PC para abrir desde la tablet. */
   direcciones: () => string[];
+  /** Quien pulsa las teclas en Windows (AutoHotkey) y cómo se abren las webs. En pruebas, falsos. */
+  ayudante: Ayudante;
+  abrirWeb: (url: string) => void;
   /** Conexiones abiertas por tablet. Se comparte entre las dos apps para poder revocar desde el PC. */
   sockets: Map<string, Set<WebSocket>>;
   registro?: boolean;
@@ -44,6 +50,7 @@ export type Modo = { tipo: 'tablet'; https: { key: string; cert: string } } | { 
 
 declare module 'fastify' {
   interface FastifyRequest { dispositivo: Dispositivo | null }
+  interface FastifyInstance { motor?: Motor }
 }
 
 const esBucle = (ip: string | undefined) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
@@ -108,13 +115,25 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     if (!esBucle(req.socket.remoteAddress)) return reply.code(403).send({ error: 'Esto solo se puede abrir en el PC' });
   };
 
-  await app.register(fastifyWebsocket, { options: { maxPayload: 64 * 1024 } });
+  await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   await app.register(fastifyStatic, { root: join(raiz, 'servidor', 'web'), index: modo.tipo === 'tablet' ? ['index.html'] : false });
   await app.register(fastifyStatic, { root: join(raiz, 'recursos'), prefix: '/recursos/', decorateReply: false });
   await app.register(fastifyStatic, { root: carpetaFuente('@fontsource/barlow-semi-condensed'), prefix: '/fuentes/barlow/', decorateReply: false });
   await app.register(fastifyStatic, { root: carpetaFuente('@fontsource/atkinson-hyperlegible'), prefix: '/fuentes/atkinson/', decorateReply: false });
 
   if (modo.tipo === 'pc') { rutasPC(); return app; }
+
+  const enviarA = (dispositivo: string, m: MensajePC) => {
+    const texto = JSON.stringify(m);
+    for (const s of sockets.get(dispositivo) ?? []) if (s.readyState === s.OPEN) s.send(texto);
+  };
+  const motor = new Motor({
+    ayudante: o.ayudante,
+    abrirWeb: o.abrirWeb,
+    enviar: enviarA,
+    registro: (msg, datos) => app.log.info(datos, msg),
+  });
+  app.decorate('motor', motor);
 
   // ---------- público: lo justo para emparejar ----------
   app.get('/compas-autoridad.crt', async (_req, reply) =>
@@ -166,12 +185,31 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
       const m = MensajeTablet.safeParse(json);
       if (!m.success) return enviar({ type: 'error', mensaje: 'Mensaje no reconocido' });
       if (m.data.type === 'ping') return enviar({ type: 'pong' });
+      if (m.data.type === 'press') {
+        const { req: r, key, gesto } = m.data;
+        const k = buscarTecla(o.datos.leerPerfil().listas, key);
+        const rechazo = (error: string) => enviar({ type: 'run.status', run: r, req: r, key, estado: 'rechazada', error });
+        if (!k) return rechazo('Esa tecla ya no existe. Recarga el panel.');
+        if (k.type !== 'macro' && k.type !== 'toggle') return;
+        const macro = k.type === 'toggle' ? (k.state === 1 ? k.alt : k.macros.tap) : gesto === 'long' ? k.macros.longPress : k.macros.tap;
+        if (!macro) return rechazo('Esta tecla no tiene macro para esa pulsación.');
+        motor.pedir(d.id, r, key, macro.steps as Paso[], macro.onError);
+        return;
+      }
+      if (m.data.type === 'probar') {
+        motor.pedir(d.id, m.data.req, null, m.data.pasos as Paso[], m.data.onError);
+        return;
+      }
+      if (m.data.type === 'cancel') { motor.cancelar(d.id, m.data.run); return; }
       if (m.data.type === 'hello') {
         const p = o.datos.leerPerfil();
         return enviar({ type: 'snapshot', revision: p.revision, listas: p.listas, dispositivo: { id: d.id, nombre: d.nombre } });
       }
     });
-    socket.on('close', () => { lista!.delete(socket); });
+    socket.on('close', () => {
+      lista!.delete(socket);
+      if (!lista!.size) motor.desconectado(d.id);
+    });
   });
 
   // ---------- listas, teclas e imágenes ----------

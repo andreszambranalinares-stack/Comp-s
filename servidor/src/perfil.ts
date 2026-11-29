@@ -123,3 +123,9 @@ export function revisar(nuevas: Lista[], actuales: Lista[]): Problema {
   }
   return null;
 }
+
+/** Busca una tecla por id en todas las listas y carpetas. */
+export function buscarTecla(listas: Lista[], idTecla: string): Tecla | null {
+  for (const l of listas) for (const k of teclas(l.pages as Pagina[])) if (k.id === idTecla) return k;
+  return null;
+}
