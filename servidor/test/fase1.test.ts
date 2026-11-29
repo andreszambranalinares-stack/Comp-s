@@ -192,7 +192,7 @@ test('emparejada: recibe el estado, conecta por WSS y revocar la desconecta', as
     ws.on('error', mal);
   });
   assert.equal(snapshot.type, 'snapshot');
-  assert.deepEqual(snapshot.listas, []);
+  assert.equal(snapshot.listas.length, 1);
 
   const cerrado = new Promise<number>(ok => ws.on('close', codigo => ok(codigo)));
   const id = r.json().dispositivo.id;

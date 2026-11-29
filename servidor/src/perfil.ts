@@ -1,0 +1,125 @@
+// Perfil: todas las listas con sus páginas, carpetas y teclas. Es el mismo modelo que usa el panel
+// (ver servidor/web/panel.js) y se guarda como un único documento con número de revisión.
+import { z } from 'zod';
+
+export const MAX_PROFUNDIDAD = 3;       // carpetas dentro de carpetas
+export const REJILLA = { colsMin: 3, colsMax: 8, filasMin: 2, filasMax: 4 } as const;
+
+// Pasos que la tablet nunca puede crear ni cambiar (CA-10). Solo se editan en el PC.
+export const PASOS_SOLO_PC = new Set(['program', 'script']);
+const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script'] as const;
+
+const id = z.string().min(1).max(40).regex(/^[\w-]+$/);
+const color = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+// Las imágenes se suben aparte (POST /api/imagenes) y aquí solo va su dirección.
+const imagen = z.string().regex(/^\/api\/imagenes\/[0-9a-f]{64}$/).nullable();
+const icono = z.string().max(40).nullable();
+const nombre = z.string().max(32);
+
+const Paso = z.looseObject({
+  id,
+  type: z.enum(TIPOS_PASO),
+  enabled: z.boolean(),
+  data: z.record(z.string(), z.unknown()),
+});
+const Macro = z.looseObject({ onError: z.enum(['stop', 'continue']), steps: z.array(Paso).max(200) });
+const Alt = z.looseObject({ label: nombre, color, icon: icono, image: imagen, onError: z.enum(['stop', 'continue']), steps: z.array(Paso).max(200) });
+
+export interface Tecla {
+  id: string;
+  type: 'macro' | 'toggle' | 'folder' | 'list';
+  image?: string | null;
+  pages?: Pagina[] | null;
+  macros: { tap: z.infer<typeof Macro>; longPress: z.infer<typeof Macro> | null };
+  alt?: z.infer<typeof Alt> | null;
+  [k: string]: unknown;
+}
+export type Pagina = Record<string, Tecla>;
+
+const posicion = z.string().regex(/^[0-7]-[0-7]$/);
+const Tecla: z.ZodType<Tecla> = z.lazy(() => z.looseObject({
+  id,
+  type: z.enum(['macro', 'toggle', 'folder', 'list']),
+  label: nombre,
+  textPos: z.enum(['top', 'bottom', 'hidden']),
+  color,
+  icon: icono,
+  image: imagen,
+  confirm: z.enum(['none', 'hold', 'dialog']),
+  macros: z.looseObject({ tap: Macro, longPress: Macro.nullable() }),
+  alt: Alt.nullable().optional(),
+  state: z.union([z.literal(0), z.literal(1)]).optional(),
+  target: id.nullable().optional(),
+  pages: z.array(Pagina).max(100).nullable().optional(),
+})) as unknown as z.ZodType<Tecla>;
+const Pagina: z.ZodType<Pagina> = z.lazy(() => z.record(posicion, Tecla)) as unknown as z.ZodType<Pagina>;
+
+export const Lista = z.looseObject({
+  id,
+  name: z.string().trim().min(1).max(32),
+  color,
+  cols: z.number().int().min(REJILLA.colsMin).max(REJILLA.colsMax),
+  rows: z.number().int().min(REJILLA.filasMin).max(REJILLA.filasMax),
+  pages: z.array(Pagina).min(1).max(100),
+});
+export type Lista = z.infer<typeof Lista>;
+
+export const PeticionGuardar = z.object({
+  revision: z.number().int().min(0),
+  listas: z.array(Lista).min(1).max(50),
+});
+
+/** Estado de fábrica (CA-01): una lista vacía, sin teclas ni macros. */
+export function perfilDeFabrica(): Lista[] {
+  return [{ id: 'l_inicio', name: 'Mi lista', color: '#1D4ED8', cols: 5, rows: 3, pages: [{}] }];
+}
+
+function* teclas(paginas: Pagina[]): Generator<Tecla> {
+  for (const p of paginas) for (const k of Object.values(p)) {
+    yield k;
+    if (k.pages) yield* teclas(k.pages);
+  }
+}
+
+function* pasos(listas: Lista[]): Generator<z.infer<typeof Paso>> {
+  for (const l of listas) for (const k of teclas(l.pages as Pagina[])) {
+    yield* k.macros.tap.steps;
+    if (k.macros.longPress) yield* k.macros.longPress.steps;
+    if (k.alt) yield* k.alt.steps;
+  }
+}
+
+function profundidad(paginas: Pagina[]): number {
+  let m = 0;
+  for (const p of paginas) for (const k of Object.values(p)) if (k.pages) m = Math.max(m, 1 + profundidad(k.pages));
+  return m;
+}
+
+export type Problema = { codigo: 400 | 403; error: string } | null;
+
+/** Reglas que el esquema no puede expresar: rejilla, carpetas, ids y pasos solo del PC. */
+export function revisar(nuevas: Lista[], actuales: Lista[]): Problema {
+  const ids = new Set<string>();
+  for (const l of nuevas) {
+    if (ids.has(l.id)) return { codigo: 400, error: 'Hay dos listas con el mismo identificador.' };
+    ids.add(l.id);
+    if (profundidad(l.pages as Pagina[]) > MAX_PROFUNDIDAD) return { codigo: 400, error: `Las carpetas admiten como mucho ${MAX_PROFUNDIDAD} niveles.` };
+    for (const k of teclas(l.pages as Pagina[])) {
+      if (ids.has(k.id)) return { codigo: 400, error: 'Hay dos teclas con el mismo identificador.' };
+      ids.add(k.id);
+    }
+    for (const p of l.pages as Pagina[]) for (const rc of Object.keys(p)) {
+      const [f, c] = rc.split('-').map(Number) as [number, number];
+      if (f >= l.rows || c >= l.cols) return { codigo: 400, error: `Hay una tecla fuera de la rejilla de «${l.name}».` };
+    }
+  }
+  // Un paso solo del PC puede seguir ahí (la tablet lo conserva), pero no aparecer ni cambiar.
+  const previos = new Map<string, string>();
+  for (const s of pasos(actuales)) if (PASOS_SOLO_PC.has(s.type)) previos.set(s.id, JSON.stringify([s.type, s.data]));
+  for (const s of pasos(nuevas)) {
+    if (PASOS_SOLO_PC.has(s.type) && previos.get(s.id) !== JSON.stringify([s.type, s.data])) {
+      return { codigo: 403, error: 'Abrir programas y ejecutar scripts solo se puede editar desde el PC.' };
+    }
+  }
+  return null;
+}

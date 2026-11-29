@@ -15,5 +15,6 @@ export const MensajeTablet = z.discriminatedUnion('type', [
 
 export type MensajePC =
   | { type: 'snapshot'; revision: number; listas: unknown[]; dispositivo: { id: string; nombre: string } }
+  | { type: 'changed'; revision: number; autor: string }
   | { type: 'pong' }
   | { type: 'error'; mensaje: string };

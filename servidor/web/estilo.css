@@ -1,11 +1,4 @@
 /* Estilo común del panel y de la ventana del PC. Tokens de docs/especificacion.md §4. */
-@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-display: swap;
-  src: url(/fuentes/barlow/barlow-semi-condensed-latin-600-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-display: swap;
-  src: url(/fuentes/atkinson/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; font-display: swap;
-  src: url(/fuentes/atkinson/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2'); }
-
 :root {
   --fondo: #000; --superficie: #141414; --elevado: #262626; --borde: #6B6B6B;
   --texto: #FFF; --texto-suave: #A3A3A3; --foco: #60A5FA; --ok: #4ADE80; --aviso: #FBBF24; --error: #F87171;

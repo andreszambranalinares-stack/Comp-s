@@ -14,7 +14,7 @@ Panel táctil de macros: una tablet Android (Brave) controla un PC con Windows 1
 
 ```text
 servidor/src/        Servidor Node (TypeScript sin compilar: Node lo ejecuta directamente)
-servidor/web/        Páginas del panel y de la ventana del PC (HTML, CSS y JS sin compilar)
+servidor/web/        Panel (panel.*), emparejar (index.html) y ventana del PC (pc.*). HTML, CSS y JS sin compilar
 servidor/test/       Pruebas con node:test
 maqueta/             Maqueta de la fase 0 (HTML autónomo)
 recursos/            Logo
@@ -26,7 +26,7 @@ docs/                Especificación, tareas y decisiones
 | Comando | Para qué |
 | --- | --- |
 | `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
-| `npm run prueba` | Pruebas |
+| `npm run prueba` | Pruebas, incluidas las de navegador con Playwright (`npx playwright install chromium` la primera vez) |
 | `npm run tipos` | Comprobación de tipos |
 | `npm run doc` | Revisa los Markdown con markdownlint |
 | `npm run comprobar` | Las tres cosas anteriores |
@@ -39,7 +39,8 @@ docs/                Especificación, tareas y decisiones
 - Sin emparejar no se lee ni se ejecuta nada (CA-04). Toda ruta nueva que dé datos o actúe usa `soloTablet` o `soloPC`.
 - La ventana del PC solo escucha en `127.0.0.1`. La tablet nunca llega a rutas `/api/pc/*`.
 - Las peticiones que cambian algo exigen `Origin` igual al `Host` y la cabecera `X-Compas: 1`.
-- Todo lo que entra por red se valida con Zod en `protocolo.ts`.
+- Todo lo que entra por red se valida con Zod (`protocolo.ts` y `perfil.ts`).
+- El panel nació de la maqueta: los cambios de interfaz se hacen en `servidor/web/panel.*`, no en `maqueta/`.
 - Nunca se construye código (AutoHotkey, PowerShell) juntando texto del usuario.
 - No se registran tokens, códigos ni texto de macros (CA-14).
 - Nada de recursos de terceros en tiempo de ejecución: fuentes e iconos van incluidos.

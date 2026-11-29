@@ -10,7 +10,7 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | --- | --- | --- |
 | 0 | Maqueta táctil con estilo y editor | Aprobada en el móvil, falta la tablet |
 | 1 | Servidor, certificado y emparejamiento | Hecha, emparejada en la tablet |
-| 2 | Listas, teclas, imágenes y edición | Pendiente |
+| 2 | Listas, teclas, imágenes y edición | Hecha, falta probar en la tablet |
 | 3 | Motor, pasos y seguridad de edición | Pendiente |
 | 4 | Importación, instalador y copias | Pendiente |
 

@@ -1,5 +1,5 @@
 // Aplicación Fastify. Se construye sin escuchar para poder probarla con inject().
-import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { LogController, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
@@ -10,6 +10,9 @@ import { VERSION } from './config.ts';
 import type { Datos, Dispositivo } from './datos.ts';
 import type { Emparejamiento } from './emparejamiento.ts';
 import { MensajeTablet, PeticionEmparejar, type MensajePC } from './protocolo.ts';
+import { PeticionGuardar, revisar } from './perfil.ts';
+import { procesarImagen } from './imagenes.ts';
+import { z } from 'zod';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = join(aqui, '..', '..');
@@ -63,7 +66,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   const esquema = modo.tipo === 'tablet' ? 'https' : 'http';
   const app = Fastify({
     forceCloseConnections: true,
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
     logger: o.registro ? { level: 'info', redact: ['req.headers.cookie', 'res.headers["set-cookie"]'] } : false,
     ...(modo.tipo === 'tablet' ? { https: modo.https } : {}),
   }) as unknown as FastifyInstance;
@@ -91,10 +94,10 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
 
   app.addHook('onSend', async (_req, reply, carga) => {
     reply.header('Content-Security-Policy',
-      "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'no-referrer');
-    reply.header('Cache-Control', 'no-store');
+    if (!reply.hasHeader('Cache-Control')) reply.header('Cache-Control', 'no-store');
     return carga;
   });
 
@@ -163,10 +166,53 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
       const m = MensajeTablet.safeParse(json);
       if (!m.success) return enviar({ type: 'error', mensaje: 'Mensaje no reconocido' });
       if (m.data.type === 'ping') return enviar({ type: 'pong' });
-      if (m.data.type === 'hello') return enviar({ type: 'snapshot', revision: 0, listas: [], dispositivo: { id: d.id, nombre: d.nombre } });
+      if (m.data.type === 'hello') {
+        const p = o.datos.leerPerfil();
+        return enviar({ type: 'snapshot', revision: p.revision, listas: p.listas, dispositivo: { id: d.id, nombre: d.nombre } });
+      }
     });
     socket.on('close', () => { lista!.delete(socket); });
   });
+
+  // ---------- listas, teclas e imágenes ----------
+  app.get('/api/perfil', { preHandler: soloTablet }, async () => o.datos.leerPerfil());
+
+  app.put('/api/perfil', { preHandler: soloTablet, bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
+    const p = PeticionGuardar.safeParse(req.body);
+    if (!p.success) {
+      app.log.warn({ problemas: p.error.issues.slice(0, 3).map(i => `${i.path.join('.')}: ${i.message}`) }, 'perfil rechazado');
+      return reply.code(400).send({ error: 'Los cambios no tienen un formato válido. Recarga el panel y vuelve a intentarlo.' });
+    }
+    const actual = o.datos.leerPerfil();
+    const problema = revisar(p.data.listas, actual.listas);
+    if (problema) return reply.code(problema.codigo).send({ error: problema.error });
+    const r = o.datos.guardarPerfil(p.data.revision, p.data.listas);
+    if (!r.ok) return reply.code(409).send({ error: 'Alguien cambió las listas desde otro dispositivo.', revision: r.revision, listas: r.listas });
+    avisarCambio(r.revision, req.dispositivo!.id);
+    return { revision: r.revision };
+  });
+
+  app.post('/api/imagenes', { preHandler: soloTablet, bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
+    const p = z.object({ dataUrl: z.string().max(8 * 1024 * 1024) }).safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'Falta la imagen.' });
+    const img = await procesarImagen(p.data.dataUrl);
+    if (!img.ok) return reply.code(400).send({ error: img.error });
+    return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}` };
+  });
+
+  app.get<{ Params: { id: string } }>('/api/imagenes/:id', { preHandler: soloTablet }, async (req, reply) => {
+    if (!/^[0-9a-f]{64}$/.test(req.params.id)) return reply.code(404).send({ error: 'No existe esa imagen' });
+    const img = o.datos.imagen(req.params.id);
+    if (!img) return reply.code(404).send({ error: 'No existe esa imagen' });
+    // El id es el hash del contenido: nunca cambia, así que se puede guardar en caché para siempre.
+    return reply.type(img.tipo).header('Cache-Control', 'private, max-age=31536000, immutable').send(img.datos);
+  });
+
+  /** Avisa a todas las tablets conectadas. La que hizo el cambio ya lo tiene y lo ignora por la revisión. */
+  function avisarCambio(revision: number, autor: string) {
+    const msg = JSON.stringify({ type: 'changed', revision, autor } satisfies MensajePC);
+    for (const lista of sockets.values()) for (const s of lista) if (s.readyState === s.OPEN) s.send(msg);
+  }
 
   function desconectar(id: string) {
     for (const s of sockets.get(id) ?? []) s.close(4401, 'revocado');

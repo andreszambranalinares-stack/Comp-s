@@ -328,7 +328,7 @@ flowchart LR
 | Parte | Elección | Motivo |
 | --- | --- | --- |
 | Servidor | Node.js LTS, TypeScript, Fastify | Un solo lenguaje con la interfaz |
-| Interfaz | Svelte y Vite, como PWA | Ligera y sin instalar APK |
+| Interfaz | HTML, CSS y JavaScript sin compilar, como PWA ([decisión 0003](decisiones/0003-panel-desde-la-maqueta.md)) | Ligera, sin instalar APK y sin paso de compilación |
 | Tiempo real | `ws` | Simple y suficiente |
 | Validación | Zod | Mismo esquema en los dos lados |
 | Datos | SQLite | Un archivo, fácil de copiar |
@@ -382,7 +382,7 @@ erDiagram
 | `changed` | PC a todos | Elemento y revisión |
 
 - El PC ignora números de petición repetidos.
-- Cada edición envía la revisión conocida. Si ha cambiado, se avisa y no se sobrescribe.
+- Cada edición envía la revisión conocida del perfil (todas las listas). Si ha cambiado, se avisa, se carga la versión del PC y no se sobrescribe nada ([decisión 0004](decisiones/0004-perfil-con-una-revision.md)).
 - Los cambios de contenido van por HTTPS con el mismo token.
 
 ## 11. Seguridad

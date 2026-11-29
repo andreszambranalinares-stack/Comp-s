@@ -1,6 +1,7 @@
 // Base de datos SQLite. Usa node:sqlite, incluido en Node, así no hay módulos nativos que compilar.
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { perfilDeFabrica, type Lista } from './perfil.ts';
 
 export interface Dispositivo {
   id: string;
@@ -18,7 +19,21 @@ const MIGRACIONES: string[] = [
      creado TEXT NOT NULL,
      ultimo_uso TEXT
    );`,
+  `CREATE TABLE perfil (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     revision INTEGER NOT NULL,
+     listas TEXT NOT NULL,
+     cambiado TEXT NOT NULL
+   );
+   CREATE TABLE imagenes (
+     id TEXT PRIMARY KEY,
+     tipo TEXT NOT NULL,
+     datos BLOB NOT NULL,
+     creado TEXT NOT NULL
+   );`,
 ];
+
+export type ResultadoGuardar = { ok: true; revision: number } | { ok: false; revision: number; listas: Lista[] };
 
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -73,6 +88,45 @@ export class Datos {
 
   revocar(id: string): boolean {
     return this.db.prepare('DELETE FROM dispositivos WHERE id = ?').run(id).changes > 0;
+  }
+
+  // ---------- perfil ----------
+  leerPerfil(): { revision: number; listas: Lista[] } {
+    const f = this.db.prepare('SELECT revision, listas FROM perfil WHERE id = 1').get() as { revision: number; listas: string } | undefined;
+    if (f) return { revision: f.revision, listas: JSON.parse(f.listas) as Lista[] };
+    return { revision: 0, listas: perfilDeFabrica() };
+  }
+
+  /** Guarda solo si nadie lo ha cambiado desde la revisión que conocía quien edita. */
+  guardarPerfil(revisionConocida: number, listas: Lista[]): ResultadoGuardar {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const actual = this.leerPerfil();
+      if (actual.revision !== revisionConocida) { this.db.exec('ROLLBACK'); return { ok: false, ...actual }; }
+      const revision = actual.revision + 1;
+      this.db.prepare(`INSERT INTO perfil (id, revision, listas, cambiado) VALUES (1, ?, ?, ?)
+                       ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, listas = excluded.listas, cambiado = excluded.cambiado`)
+        .run(revision, JSON.stringify(listas), new Date().toISOString());
+      this.db.exec('COMMIT');
+      return { ok: true, revision };
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  // ---------- imágenes ----------
+  /** El id es el SHA-256 del archivo ya convertido: la misma imagen se guarda una sola vez. */
+  guardarImagen(datos: Buffer, tipo: string): string {
+    const idImg = createHash('sha256').update(datos).digest('hex');
+    this.db.prepare('INSERT OR IGNORE INTO imagenes (id, tipo, datos, creado) VALUES (?, ?, ?, ?)')
+      .run(idImg, tipo, datos, new Date().toISOString());
+    return idImg;
+  }
+
+  imagen(idImg: string): { tipo: string; datos: Buffer } | null {
+    const f = this.db.prepare('SELECT tipo, datos FROM imagenes WHERE id = ?').get(idImg) as { tipo: string; datos: Uint8Array } | undefined;
+    return f ? { tipo: f.tipo, datos: Buffer.from(f.datos) } : null;
   }
 
   cerrar(): void { this.db.close(); }
