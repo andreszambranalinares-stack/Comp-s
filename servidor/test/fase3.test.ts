@@ -80,7 +80,7 @@ test('repetir despliega el bloque y los pasos desactivados no se ejecutan', asyn
     paso('shortcut', { mods: [], key: 'B' }, false),
   ], 'stop');
   await b.final('r1');
-  assert.deepEqual(b.ayudante.acciones(), ['pulsar  A', 'pulsar  A', 'pulsar  A', 'soltar']);
+  assert.deepEqual(b.ayudante.acciones(), ['pulsar  a', 'pulsar  a', 'pulsar  a', 'soltar']);
 });
 
 test('datos no válidos se rechazan antes de tocar Windows', async () => {
@@ -152,7 +152,7 @@ test('un toque repetido (mismo número de petición) no se ejecuta dos veces', a
   b.motor.pedir('t1', 'r1', null, [paso('shortcut', { mods: [], key: 'A' })], 'stop');
   await b.final('r1');
   await new Promise(r => setTimeout(r, 50));
-  assert.equal(b.ayudante.acciones().filter(a => a === 'pulsar  A').length, 1);
+  assert.equal(b.ayudante.acciones().filter(a => a === 'pulsar  a').length, 1);
 });
 
 test('si se corta la tablet, lo suyo que esperaba se descarta y lo de otras sigue', async () => {
@@ -163,7 +163,7 @@ test('si se corta la tablet, lo suyo que esperaba se descarta y lo de otras sigu
   b.motor.desconectado('t1');
   assert.equal((await b.final('r1')).estado, 'ok');   // la que estaba en marcha termina
   await b.final('r3');
-  assert.deepEqual(b.ayudante.acciones(), ['soltar', 'pulsar  B', 'soltar']);
+  assert.deepEqual(b.ayudante.acciones(), ['soltar', 'pulsar  b', 'soltar']);
 });
 
 test('con el PC bloqueado no se envía nada y se explica', async () => {
@@ -183,7 +183,7 @@ test('«continuar si falla» sigue con el resto y avisa del fallo', async () => 
   const e = await b.final('r1');
   assert.equal(e.estado, 'parcial');
   assert.match(e.error!, /No hay ninguna ventana de notepad\.exe abierta/);
-  assert.ok(b.ayudante.acciones().includes('pulsar  A'));
+  assert.ok(b.ayudante.acciones().includes('pulsar  a'));
 });
 
 test('esperar ventana termina en cuanto aparece', async () => {
@@ -297,8 +297,8 @@ test('tocar una tecla en el panel la ejecuta en el PC y Parar responde', { timeo
   await page.goto(`https://${HOST()}/panel.html`);
   await page.locator('.estado.ok').waitFor();
   await page.locator('.tecla', { hasText: 'Copiar' }).click();
-  for (let i = 0; i < 50 && !falso.acciones().includes('pulsar Ctrl C'); i++) await page.waitForTimeout(20);
-  assert.ok(falso.acciones().includes('pulsar Ctrl C'), falso.acciones().join(' | '));
+  for (let i = 0; i < 50 && !falso.acciones().includes('pulsar Ctrl c'); i++) await page.waitForTimeout(20);
+  assert.ok(falso.acciones().includes('pulsar Ctrl c'), falso.acciones().join(' | '));
   await page.locator('.tecla.ok').waitFor({ state: 'attached', timeout: 2000 }).catch(() => { /* el destello dura 400 ms */ });
 
   // Una tecla lenta para ver el botón Parar.

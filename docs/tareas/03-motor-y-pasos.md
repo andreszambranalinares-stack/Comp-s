@@ -30,7 +30,15 @@ Fuera del alcance: abrir programas y scripts (fase 4, con editor en el PC), dete
 | CA-10 | La tablet no puede crear ni cambiar rutas ni scripts | `fase2.test.ts` y `fase3.test.ts` |
 | CA-14 | El registro no contiene el texto de las macros | `fase3.test.ts` |
 
-Además se probó en el PC con teclas reales: escribir en un Bloc de notas y un atajo.
+Además hay pruebas con Windows de verdad (`npm run prueba:real`): escriben en un Bloc de notas propio y comprueban el resultado leyendo Windows. Hay que lanzarlas sin tocar el teclado ni el ratón (unos 20 s).
+
+## Fallos encontrados al probar con Windows de verdad (2026-11-29)
+
+- **Win + D solo pulsaba la D.** AutoHotkey suelta los modificadores entre dos `Send`, y Win y la D iban en órdenes distintas. Ahora cada atajo es un único `Send` con `{Blind}`.
+- **Las letras salían siempre en mayúscula.** `{D}` añade Mayús en AutoHotkey; ahora se envían en minúscula.
+- **El texto podía llevar basura al final.** El búfer decodificado no terminaba en cero; ahora sí.
+- **El ratón fallaba con coordenadas negativas** (segunda pantalla a la izquierda). Ahora se admiten.
+- **Un error inesperado abría un cuadro de AutoHotkey en el escritorio.** Ahora el ayudante se cierra en silencio y Node lo vuelve a abrir.
 
 ## Pendiente de probar en la tablet
 

@@ -5,6 +5,8 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Off
 #NoTrayIcon
+; Un error sin capturar nunca abre un cuadro en el escritorio: el ayudante se cierra y Node lo reabre.
+OnError((e, *) => (FileAppend("0`terror`tinterno`n", "*", "UTF-8-RAW"), ExitApp(3)))
 #Warn All, Off
 SendMode "Input"
 SetKeyDelay -1
@@ -13,7 +15,7 @@ CoordMode "Mouse", "Screen"
 SetTitleMatchMode 2
 
 ; Nombres de tecla que se aceptan. Node ya los traduce desde la tablet; aquí se vuelven a comprobar.
-TECLA_VALIDA := "^(Ctrl|Alt|Shift|LWin|[A-Z0-9]|F([1-9]|1[0-9]|2[0-4])|Enter|Escape|Tab|Space|Backspace|Delete|Insert|Home|End|PgUp|PgDn|Up|Down|Left|Right|PrintScreen|Pause|Media_Play_Pause|Media_Prev|Media_Next|Media_Stop)$"
+TECLA_VALIDA := "^(Ctrl|Alt|Shift|LWin|[a-z0-9]|F([1-9]|1[0-9]|2[0-4])|Enter|Escape|Tab|Space|Backspace|Delete|Insert|Home|End|PgUp|PgDn|Up|Down|Left|Right|PrintScreen|Pause|Media_Play_Pause|Media_Prev|Media_Next|Media_Stop)$"
 EXE_VALIDO := "i)^[\w.()-]{1,100}\.exe$"
 
 entrada := FileOpen("*", "r", "UTF-8")
@@ -51,8 +53,9 @@ Responder(texto) {
 DesdeHex(h) {
     if (h = "")
         return ""
-    buf := Buffer(StrLen(h) // 2)
-    Loop buf.Size
+    n := StrLen(h) // 2
+    buf := Buffer(n + 1, 0)   ; con un cero al final: StrGet se detiene ahí y no lee memoria de más
+    Loop n
         NumPut("UChar", Integer("0x" SubStr(h, 2 * A_Index - 1, 2)), buf, A_Index - 1)
     return StrGet(buf, "UTF-8")
 }
@@ -86,16 +89,20 @@ Ejecutar(orden, a) {
             ; Con el PC bloqueado está abierta la pantalla de inicio de sesión.
             return ProcessExist("LogonUI.exe") ? "1" : "0"
         case "pulsar":
+            ; Todo en un solo Send: si se manda «Win abajo» en otro Send, AutoHotkey lo suelta antes de la D.
+            ; {Blind} respeta las teclas que haya dejado pulsadas un paso «Mantener».
             mods := a[1] = "" ? [] : StrSplit(a[1], ",")
+            s := "{Blind}"
             for m in mods
-                Send "{" Tecla(m) " down}"
-            Send "{" Tecla(a[2]) "}"
+                s .= "{" Tecla(m) " down}"
+            s .= "{" Tecla(a[2]) "}"
             Loop mods.Length
-                Send "{" mods[mods.Length - A_Index + 1] " up}"
+                s .= "{" mods[mods.Length - A_Index + 1] " up}"
+            Send s
         case "abajo":
-            Send "{" Tecla(a[1]) " down}"
+            Send "{Blind}{" Tecla(a[1]) " down}"
         case "arriba":
-            Send "{" Tecla(a[1]) " up}"
+            Send "{Blind}{" Tecla(a[1]) " up}"
         case "texto":
             SendText a[1]
         case "clic":
@@ -110,7 +117,8 @@ Ejecutar(orden, a) {
             n := Entero(a[2], 1, 50)
             Click((a[1] = "up" ? "WheelUp " : "WheelDown ") n)
         case "mover":
-            MouseMove Entero(a[1], 0, 100000), Entero(a[2], 0, 100000), 0
+            ; Con varias pantallas las coordenadas pueden ser negativas.
+            MouseMove Entero(a[1], -100000, 100000), Entero(a[2], -100000, 100000), 0
         case "existe":
             ; Node pregunta cada 100 ms en vez de bloquear aquí: así «Parar» responde al momento.
             return WinExist(Exe(a[1])) ? "1" : "0"

@@ -9,7 +9,8 @@ const ESPECIALES: Record<string, string> = {
   ImprPant: 'PrintScreen', Pausa: 'Pause',
 };
 export function teclaAhk(nombre: string): string | null {
-  if (/^[A-Z0-9]$/.test(nombre)) return nombre;
+  // Letras en minúscula: «{D}» en AutoHotkey añade Mayús y la D saldría mayúscula.
+  if (/^[A-Z0-9]$/.test(nombre)) return nombre.toLowerCase();
   if (/^F([1-9]|1[0-9]|2[0-4])$/.test(nombre)) return nombre;
   return ESPECIALES[nombre] ?? MODS[nombre] ?? null;
 }
@@ -21,7 +22,7 @@ export const DatosPaso = {
   shortcut: z.object({ mods: z.array(z.enum(['Ctrl', 'Alt', 'Mayús', 'Win'])).max(4), key: tecla }),
   hold: z.object({ action: z.enum(['down', 'up']), key: tecla }),
   text: z.object({ text: z.string().min(1).max(5000), speed: z.enum(['instant', 'fast', 'human']) }),
-  mouse: z.object({ action: z.enum(['left', 'right', 'middle', 'double', 'wheelUp', 'wheelDown', 'move']), x: num(0, 100000).optional(), y: num(0, 100000).optional(), amount: num(1, 50).optional() }),
+  mouse: z.object({ action: z.enum(['left', 'right', 'middle', 'double', 'wheelUp', 'wheelDown', 'move']), x: num(-100000, 100000).optional(), y: num(-100000, 100000).optional(), amount: num(1, 50).optional() }),
   media: z.object({ action: z.enum(['playpause', 'prev', 'next', 'stop']) }),
   volume: z.object({ target: z.enum(['vol', 'mic']), action: z.enum(['up', 'down', 'set', 'mute', 'unmute', 'toggle']), value: num(0, 100).optional() }),
   web: z.object({ url: z.string().max(2000).refine(u => { try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; } catch { return false; } }, 'La dirección debe empezar por http:// o https://.') }),

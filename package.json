@@ -11,6 +11,7 @@
     "preparar": "node servidor/scripts/preparar-autohotkey.mjs",
     "inicio": "node servidor/src/principal.ts --datos datos-dev",
     "prueba": "node --test --test-timeout=30000 --experimental-test-isolation=none \"servidor/test/*.test.ts\"",
+    "prueba:real": "node --test --test-concurrency=1 --test-timeout=60000 --experimental-test-isolation=none \"servidor/test/real/*.real.ts\"",
     "tipos": "tsc --noEmit -p servidor",
     "doc": "markdownlint-cli2",
     "comprobar": "npm run tipos && npm run prueba && npm run doc"
