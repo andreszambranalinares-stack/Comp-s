@@ -18,7 +18,7 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 
 Es una sola página HTML, sin servidor. Nada se envía al PC: el motor de macros está simulado y los cambios se guardan solo en el navegador donde la abras.
 
-Para abrirla en la tablet, copia `maqueta/index.html` a la tablet y ábrela con Chrome. Si cambias `maqueta/compas.html`, vuelve a generar `index.html`:
+Para abrirla en la tablet, copia `maqueta/index.html` a la tablet y ábrela con Brave. Si cambias `maqueta/compas.html`, vuelve a generar `index.html`:
 
 ```sh
 node maqueta/empaquetar.mjs

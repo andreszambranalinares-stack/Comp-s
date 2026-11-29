@@ -423,7 +423,19 @@ Además: certificado local con mkcert (la clave de la autoridad no sale del PC),
 
 ## 13. Instalación y mantenimiento
 
-- Instalador para Windows 11 con el servidor, Node y el ayudante incluidos.
+### Equipos de destino
+
+| Equipo | Versión | Consecuencias |
+| --- | --- | --- |
+| PC | Windows 10 Pro 22H2 (compilación 19045.6466) | El instalador y las pruebas manuales se hacen en Windows 10. Windows 11 también se admite |
+| Tablet | TCL Tab 11 con TCL UI 9.0 | Se prueba el panel a 11 pulgadas, en horizontal y en vertical |
+| Navegador | Brave para Android | Se instala como PWA con «Añadir a la pantalla de inicio». Brave se basa en Chromium, así que admite mantener la pantalla encendida, vibración y WebSocket. Los escudos de Brave no deben bloquear nada del propio panel: todo se sirve desde el PC, sin recursos de terceros |
+
+Windows 10 dejó de recibir actualizaciones gratuitas en octubre de 2025. Compás no depende de nada exclusivo de Windows 11, así que seguirá funcionando si cambias de versión.
+
+### Instalación
+
+- Instalador para Windows 10 y 11 con el servidor, Node y el ayudante incluidos.
 - Icono en la bandeja: abrir, emparejar, parar macros, pausar y salir.
 - Arranque con la sesión, desactivable.
 - Datos en `%LOCALAPPDATA%\Compás`.
@@ -500,8 +512,8 @@ Antes de incorporar cualquiera se revisan su licencia, su mantenimiento y su có
 
 ## 17. Pendiente de ti
 
-- [ ] Versión de Android y navegador de la tablet.
-- [ ] Salida de `winver` en el PC.
-- [ ] Aprobar la maqueta de la tablet.
-- [ ] Decidir si la tablet puede editar o solo el PC.
-- [ ] Dónde irá el código y si el repositorio será privado.
+- [x] Versión y navegador de la tablet: TCL UI 9.0 con Brave.
+- [x] Salida de `winver` en el PC: Windows 10 Pro 22H2, compilación 19045.6466.
+- [ ] Aprobar la maqueta en la tablet. Vista en el móvil y aprobada a falta de probarla en la tablet.
+- [ ] Decidir si la tablet puede editar o solo el PC. Mientras tanto, la tablet edita todo salvo programas y scripts, y el ajuste «Toda edición solo desde el PC» queda disponible.
+- [x] Dónde irá el código: repositorio público `Comp-s` en GitHub, rama `main`.
