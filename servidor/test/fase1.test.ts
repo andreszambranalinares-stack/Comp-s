@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { X509Certificate } from 'node:crypto';
 import WebSocket from 'ws';
+import forge from 'node-forge';
 import type { FastifyInstance } from 'fastify';
 import { prepararCertificados } from '../src/certificado.ts';
 import { Datos } from '../src/datos.ts';
@@ -68,6 +69,24 @@ test('el certificado del servidor lo firma la autoridad y cubre IPs y nombres', 
   for (const ip of IPS) assert.ok(servidor.subjectAltName?.includes(`IP Address:${ip}`));
   assert.ok(servidor.subjectAltName?.includes('DNS:localhost'));
   assert.match(certs.huella, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
+
+// Chrome y Brave son más estrictos que Node: un PrintableString con «á» da ERR_SSL_SERVER_CERT_BAD_FORMAT.
+function revisarCadenas(pem: string): void {
+  const der = Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ''), 'base64');
+  const imprimible = /^[A-Za-z0-9 '()+,\-./:=?]*$/;
+  const recorrer = (n: forge.asn1.Asn1): void => {
+    if (Array.isArray(n.value)) { n.value.forEach(recorrer); return; }
+    if (n.tagClass !== forge.asn1.Class.UNIVERSAL) return;
+    if (n.type === forge.asn1.Type.PRINTABLESTRING) assert.match(n.value, imprimible, `PrintableString inválido: ${n.value}`);
+    if (n.type === forge.asn1.Type.UTF8) new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(n.value, 'binary'));
+  };
+  recorrer(forge.asn1.fromDer(der.toString('binary')));
+}
+
+test('los certificados tienen un formato que aceptan Chrome y Brave', () => {
+  for (const pem of certs.certificado.split(/(?<=-----END CERTIFICATE-----)/).filter(p => p.includes('BEGIN'))) revisarCadenas(pem);
+  assert.equal(new X509Certificate(certs.autoridad).subject, 'CN=Compás autoridad local\nO=Compás');
 });
 
 test('si cambia la IP, se firma otro certificado con la misma autoridad', () => {

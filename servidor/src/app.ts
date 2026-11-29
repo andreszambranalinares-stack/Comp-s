@@ -63,6 +63,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   const esquema = modo.tipo === 'tablet' ? 'https' : 'http';
   const app = Fastify({
     forceCloseConnections: true,
+    disableRequestLogging: true,
     logger: o.registro ? { level: 'info', redact: ['req.headers.cookie', 'res.headers["set-cookie"]'] } : false,
     ...(modo.tipo === 'tablet' ? { https: modo.https } : {}),
   }) as unknown as FastifyInstance;

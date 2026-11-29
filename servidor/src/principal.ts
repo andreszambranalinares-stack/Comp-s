@@ -31,6 +31,7 @@ const certs = prepararCertificados(datosDir, ips, dns);
 const datos = new Datos(join(datosDir, 'compas.db'));
 const emparejamiento = new Emparejamiento();
 const sockets = new Map<string, Set<WebSocket>>();
+const vistos = new Set<string>();
 
 /** Escucha en el primer puerto libre a partir de `desde`. */
 async function escuchar(app: FastifyInstance, host: string, desde: number): Promise<number> {
@@ -53,6 +54,16 @@ const comun: Omit<OpcionesApp, 'hosts'> = {
 const tablet = await crearApp({ ...comun, hosts: () => [...ips, ...dns].map(h => `${h}:${puertoTablet}`) },
   { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });
 puertoTablet = await escuchar(tablet, '0.0.0.0', puertoTablet);
+// Si la tablet llega pero rechaza el certificado, al menos se ve aquí.
+tablet.server.on('tlsClientError', (e: Error & { code?: string }, socket: { remoteAddress?: string }) => {
+  if (socket.remoteAddress && socket.remoteAddress !== '127.0.0.1') console.log(`  Aviso: ${socket.remoteAddress} llegó pero falló la conexión segura (${e.code ?? e.message}).`);
+});
+tablet.server.on('secureConnection', (socket: { remoteAddress?: string }) => {
+  if (socket.remoteAddress && !socket.remoteAddress.endsWith('127.0.0.1') && !vistos.has(socket.remoteAddress)) {
+    vistos.add(socket.remoteAddress);
+    console.log(`  Conexión segura desde ${socket.remoteAddress}.`);
+  }
+});
 if (puertoTablet !== ajustes.puerto) guardarAjustes(datosDir, { ...ajustes, puerto: puertoTablet });
 
 const pc = await crearApp({ ...comun, hosts: () => [`localhost:${puertoPC}`, `127.0.0.1:${puertoPC}`] }, { tipo: 'pc' });

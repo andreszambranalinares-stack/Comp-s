@@ -8,7 +8,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { asegurarCarpeta } from './config.ts';
 
-const { pki, md } = forge;
+const { pki, md, asn1 } = forge;
+// Sube este número si cambia cómo se generan: al arrancar se rehacen autoridad y servidor.
+const FORMATO = '2';
+// Los nombres van como UTF8String (forge los codifica). Por defecto node-forge mete el texto
+// tal cual en un PrintableString, que no admite la «á»: Chrome y Brave rechazan el certificado
+// con ERR_SSL_SERVER_CERT_BAD_FORMAT aunque Node y OpenSSL lo lean.
+const nombre = (name: string, value: string) => ({ name, value, valueTagClass: asn1.Type.UTF8 as unknown as forge.asn1.Class });
+// El emisor del servidor se construye aquí y no copiando caCert.subject: forge, al leer un PEM,
+// deja el UTF-8 sin decodificar y lo volvería a codificar, y el emisor ya no coincidiría.
+const sujetoAutoridad = () => [nombre('commonName', 'Compás autoridad local'), nombre('organizationName', 'Compás')];
 const DIA = 24 * 60 * 60 * 1000;
 export const AVISO_CADUCIDAD_DIAS = 30;
 
@@ -33,9 +42,9 @@ function crearAutoridad(): { clave: string; cert: string } {
   c.serialNumber = serie();
   c.validity.notBefore = new Date(Date.now() - DIA);
   c.validity.notAfter = new Date(Date.now() + 10 * 365 * DIA);
-  const nombre = [{ name: 'commonName', value: 'Compás autoridad local' }, { name: 'organizationName', value: 'Compás' }];
-  c.setSubject(nombre);
-  c.setIssuer(nombre);
+  const sujeto = sujetoAutoridad();
+  c.setSubject(sujeto);
+  c.setIssuer(sujeto);
   c.setExtensions([
     { name: 'basicConstraints', cA: true, pathLenConstraint: 0, critical: true },
     { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
@@ -54,8 +63,8 @@ function crearServidor(ca: { clave: string; cert: string }, ips: string[], dns: 
   c.serialNumber = serie();
   c.validity.notBefore = new Date(Date.now() - DIA);
   c.validity.notAfter = new Date(Date.now() + 2 * 365 * DIA);
-  c.setSubject([{ name: 'commonName', value: 'Compás' }]);
-  c.setIssuer(caCert.subject.attributes);
+  c.setSubject([nombre('commonName', 'Compás')]);
+  c.setIssuer(sujetoAutoridad());
   c.setExtensions([
     { name: 'basicConstraints', cA: false, critical: true },
     { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true },
@@ -89,23 +98,29 @@ export function prepararCertificados(datos: string, ips: string[], dns: string[]
     cert: join(dir, 'servidor.crt'),
   };
 
+  const rutaFormato = join(dir, 'formato');
+  const formatoActual = existsSync(rutaFormato) && readFileSync(rutaFormato, 'utf8').trim() === FORMATO;
+
   let ca: { clave: string; cert: string };
-  if (existsSync(r.caClave) && existsSync(r.caCert)) {
+  if (formatoActual && existsSync(r.caClave) && existsSync(r.caCert)) {
     ca = { clave: readFileSync(r.caClave, 'utf8'), cert: readFileSync(r.caCert, 'utf8') };
   } else {
     ca = crearAutoridad();
     writeFileSync(r.caClave, ca.clave, { mode: 0o600 });
     writeFileSync(r.caCert, ca.cert);
+    // Autoridad nueva: el certificado del servidor anterior ya no vale.
+    for (const f of [r.clave, r.cert]) if (existsSync(f)) writeFileSync(f, '');
   }
 
   let regenerado = false;
-  if (!existsSync(r.clave) || !existsSync(r.cert) || !sirve(readFileSync(r.cert, 'utf8'), ips, dns)) {
+  if (!existsSync(r.clave) || !existsSync(r.cert) || !readFileSync(r.cert, 'utf8').trim() || !sirve(readFileSync(r.cert, 'utf8'), ips, dns)) {
     const s = crearServidor(ca, ips, dns);
     writeFileSync(r.clave, s.clave, { mode: 0o600 });
     writeFileSync(r.cert, s.cert);
     regenerado = true;
   }
 
+  writeFileSync(rutaFormato, FORMATO);
   const cert = readFileSync(r.cert, 'utf8');
   return {
     clave: readFileSync(r.clave, 'utf8'),
