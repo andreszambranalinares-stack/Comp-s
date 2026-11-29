@@ -141,9 +141,11 @@ Sin degradados, brillos ni sombras decorativas.
 | Soltar | Vuelve en 120 ms |
 | Ejecutando | Barra de progreso inferior |
 | Correcto | Borde `--ok` durante 400 ms |
-| Cambiar de página | Deslizamiento de 160 ms |
+| Deslizar entre páginas | La rejilla sigue al dedo 1:1. Al soltar, pasa de página con más de un 25 % del ancho o más de 0,5 px/ms, y termina en 220 ms |
+| Cambiar de página con los puntos o el teclado | El mismo deslizamiento de 220 ms |
+| Arrastrar en modo edición | Mantener 300 ms una tecla la levanta. Junto al borde de la rejilla 600 ms, pasa a la página vecina |
 
-Con `prefers-reduced-motion` solo cambian colores y bordes.
+En modo edición, mover el dedo en horizontal antes de que la tecla se levante desliza de página. Con `prefers-reduced-motion` solo cambian colores y bordes: la rejilla no sigue al dedo y el cambio de página es instantáneo al soltar.
 
 ### Logo
 
@@ -466,6 +468,12 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-12 | Ninguna rejilla ofrecida tiene teclas de menos de 96 px |
 | CA-13 | Borrar una tecla se puede deshacer |
 | CA-14 | El registro no contiene el texto de las macros |
+| CA-15 | Al deslizar, la rejilla se mueve lo mismo que el dedo (±2 px) |
+| CA-16 | En modo edición, deslizar rápido sobre una tecla cambia de página y no la mueve |
+| CA-17 | Mantener 300 ms arrastra la tecla; 600 ms en el borde la lleva a la página vecina |
+| CA-18 | Un gesto rápido y corto pasa de página; uno lento de la misma distancia, no |
+| CA-19 | Deslizar mantiene 55 fps o más con la CPU 4 veces más lenta |
+| CA-20 | Con «reducir movimiento» no hay animaciones y todo funciona igual |
 
 ### Pruebas
 

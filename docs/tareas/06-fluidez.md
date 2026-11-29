@@ -1,6 +1,6 @@
 # 06. Fluidez del panel
 
-Estado: por hacer. Lo pidió el usuario el 2026-11-29, tras probar la fase 2 en la tablet.
+Estado: hecha. Lo pidió el usuario el 2026-11-29, tras probar la fase 2 en la tablet.
 
 Para encargarla: «Implementa docs/tareas/06-fluidez.md». La ficha está pensada para hacerse sin preguntar; lo que falte por decidir está en «Riesgos y preguntas».
 

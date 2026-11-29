@@ -520,40 +520,44 @@ function migas(){
   for (const id of ui.nav.path) { const k = buscarEn(c, id); if (!k) break; nombres.push(look(k).label || 'Carpeta'); c = k; }
   return nombres;
 }
-function celdaTecla(k, rc){
-  const a = look(k), corr = motor.actual?.k.id === k.id, cola = motor.cola.some(t => t.k.id === k.id), fl = ui.flash[k.id] || '';
-  return `<div class="celda" data-rc="${rc}" ${ui.editando ? 'data-drop="hueco"' : ''}>
+function celdaTecla(k, rc, vecina){
+  const a = look(k);
+  // Las páginas vecinas del carrusel solo se ven: sin botones, sin destinos de arrastre.
+  if (vecina) return `<div class="celda"><div class="tecla" style="${estiloTecla(a)}">${cara(k, a)}</div></div>`;
+  const corr = motor.actual?.k.id === k.id, cola = motor.cola.some(t => t.k.id === k.id), fl = ui.flash[k.id] || '';
+  return `<div class="celda${ui.arrastre?.kid === k.id ? ' origen' : ''}" data-rc="${rc}" ${ui.editando ? 'data-drop="hueco"' : ''}>
     <button class="tecla${corr ? ' corriendo' : ''}${fl ? ' ' + fl : ''}" data-k="${k.id}" style="${estiloTecla(a)}" aria-label="${ui.editando ? 'Editar ' : ''}${esc(nombreAcc(k))}${corr ? ', ejecutándose' : ''}${cola ? ', en cola' : ''}">${cara(k, a)}${corr ? '<span class="prog"></span>' : ''}${cola ? '<span class="en-cola">En cola</span>' : ''}</button>
     ${ui.editando ? `<button class="kmenu" data-act="kmenu" data-rc="${rc}" aria-label="Opciones de ${esc(nombre(k))}"><span>${svg('more')}</span></button>` : ''}
   </div>`;
 }
-function render(){
-  const app = $('#app'), l = lista(), c = contenedor(), pi = paginaActual(c), d = dims(l), pag = c.pages[pi];
-  app.className = (ui.plegada ? 'plegada ' : '') + (ui.editando ? 'editando' : '');
-  const conn = S.demo.conn;
-  const estado = conn === 'ok' ? `<span class="estado ok">${svg('wifi')}Conectado</span>` : conn === 'retry' ? `<span class="estado aviso">${svg('wifi')}Reconectando…</span>` : `<span class="estado error">${svg('wifioff')}Sin conexión</span>`;
-  const n = migas(), ruta = n.slice(0, -1).join(' › ');
-  const ocupado = motor.actual || motor.cola.length;
-
-  const pestanas = S.lists.map(x => `<div class="pestana-fila"><button class="pestana" data-act="lista" data-id="${x.id}" data-drop="lista" aria-current="${x.id === l.id}"><span class="muestra" style="background:${x.color}"></span><span class="nom">${esc(x.name)}</span></button>${ui.editando ? `<button class="iconbtn" data-act="menu-lista" data-id="${x.id}" aria-label="Opciones de ${esc(x.name)}">${svg('more')}</button>` : ''}</div>`).join('');
-
+// Una página de teclas. Las vecinas del carrusel se pintan igual pero sin nada que pulsar.
+function rejillaHTML(c, pi, vecina){
+  const l = lista(), d = dims(l), pag = c.pages[pi], n = migas();
   let celdas = '';
   for (let i = 0; i < l.cols * l.rows; i++) {
     const rc = posARc(i, l);
     if (ui.cargando) { celdas += '<div class="celda"><div class="hueco cargando"></div></div>'; continue; }
-    if (esCarpeta(c) && rc === '0-0') { celdas += `<div class="celda"><button class="tecla volver" style="--kc:var(--elevado);--kt:var(--texto)" aria-label="Volver a ${esc(n[n.length - 2] || '')}">${svg('back', 'ico')}<span class="lbl">Volver</span></button></div>`; continue; }
+    if (esCarpeta(c) && rc === '0-0') {
+      celdas += vecina ? `<div class="celda"><div class="tecla volver" style="--kc:var(--elevado);--kt:var(--texto)">${svg('back', 'ico')}<span class="lbl">Volver</span></div></div>`
+        : `<div class="celda"><button class="tecla volver" style="--kc:var(--elevado);--kt:var(--texto)" aria-label="Volver a ${esc(n[n.length - 2] || '')}">${svg('back', 'ico')}<span class="lbl">Volver</span></button></div>`;
+      continue;
+    }
     const k = pag[rc];
-    if (k) celdas += celdaTecla(k, rc);
-    else celdas += ui.editando
+    if (k) celdas += celdaTecla(k, rc, vecina);
+    else celdas += ui.editando && !vecina
       ? `<div class="celda" data-rc="${rc}" data-drop="hueco"><button class="hueco" data-act="hueco" data-rc="${rc}" aria-label="Hueco vacío ${i + 1}. Añadir tecla">${svg('plus')}</button></div>`
-      : '<div class="celda"><div class="hueco" aria-hidden="true"></div></div>';
+      : `<div class="celda"><div class="hueco${ui.editando ? ' discontinuo' : ''}" aria-hidden="true"></div></div>`;
   }
-  let vacio = '';
-  if (!ui.cargando && !ui.editando && vacia(c)) {
-    vacio = esCarpeta(c)
-      ? `<div class="vacio"><div class="vacio-caja"><h2>Carpeta vacía</h2><p>Añade teclas para agrupar acciones parecidas.</p><button class="btn primario grande" data-act="primera">${svg('plus')}Añadir tecla</button></div></div>`
-      : `<div class="vacio"><div class="vacio-caja">${LOGO}<h2>Esta lista está vacía</h2><p>Las teclas que crees aparecerán aquí. Cada una ejecuta en el PC los pasos que le des.</p><button class="btn primario grande" data-act="primera">${svg('plus')}Crear tu primera tecla</button></div></div>`;
-  }
+  return `<div class="rejilla${vecina ? '' : ' ' + ui.anim}"${vecina ? '' : ' id="rejilla"'} style="--dc:${d.dc}">${celdas}</div>`;
+}
+// Pista del carrusel: página anterior, actual y siguiente. En reposo se ve la del centro (−100 %).
+function pistaHTML(c, pi){
+  const hoja = i => (i < 0 || i >= c.pages.length) ? '<div class="hoja" aria-hidden="true"></div>'
+    : `<div class="hoja" aria-hidden="true" inert>${rejillaHTML(c, i, true)}</div>`;
+  return `${hoja(pi - 1)}<div class="hoja actual">${rejillaHTML(c, pi, false)}</div>${hoja(pi + 1)}`;
+}
+function puntosHTML(c, pi){
+  const pag = c.pages[pi];
   let puntos = '';
   if (c.pages.length > 1 || ui.editando) {
     puntos = c.pages.map((_, i) => `<button class="punto" data-act="pagina" data-i="${i}" ${ui.editando ? 'data-drop="pagina"' : ''} aria-label="Página ${i + 1} de ${c.pages.length}" aria-current="${i === pi}"><span></span></button>`).join('');
@@ -562,6 +566,34 @@ function render(){
       if (c.pages.length > 1 && !Object.keys(pag).length) puntos += `<button class="btn fantasma" data-act="quitar-pagina">${svg('trash')}Quitar página vacía</button>`;
     }
   }
+  return puntos;
+}
+// Al cambiar de página solo se rehacen la pista y los puntos, no todo el panel.
+function pintarPista(){
+  const p = $('#pista'), pts = $('.puntos'); if (!p) return render();
+  const c = contenedor(), pi = paginaActual(c);
+  p.className = 'pista'; p.style.transform = '';
+  p.innerHTML = pistaHTML(c, pi);
+  if (pts) pts.innerHTML = puntosHTML(c, pi);
+  ui.anim = '';
+}
+function render(){
+  const app = $('#app'), l = lista(), c = contenedor(), pi = paginaActual(c);
+  app.className = (ui.plegada ? 'plegada ' : '') + (ui.editando ? 'editando' : '');
+  const conn = S.demo.conn;
+  const estado = conn === 'ok' ? `<span class="estado ok">${svg('wifi')}Conectado</span>` : conn === 'retry' ? `<span class="estado aviso">${svg('wifi')}Reconectando…</span>` : `<span class="estado error">${svg('wifioff')}Sin conexión</span>`;
+  const n = migas(), ruta = n.slice(0, -1).join(' › ');
+  const ocupado = motor.actual || motor.cola.length;
+
+  const pestanas = S.lists.map(x => `<div class="pestana-fila"><button class="pestana" data-act="lista" data-id="${x.id}" data-drop="lista" aria-current="${x.id === l.id}"><span class="muestra" style="background:${x.color}"></span><span class="nom">${esc(x.name)}</span></button>${ui.editando ? `<button class="iconbtn" data-act="menu-lista" data-id="${x.id}" aria-label="Opciones de ${esc(x.name)}">${svg('more')}</button>` : ''}</div>`).join('');
+
+  let vacio = '';
+  if (!ui.cargando && !ui.editando && vacia(c)) {
+    vacio = esCarpeta(c)
+      ? `<div class="vacio"><div class="vacio-caja"><h2>Carpeta vacía</h2><p>Añade teclas para agrupar acciones parecidas.</p><button class="btn primario grande" data-act="primera">${svg('plus')}Añadir tecla</button></div></div>`
+      : `<div class="vacio"><div class="vacio-caja">${LOGO}<h2>Esta lista está vacía</h2><p>Las teclas que crees aparecerán aquí. Cada una ejecuta en el PC los pasos que le des.</p><button class="btn primario grande" data-act="primera">${svg('plus')}Crear tu primera tecla</button></div></div>`;
+  }
+  const puntos = puntosHTML(c, pi);
   const banda = conn === 'off' ? `<div class="banda-conexion" role="status"><span class="ic">${svg('wifioff')}</span><span class="txt">Sin conexión con el PC. Reintentando en <span id="seg-reintento">${ui.reintento.quedan}</span> s.</span><button class="btn" data-act="reintentar">Reintentar ahora</button></div>` : '';
 
   app.innerHTML = `
@@ -586,18 +618,19 @@ function render(){
     </header>
     <section class="escenario${conn === 'off' ? ' sin-conexion' : ''}" aria-label="Teclas">
       ${banda}
-      <div class="ventana" id="ventana"><div class="rejilla ${ui.anim}" id="rejilla" style="--dc:${d.dc}">${celdas}</div>${vacio}</div>
+      <div class="ventana" id="ventana"><div class="pista" id="pista">${pistaHTML(c, pi)}</div>${vacio}</div>
       <div class="puntos">${puntos}</div>
     </section>
   </main>`;
   ui.anim = '';
   maquetar();
 }
+// El tamaño de tecla va en #ventana para que lo hereden las tres páginas de la pista.
 function maquetar(){
-  const v = $('#ventana'), r = $('#rejilla'); if (!v || !r) return;
+  const v = $('#ventana'); if (!v) return;
   const d = dims(), W = v.clientWidth, H = v.clientHeight;
   const k = Math.floor(Math.min((W - 32 - (d.dc - 1) * 12) / d.dc, (H - 32 - (d.dr - 1) * 12) / d.dr));
-  r.style.setProperty('--k', Math.max(96, Math.min(k, 260)) + 'px');
+  v.style.setProperty('--k', Math.max(96, Math.min(k, 260)) + 'px');
 }
 function cabe(cols, rows){
   const v = $('#ventana'); const W = v?.clientWidth || innerWidth - 216, H = v?.clientHeight || innerHeight - 136;
@@ -606,10 +639,44 @@ function cabe(cols, rows){
 }
 function renderTodo(){ render(); renderCapa(); }
 function irALista(id){ ui.nav.listId = id; ui.nav.path = []; S.last = id; guardar(); ui.anim = 'entra'; render(); }
+// ================= carrusel de páginas =================
+// La pista tiene tres páginas; en reposo está en −100 % (se ve la del centro). Durante el gesto
+// se desplaza lo mismo que el dedo y al soltar termina de ir a −200 % (siguiente) o 0 % (anterior).
+const DURACION_PAGINA = 220;
+const carrusel = { anim:null };   // animación en curso: { fin(), t }
+function moverPista(dx){
+  const p = $('#pista'); if (p) p.style.transform = `translate3d(calc(-100% + ${dx}px),0,0)`;
+}
+function marcarPunto(i){ $$('.puntos .punto').forEach((b, j) => b.setAttribute('aria-current', j === i)); }
+/** Termina ya la animación que esté en marcha (p. ej., si empieza otro gesto). */
+function acabarAnimacion(){ carrusel.anim?.fin(); }
+/** Lleva la pista a la página vecina (dir = 1 o −1) o la devuelve a su sitio (dir = 0). */
+function animarPagina(dir, luego){
+  acabarAnimacion();
+  const c = contenedor(), cur = paginaActual(c), dest = cur + dir, p = $('#pista');
+  if (dest < 0 || dest >= c.pages.length) dir = 0;
+  const cambiar = () => { if (dir) ui.nav.page[c.id] = cur + dir; };
+  if (!p || menosMov.matches) { cambiar(); if (dir) pintarPista(); else moverPista(0); luego?.(); return; }
+  p.classList.add('animando');
+  p.style.transform = `translate3d(${-100 - dir * 100}%,0,0)`;
+  if (dir) marcarPunto(cur + dir);
+  const a = { fin(){
+    if (carrusel.anim !== a) return;
+    carrusel.anim = null; clearTimeout(a.t); p.removeEventListener('transitionend', alFinal);
+    cambiar();
+    if (dir) pintarPista(); else { p.classList.remove('animando', 'siguiendo'); p.style.transform = ''; }
+    luego?.();
+  } };
+  const alFinal = e => { if (e.target === p) a.fin(); };
+  p.addEventListener('transitionend', alFinal);
+  a.t = setTimeout(() => a.fin(), DURACION_PAGINA + 120);   // por si el navegador no avisa (p. ej., la pista se rehízo)
+  carrusel.anim = a;
+}
 function irAPagina(i){
   const c = contenedor(), cur = paginaActual(c);
   if (i < 0 || i >= c.pages.length || i === cur) return;
-  ui.nav.page[c.id] = i; ui.anim = i > cur ? 'entra-der' : 'entra-izq'; render();
+  if (Math.abs(i - cur) === 1) return animarPagina(i - cur);
+  acabarAnimacion(); ui.nav.page[c.id] = i; pintarPista();
 }
 const teclaDe = t => t.dataset.k ? buscarEn(contenedor(), t.dataset.k) : null;
 function tocarTecla(t, teclado){
@@ -713,58 +780,149 @@ function dialogoLista(l){
 }
 
 // ================= arrastrar en modo edición =================
+const ESPERA_ARRASTRE = 300;   // ms quieto (menos de 8 px) sobre una tecla para levantarla
+const ESPERA_BORDE = 600;      // ms con la tecla junto al borde de la rejilla para pasar de página
+const BORDE = 28;              // px desde el borde de la rejilla (su margen interior y un poco más)
 let g = null;
-function limpiarTimers(G){ clearTimeout(G.tArr); clearTimeout(G.tHold); clearTimeout(G.tLp); }
+function limpiarTimers(G){ clearTimeout(G.tArr); clearTimeout(G.tHold); clearTimeout(G.tLp); clearTimeout(G.tBorde); }
+function capturar(G){ try { $('#ventana')?.setPointerCapture(G.id); } catch { /* el puntero ya no existe */ } }
 function iniciarArrastre(G){
-  if (!G || G.arr || !G.t?.dataset.k) return;
-  const t = G.t, celda = t.closest('.celda'), r = t.getBoundingClientRect();
+  if (!G || G.arr || !G.t?.dataset.k || !G.t.isConnected) return;
+  const t = G.t, celda = t.closest('.celda'), r = t.getBoundingClientRect(), c = contenedor();
   const f = t.cloneNode(true); f.classList.remove('abajo'); f.classList.add('fantasma-arrastre');
+  f.removeAttribute('data-k'); f.setAttribute('aria-hidden', 'true');
   f.style.width = r.width + 'px'; f.style.height = r.height + 'px'; document.body.append(f);
-  G.arr = { rc:celda.dataset.rc, fant:f, ox:G.x - r.left, oy:G.y - r.top, obj:null };
+  G.arr = { rc:celda.dataset.rc, pi:paginaActual(c), cid:c.id, fant:f, ox:G.x - r.left, oy:G.y - r.top, obj:null, borde:0, movido:false };
+  G.decidido = 'arrastre'; ui.arrastre = { kid:t.dataset.k };
   celda.classList.add('origen'); t.classList.remove('abajo'); vibrar();
-  f.style.transform = `translate(${G.x - G.arr.ox}px,${G.y - G.arr.oy}px) scale(1.05)`;
+  capturar(G);
+  f.style.transform = `translate3d(${G.cx - G.arr.ox}px,${G.cy - G.arr.oy}px,0) scale(1.05)`;
 }
-function moverArrastre(G, e){
-  const a = G.arr; if (Math.hypot(e.clientX - G.x, e.clientY - G.y) > 10) G.movido = true;
-  a.fant.style.transform = `translate(${e.clientX - a.ox}px,${e.clientY - a.oy}px) scale(1.05)`;
-  const obj = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]') || null;
+function cuadroArrastre(G){
+  const a = G.arr;
+  a.fant.style.transform = `translate3d(${G.cx - a.ox}px,${G.cy - a.oy}px,0) scale(1.05)`;
+  const obj = document.elementFromPoint(G.cx, G.cy)?.closest('[data-drop]') || null;
   if (obj !== a.obj) { a.obj?.classList.remove('objetivo'); obj?.classList.add('objetivo'); a.obj = obj; }
+  // Con la tecla junto al borde izquierdo o derecho de la rejilla, se pasa a la página vecina.
+  const v = $('#ventana'), r = $('#rejilla')?.getBoundingClientRect(), rv = v?.getBoundingClientRect();
+  const c = contenedor(), pi = paginaActual(c);
+  let lado = 0;
+  if (r && rv && G.cy >= rv.top && G.cy <= rv.bottom && G.cx >= rv.left && G.cx <= rv.right) {
+    if (G.cx < r.left + BORDE) lado = -1; else if (G.cx > r.right - BORDE) lado = 1;
+  }
+  if (pi + lado < 0 || pi + lado >= c.pages.length) lado = 0;
+  if (lado !== a.borde) {
+    a.borde = lado; clearTimeout(G.tBorde);
+    v?.classList.toggle('borde-izq', lado === -1); v?.classList.toggle('borde-der', lado === 1);
+    if (lado) G.tBorde = setTimeout(() => pasarConTecla(G), ESPERA_BORDE);
+  }
 }
-function limpiarArrastre(a){ a.fant.remove(); a.obj?.classList.remove('objetivo'); $$('.origen').forEach(x => x.classList.remove('origen')); }
+function pasarConTecla(G){
+  const a = G.arr; if (G !== g || !a || !a.borde) return;
+  a.movido = true; a.obj?.classList.remove('objetivo'); a.obj = null;
+  animarPagina(a.borde, () => { if (G !== g || !G.arr) return; G.arr.borde = 0; vibrar(); pedirCuadro(); });
+}
+function limpiarArrastre(a){
+  a.fant.remove(); a.obj?.classList.remove('objetivo'); $$('.origen').forEach(x => x.classList.remove('origen'));
+  $('#ventana')?.classList.remove('borde-izq', 'borde-der'); ui.arrastre = null;
+}
 function soltarArrastre(G){
   const a = G.arr, obj = a.obj; limpiarArrastre(a);
-  const c = contenedor(), pi = paginaActual(c), page = c.pages[pi], k = page[a.rc];
+  const c = contenedor(), pi = paginaActual(c);
+  if (c.id !== a.cid) return render();
+  const origen = c.pages[a.pi], k = origen?.[a.rc];
   if (!obj || !k) return render();
   const tipo = obj.dataset.drop;
   if (tipo === 'hueco') {
-    const dest = obj.dataset.rc; if (dest === a.rc) return render();
-    pushHistorial(); const otra = page[dest]; page[dest] = k; if (otra) page[a.rc] = otra; else delete page[a.rc];
-    guardar(); return render();
+    const dest = obj.dataset.rc, page = c.pages[pi];
+    if (dest === a.rc && pi === a.pi) return render();
+    pushHistorial(); const otra = page[dest]; page[dest] = k; if (otra) origen[a.rc] = otra; else delete origen[a.rc];
+    guardar(); render();
+    if (pi !== a.pi) aviso('ok', `«${nombre(k)}» movida a la página ${pi + 1}.`, { accion:'Deshacer', fn:deshacer });
+    return;
   }
   if (tipo === 'lista') {
     const l = S.lists.find(x => x.id === obj.dataset.id);
     if (!l || (l.id === ui.nav.listId && !ui.nav.path.length)) return render();
-    pushHistorial(); delete page[a.rc]; const pos = primerLibre(l, 0, l); l.pages[pos.pi][pos.rc] = k; guardar(); render();
+    pushHistorial(); delete origen[a.rc]; const pos = primerLibre(l, 0, l); l.pages[pos.pi][pos.rc] = k; guardar(); render();
     return aviso('ok', `«${nombre(k)}» movida a «${l.name}».`, { accion:'Deshacer', fn:deshacer });
   }
   if (tipo === 'pagina') {
-    const i = +obj.dataset.i; if (i === pi) return render();
-    pushHistorial(); delete page[a.rc]; const pos = primerLibre(c, i); c.pages[pos.pi][pos.rc] = k; guardar();
-    ui.nav.page[c.id] = pos.pi; ui.anim = pos.pi > pi ? 'entra-der' : 'entra-izq'; render();
+    const i = +obj.dataset.i; if (i === a.pi) return render();
+    pushHistorial(); delete origen[a.rc]; const pos = primerLibre(c, i); c.pages[pos.pi][pos.rc] = k; guardar();
+    ui.nav.page[c.id] = pos.pi; render();
     return aviso('ok', `«${nombre(k)}» movida a la página ${pos.pi + 1}.`, { accion:'Deshacer', fn:deshacer });
   }
   render();
 }
 
 // ================= gestos =================
+// pointermove solo guarda la posición; lo que se pinta (pista, fantasma, destino) va en un único
+// requestAnimationFrame por fotograma, aunque la tablet mande eventos a 120 Hz.
+function pedirCuadro(){
+  const G = g; if (!G || G.raf) return;
+  G.raf = requestAnimationFrame(() => { G.raf = 0; if (G !== g) return; if (G.arr) cuadroArrastre(G); else if (G.decidido === 'pagina') cuadroPagina(G); });
+}
+function cuadroPagina(G){
+  if (menosMov.matches) return;
+  const c = contenedor(), pi = paginaActual(c), W = $('#ventana')?.clientWidth || innerWidth;
+  let dx = G.cx - G.x;
+  if ((dx > 0 && pi === 0) || (dx < 0 && pi === c.pages.length - 1)) dx *= .35;   // resistencia en los extremos
+  moverPista(dx);
+  const dest = dx < -W / 2 ? pi + 1 : dx > W / 2 ? pi - 1 : pi;
+  if (dest !== G.punto) { G.punto = dest; marcarPunto(dest); }
+}
+// Velocidad en px/ms con las muestras de los últimos 100 ms.
+function velocidad(G){
+  const m = G.muestras, u = m[m.length - 1]; if (!u) return 0;
+  const p = m.find(s => u.t - s.t <= 100) || u;
+  return u.t === p.t ? 0 : (u.x - p.x) / (u.t - p.t);
+}
+function soltarPagina(G){
+  const c = contenedor(), pi = paginaActual(c), W = $('#ventana')?.clientWidth || innerWidth, dx = G.cx - G.x, v = velocidad(G);
+  let dir = 0;
+  if (dx < 0 && (-dx > W * .25 || v < -.5)) dir = 1;
+  else if (dx > 0 && (dx > W * .25 || v > .5)) dir = -1;
+  if (pi + dir < 0 || pi + dir >= c.pages.length) dir = 0;
+  if (!dir) marcarPunto(pi);
+  animarPagina(dir);
+}
+function empezarPagina(G){
+  G.decidido = 'pagina'; G.punto = paginaActual(); capturar(G);
+  if (!menosMov.matches) $('#pista')?.classList.add('siguiendo');
+}
+// Decide qué es el gesto en cuanto el dedo se mueve lo bastante.
+function decidir(G){
+  const dx = G.cx - G.x, dy = G.cy - G.y, dist = Math.hypot(dx, dy);
+  if (ui.editando && G.t?.dataset.k) {
+    if (dist > 8) clearTimeout(G.tArr);   // ya no es «mantener quieto»: no se levantará
+    if (dist <= 12) return;
+  } else if (dist <= 10) return;
+  limpiarTimers(G); G.t?.classList.remove('abajo', 'sosteniendo');
+  if (Math.abs(dx) > Math.abs(dy)) empezarPagina(G); else G.decidido = 'nada';
+}
+function cancelarGesto(G){
+  limpiarTimers(G); cancelAnimationFrame(G.raf); G.raf = 0;
+  G.t?.classList.remove('abajo', 'sosteniendo');
+  if (G.arr) { limpiarArrastre(G.arr); render(); }
+  else if (G.decidido === 'pagina') animarPagina(0);
+}
 document.addEventListener('pointerdown', e => {
   ui.ignorarClick = 0; reiniciarAtenuar();
   if (e.button > 0 || !e.target.closest('#ventana')) return;
-  const t = e.target.closest('.tecla');
-  g = { x:e.clientX, y:e.clientY, t:e.target.closest('.kmenu') ? null : t, id:e.pointerId, movido:false };
+  if (g) { const G = g; g = null; cancelarGesto(G); }
+  let objetivo = e.target;
+  // Si aún se estaba animando un cambio de página, se termina ya y se mira qué hay bajo el dedo.
+  if (carrusel.anim) { acabarAnimacion(); objetivo = document.elementFromPoint(e.clientX, e.clientY) || objetivo; }
+  const t = objetivo.closest('.hoja.actual .tecla');
+  g = { x:e.clientX, y:e.clientY, cx:e.clientX, cy:e.clientY, id:e.pointerId,
+    t:objetivo.closest('.kmenu') ? null : t, muestras:[{ t:e.timeStamp, x:e.clientX }], decidido:null, raf:0 };
   if (!g.t) return;
   t.classList.add('abajo');
-  if (ui.editando) { if (t.dataset.k) { const G = g; G.tArr = setTimeout(() => iniciarArrastre(G), 450); } return; }
+  if (ui.editando) {
+    if (t.dataset.k) { const G = g; G.tArr = setTimeout(() => { if (G === g && !G.decidido) iniciarArrastre(G); }, ESPERA_ARRASTRE); }
+    return;
+  }
   vibrar(); sonar();
   const k = teclaDe(t); if (!k) return;
   const G = g;
@@ -776,39 +934,36 @@ document.addEventListener('pointerdown', e => {
   }
 });
 document.addEventListener('pointermove', e => {
-  if (!g || e.pointerId !== g.id) return;
-  const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (g.arr) return moverArrastre(g, e);
-  if (!g.movido && Math.hypot(dx, dy) > 10) {
-    g.movido = true; limpiarTimers(g); g.t?.classList.remove('abajo', 'sosteniendo');
-    if (ui.editando && g.t?.dataset.k) { iniciarArrastre(g); g.movido = true; return moverArrastre(g, e); }
-    if (Math.abs(dx) > Math.abs(dy)) g.swipe = true;
-  }
-  if (g.swipe && !menosMov.matches) { const r = $('#rejilla'); if (r) r.style.transform = `translateX(${dx * .5}px)`; }
+  const G = g; if (!G || e.pointerId !== G.id) return;
+  G.cx = e.clientX; G.cy = e.clientY;
+  G.muestras.push({ t:e.timeStamp, x:e.clientX });
+  while (G.muestras.length > 2 && e.timeStamp - G.muestras[0].t > 150) G.muestras.shift();
+  if (G.arr) { if (!G.arr.movido && Math.hypot(G.cx - G.x, G.cy - G.y) > 10) G.arr.movido = true; }
+  else if (!G.decidido) decidir(G);
+  if (G.arr || G.decidido === 'pagina') pedirCuadro();
 });
 document.addEventListener('pointerup', e => {
-  if (!g || e.pointerId !== g.id) return;
-  const G = g; g = null; limpiarTimers(G);
-  if (G.arr) { ui.ignorarClick = performance.now(); if (G.movido) soltarArrastre(G); else { limpiarArrastre(G.arr); tocarTecla(G.t); } return; }
-  if (G.swipe) {
+  const G = g; if (!G || e.pointerId !== G.id) return;
+  G.cx = e.clientX; G.cy = e.clientY; G.muestras.push({ t:e.timeStamp, x:e.clientX });
+  g = null; limpiarTimers(G); cancelAnimationFrame(G.raf); G.raf = 0;
+  if (G.arr) {
     ui.ignorarClick = performance.now();
-    const dx = e.clientX - G.x, r = $('#rejilla'); if (r) r.style.transform = '';
-    const c = contenedor(), pi = paginaActual(c);
-    if (dx < -60) irAPagina(pi + 1); else if (dx > 60) irAPagina(pi - 1);
+    if (G.arr.movido) soltarArrastre(G); else { limpiarArrastre(G.arr); tocarTecla(G.t); }
     return;
   }
-  if (G.movido) { ui.ignorarClick = performance.now(); return; }
+  if (G.decidido === 'pagina') { ui.ignorarClick = performance.now(); soltarPagina(G); return; }
+  if (G.decidido) { ui.ignorarClick = performance.now(); return; }
   if (!G.t) return;
   G.t.classList.remove('abajo', 'sosteniendo');
-  if (G.largo || G.holdOk) { ui.ignorarClick = performance.now(); return; }
   ui.ignorarClick = performance.now();
+  if (G.largo || G.holdOk) return;
   tocarTecla(G.t);
 });
-document.addEventListener('pointercancel', () => {
-  if (!g) return; const G = g; g = null; limpiarTimers(G);
-  G.t?.classList.remove('abajo', 'sosteniendo'); if (G.arr) limpiarArrastre(G.arr);
-  const r = $('#rejilla'); if (r) r.style.transform = '';
+document.addEventListener('pointercancel', e => {
+  const G = g; if (!G || e.pointerId !== G.id) return;
+  g = null; cancelarGesto(G);
 });
+
 
 // ================= editor de tecla =================
 const aspecto = d => (d.type === 'toggle' && ui.editor.aspecto === 1) ? d.alt : d;
@@ -1242,8 +1397,8 @@ const A = {
   hueco:el => tocarHueco(el.dataset.rc, el),
   kmenu:el => menuTecla(el.dataset.rc, el),
   pagina:el => irAPagina(+el.dataset.i),
-  'nueva-pagina':() => { const c = contenedor(); pushHistorial(); c.pages.push({}); guardar(); irAPagina(c.pages.length - 1); },
-  'quitar-pagina':() => { const c = contenedor(), pi = paginaActual(c); if (c.pages.length < 2 || Object.keys(c.pages[pi]).length) return; pushHistorial(); c.pages.splice(pi, 1); ui.nav.page[c.id] = Math.max(0, pi - 1); guardar(); render(); },
+  'nueva-pagina':() => { const c = contenedor(); pushHistorial(); c.pages.push({}); guardar(); pintarPista(); irAPagina(c.pages.length - 1); },
+  'quitar-pagina':() => { const c = contenedor(), pi = paginaActual(c); if (c.pages.length < 2 || Object.keys(c.pages[pi]).length) return; pushHistorial(); c.pages.splice(pi, 1); ui.nav.page[c.id] = Math.max(0, pi - 1); guardar(); pintarPista(); },
   primera:() => pedirEditar(() => { const c = contenedor(), pos = primerLibre(c, paginaActual(c)); ui.nav.page[c.id] = pos.pi; render(); abrirEditor(pos.rc, pos.pi); }),
   reintentar:() => { ui.reintento = { espera:1, quedan:1 }; aviso('error', 'El PC sigue sin responder. Comprueba que está encendido, despierto y en la misma WiFi.'); },
   'ed-cancelar':() => cancelarEditor(),
