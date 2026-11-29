@@ -1,112 +1,204 @@
+<!-- markdownlint-disable MD041 -->
+<div align="center">
+
+<img src="recursos/logo.svg" alt="Logo de Compás" width="96">
+
 # Compás
 
-Panel táctil de macros para controlar un PC con Windows desde una tablet TCL Tab 11. La tablet muestra teclas; al tocar una, el PC ejecuta la secuencia de pasos que le hayas dado. Todo ocurre en la WiFi de casa, sin cuentas ni nube.
+**Convierte una tablet Android en un panel de macros para tu PC con Windows.**
+Tocas una tecla en la tablet y el PC hace lo que le hayas enseñado: un atajo, abrir un programa, silenciarte en Discord o cambiar de canción. Todo por la WiFi de casa, sin cuentas ni nube.
 
-La especificación completa está en [docs/especificacion.md](docs/especificacion.md).
+[![Versión](https://img.shields.io/badge/versión-0.7.1-1D4ED8)](CHANGELOG.md)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-262626)](LICENSE)
+[![Windows 10 y 11](https://img.shields.io/badge/PC-Windows%2010%20%7C%2011-0078D4)](#instalar)
+[![Node 22.13+](https://img.shields.io/badge/Node-22.13%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Pruebas](https://img.shields.io/badge/pruebas-86%20pasan-15803D)](#pruebas)
 
-## Estado
+<img src="docs/capturas/demo.gif" alt="Demostración: se tocan teclas, se abre una carpeta, se desliza entre páginas y se cambia de lista" width="800">
 
-| Fase | Entrega | Estado |
-| --- | --- | --- |
-| 0 | Maqueta táctil con estilo y editor | Aprobada en el móvil, falta la tablet |
-| 1 | Servidor, certificado y emparejamiento | Hecha, emparejada en la tablet |
-| 2 | Listas, teclas, imágenes y edición | Hecha y probada en la tablet |
-| 3 | Motor, pasos y seguridad de edición | Hecha y probada con Windows real |
-| 4 | Importación, instalador y copias | Hecha e instalada |
-| 5 | Editor de teclas en el PC, programas y scripts | Hecha e instalada |
-| 6 | Fluidez al deslizar y arrastrar | Hecha, falta instalar la 0.7.1 y probarla en la tablet |
-| 7 | Iconos de Lucide, logos de marcas e icono de programa | Hecha, falta instalar la 0.7.1 y probarla en la tablet |
-| 10 | Discord: silenciar y ensordecer con F13 a F24 | Hecha, falta instalar la 0.7.1 y probarla con Discord |
+</div>
 
-## Instalar Compás
+## Índice
 
-```sh
-npm install
-npm run preparar
-npm run paquete
+- [Qué es](#qué-es)
+- [Capturas](#capturas)
+- [Funcionalidades](#funcionalidades)
+- [Cómo funciona](#cómo-funciona)
+- [Instalar](#instalar)
+- [Desarrollo](#desarrollo)
+- [Versiones](#versiones)
+- [Hoja de ruta](#hoja-de-ruta)
+- [Licencia y créditos](#licencia-y-créditos)
+
+## Qué es
+
+Compás es una alternativa casera a un Stream Deck. Nació para darle uso a una tablet TCL Tab 11 que estaba en un cajón: ahora tiene teclas grandes para controlar el PC sin buscar atajos en el teclado.
+
+- **Sin hardware extra**: usa la tablet que ya tienes y el navegador (Brave o Chrome).
+- **Privado**: la tablet habla solo con tu PC, dentro de tu red. No hay servidores externos, cuentas ni telemetría.
+- **Seguro por diseño**: conexión cifrada con un certificado propio, emparejamiento con código y nada se ejecuta sin estar emparejado.
+- **Hecho para el dedo**: teclas de 96 px como mínimo, carrusel que sigue al dedo y vibración al tocar.
+
+## Capturas
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/capturas/panel.png" alt="Panel con la lista Streaming: OBS, Directo, Grabar, Escenas, Twitch, Silenciar, Ensordecer, Discord, Captura, Clip, Spotify y control de música y volumen"><br><sub><b>Panel.</b> Cada lista tiene sus páginas de teclas.</sub></td>
+    <td width="50%"><img src="docs/capturas/edicion.png" alt="Modo edición con marco azul y menú en cada tecla"><br><sub><b>Modo edición.</b> Arrastrar, copiar, deshacer y rehacer.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/editor-tecla.png" alt="Editor de una tecla interruptor con dos estados y un paso de atajo F13"><br><sub><b>Editor de tecla.</b> Interruptor de dos estados para silenciarte en Discord.</sub></td>
+    <td><img src="docs/capturas/editor-logos.png" alt="Selector de logos de marcas con buscador"><br><sub><b>Iconos y logos.</b> Más de 5.800, con buscador en español.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/lista-trabajo.png" alt="Lista Trabajo con copiar, pegar, deshacer, escritorio, bloquear PC, firma, correo, GitHub, terminal y explorador"><br><sub><b>Varias listas.</b> Una para streaming, otra para trabajar…</sub></td>
+    <td><img src="docs/capturas/carpeta.png" alt="Carpeta Escenas abierta con la tecla Volver"><br><sub><b>Carpetas.</b> Hasta 3 niveles, con tecla Volver fija.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/ventana-pc.png" alt="Ventana de Compás en el PC con el código de emparejamiento, tablets emparejadas y copias de seguridad"><br><sub><b>Ventana del PC.</b> Emparejar, revocar tablets y copias de seguridad.</sub></td>
+    <td><img src="docs/capturas/ajustes.png" alt="Ajustes del panel"><br><sub><b>Ajustes.</b> Pantalla completa, pantalla encendida, vibración y PIN de edición.</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>Panel en vertical</summary>
+<br>
+<img src="docs/capturas/panel-vertical.png" alt="Panel en vertical con la rejilla girada" width="400">
+</details>
+
+Las capturas salen de un perfil de ejemplo y se regeneran con `npm run capturas`.
+
+## Funcionalidades
+
+### En la tablet
+
+- **Listas, páginas y carpetas**: rejilla de 3 × 2 a 8 × 4, deslizar entre páginas y carpetas de hasta 3 niveles.
+- **Cuatro tipos de tecla**: macro, interruptor de dos estados, carpeta e ir a otra lista.
+- **13 tipos de paso**: atajo, mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir web, esperar un tiempo o una ventana, enfocar o cerrar ventana, repetir, abrir programa y ejecutar script.
+- **Pulsación larga** con su propia macro y **confirmación** (mantener 1 s o preguntar) para teclas delicadas como «Bloquear PC».
+- **Cola de hasta 5 macros** y botón **Parar**, que suelta las teclas que se hayan quedado pulsadas.
+- **Aspecto**: color con contraste automático, más de 2.300 iconos de Lucide, más de 3.400 logos de marcas e imágenes propias con recorte.
+- **Edición cómoda**: arrastrar teclas entre páginas y listas, copiar y pegar, deshacer y rehacer (50 cambios) y «Pintar todas las teclas» de un color.
+- **Discord**: plantillas para silenciarte y ensordecerte con F13 y F14, que funcionan con Discord en segundo plano.
+
+### En el PC
+
+- **Icono en la bandeja** y arranque con Windows. Si Compás se cae, se vuelve a abrir.
+- **Editor en el PC**: el mismo panel, con permiso para abrir programas y ejecutar scripts. El icono del `.exe` se puede usar en la tecla.
+- **Importar y exportar** listas en `.zip`. Lo importado no se ejecuta hasta aprobarlo en el PC.
+- **Copias de seguridad** diarias (se guardan 7) y restauración con un clic.
+- **Instalador sin administrador**, con Node y AutoHotkey incluidos. Si una actualización no arranca, vuelve a la versión anterior.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    T["Tablet<br/>Brave · panel web"] -- "HTTPS + WebSocket<br/>WiFi de casa" --> S["Servidor Compás<br/>Node · Fastify"]
+    P["Ventana del PC<br/>solo 127.0.0.1"] --> S
+    S --> D[("SQLite<br/>perfil e imágenes")]
+    S -- "órdenes cerradas" --> A["Ayudante<br/>AutoHotkey v2"]
+    A --> W["Windows<br/>teclas, ratón, volumen, programas"]
 ```
 
-Después, doble clic en `dist\Compás\Instalar Compás.cmd`. Compás queda en la bandeja del sistema y arranca con Windows. Detalles en [dist/Compás/LEEME.txt](servidor/instalador/LEEME.txt).
+1. **Servidor**: Node 22 y TypeScript sin compilar (Node lo ejecuta directamente), con Fastify. Sirve el panel por HTTPS en la red local y la ventana del PC solo en `127.0.0.1`.
+2. **Panel**: HTML, CSS y JavaScript sin frameworks ni compilación. Recibe los cambios en tiempo real por WebSocket y funciona como app instalada en la pantalla de inicio.
+3. **Motor de macros**: el servidor ejecuta los pasos uno a uno y le manda a un ayudante de AutoHotkey v2 órdenes de una lista cerrada, con los argumentos en hexadecimal. Nunca se construye código juntando texto del usuario.
+4. **Datos**: un perfil en SQLite con número de revisión, para detectar conflictos si se edita desde dos sitios a la vez. Las imágenes se convierten a WebP de 512 px con sharp.
 
-## Arrancar Compás en desarrollo
+### Seguridad
+
+- **Certificado propio**: Compás crea su propia autoridad local y la tablet confía en ella una sola vez. Así la conexión va cifrada sin depender de Internet.
+- **Emparejamiento**: un código de 6 cifras que caduca en 2 minutos y admite 5 intentos. Cada tablet recibe un token en una cookie `HttpOnly`, que el PC guarda solo como hash y puede revocar al momento.
+- **Programas y scripts solo desde el PC**: la tablet puede usarlos, pero no crearlos ni cambiarlos.
+- **Validación con Zod** de todo lo que entra por la red, y cabeceras `Origin` y `X-Compas` en cada petición que cambia algo.
+- **Registro sin datos sensibles**: no se guardan tokens, códigos ni el texto de las macros.
+
+Las decisiones de diseño están explicadas en [docs/decisiones](docs/decisiones/) y la especificación completa, en [docs/especificacion.md](docs/especificacion.md).
+
+## Instalar
+
+Descarga `Compás-x.y.z.zip` de la [última versión](https://github.com/andreszambranalinares-stack/Comp-s/releases/latest), descomprímelo y haz doble clic en `Instalar Compás.cmd`. No necesita permisos de administrador.
+
+Para conectar la tablet:
+
+1. En el PC, abre Compás desde la bandeja. La ventana muestra la dirección para la tablet y el certificado.
+2. En la tablet, instala el certificado: Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA.
+3. Abre en Brave la dirección que muestra el PC, por ejemplo `https://192.168.1.131:8443`.
+4. En el PC, toca **Mostrar código** y escríbelo en la tablet.
+5. En Brave: menú › **Añadir a la pantalla de inicio**.
+
+La primera vez, Windows pregunta si Node puede usar la red: permite solo **Redes privadas**.
+
+## Desarrollo
 
 Necesitas Node 22.13 o posterior.
 
 ```sh
 npm install
-npm run preparar
-npm run inicio
+npm run preparar   # descarga AutoHotkey v2 portátil, comprobado con su SHA-256
+npm run inicio     # arranca Compás con los datos en datos-dev/
 ```
 
-`npm run preparar` descarga AutoHotkey v2 portátil (oficial, comprobado con su SHA-256) en `herramientas/`. Sin él, la tablet funciona pero las macros no se ejecutan.
+| Comando | Para qué |
+| --- | --- |
+| `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
+| `npm run comprobar` | Tipos, pruebas y revisión de la documentación |
+| `npm run paquete` | Crea el instalable en `dist/` |
+| `npm run capturas` | Regenera las capturas y el GIF del README (necesita ffmpeg) |
 
-La consola muestra la ventana del PC (`http://localhost:8444`), la dirección para la tablet y la ruta del certificado. La primera vez Windows pregunta si Node puede usar la red: permite solo **Redes privadas**.
+### Pruebas
 
-En la tablet:
+86 pruebas automáticas con `node:test`, incluidas pruebas de navegador con Playwright que recorren el panel en Chromium a tamaño de tablet. Cada criterio de aceptación de la especificación (CA-01, CA-02…) tiene su prueba. Además:
 
-1. Instala el certificado `datos-dev/certificados/compas-autoridad.crt` (Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA).
-2. Abre en Brave la dirección que muestra el PC, por ejemplo `https://192.168.1.131:8443`.
-3. En el PC toca **Mostrar código** y escríbelo en la tablet.
-4. En Brave: menú › **Añadir a la pantalla de inicio**.
+- `npm run prueba:real` pulsa teclas de verdad en un Bloc de notas y comprueba el resultado.
+- `npm run prueba:larga -- 480` deja Compás 8 horas pulsando teclas para detectar fugas de memoria.
 
-Las fichas de cada tarea están en [docs/tareas](docs/tareas/) y las decisiones en [docs/decisiones](docs/decisiones/). Las instrucciones para agentes están en [CLAUDE.md](CLAUDE.md).
-
-## Maqueta (fase 0)
-
-Es una sola página HTML, sin servidor. Nada se envía al PC: el motor de macros está simulado y los cambios se guardan solo en el navegador donde la abras.
-
-Para abrirla en la tablet, copia `maqueta/index.html` a la tablet y ábrela con Brave. Si cambias `maqueta/compas.html`, vuelve a generar `index.html`:
-
-```sh
-node maqueta/empaquetar.mjs
-```
-
-### Qué incluye
-
-- Panel con barra lateral de listas (plegable), rejilla, páginas con deslizamiento y estado de conexión.
-- Estados de pantalla: cargando, vacío, sin conexión, error y sin permiso.
-- Vertical y horizontal, con la rejilla reordenada sin cambiar el orden de las teclas.
-- Modo edición: marco azul, arrastrar para mover o intercambiar, soltar sobre otra lista o página, copiar, pegar, duplicar, borrar y deshacer o rehacer (50 cambios).
-- Listas: crear, ajustar color y rejilla (solo se ofrecen las que caben con teclas de 96 px), duplicar, reordenar y borrar. Al reducir la rejilla, las teclas sobrantes pasan a páginas nuevas.
-- Carpetas hasta 3 niveles con tecla **Volver** fija.
-- Editor de tecla: tipo (macro, interruptor, carpeta, ir a lista), nombre, posición del texto, color con contraste automático, iconos e imagen propia con recorte, zoom y ajuste.
-- Pasos: atajo (con grabación desde teclado y lista de atajos comunes), mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir web, esperar tiempo o ventana, enfocar o cerrar ventana y repetir. Validación con mensajes concretos.
-- Abrir programas y ejecutar scripts aparecen bloqueados: «Esto solo se puede editar desde el PC».
-- Probar con cuenta atrás de 3 s, pulsación larga, confirmación (mantener 1 s o preguntar), interruptores de dos estados, cola de hasta 5 macros y botón **Parar**.
-- Ajustes del panel: pantalla completa, pantalla encendida, atenuar, vibración, sonido, última lista y PIN de edición.
-- Pensada para Brave en la tablet: deslizar hacia abajo no recarga la página y mantener pulsado no abre el menú del navegador.
-- Pantalla de emparejamiento con caducidad de 2 min y 5 intentos (código de la maqueta: `482913`).
-- En **Ajustes › Solo en la maqueta** puedes simular sin conexión, reconexión, PC bloqueado, fallo de un paso, «toda edición solo desde el PC», cargar listas de ejemplo o volver al estado de fábrica.
-
-### Diferencias con la versión final
-
-- Las fuentes se cargan de Google Fonts; la versión final las incluye con Fontsource.
-- Los iconos son una muestra dibujada a mano. La final usa Lucide completo, Simple Icons y el icono del `.exe`.
-- Las imágenes se guardan a 256 px en el navegador. La final las convierte a 512 px en el PC.
-- No hay importar ni exportar `.zip`, imagen de lista, GIF animados ni conflictos de edición entre dispositivos.
-
-### Qué revisar en la tablet
-
-- [ ] Las teclas se leen bien a un brazo de distancia y el tamaño de 5 × 3 te parece cómodo.
-- [ ] El toque se nota al instante (escala y vibración).
-- [ ] Crear una tecla de principio a fin se entiende sin ayuda.
-- [ ] Arrastrar teclas funciona con el dedo sin mover nada por accidente.
-- [ ] Deslizar entre páginas no se confunde con tocar una tecla.
-- [ ] La pantalla se mantiene encendida, o el aviso explica qué ajuste de Android cambiar.
-- [ ] Los colores y el contraste te convencen, también con imágenes propias.
-
-## Estructura
+### Estructura
 
 ```text
-CLAUDE.md                Guía para agentes: reglas, comandos y estructura
-docs/especificacion.md   Especificación del producto
-docs/tareas/             Una ficha por tarea, con plantilla
-docs/decisiones/         Decisiones que cambian la especificación
-servidor/src/            Servidor (Node y TypeScript)
-servidor/web/            Panel de la tablet y ventana del PC
-servidor/test/           Pruebas
-maqueta/compas.html      Código de la maqueta
-maqueta/index.html       Maqueta lista para abrir (generada)
-maqueta/empaquetar.mjs   Genera index.html a partir de compas.html
-recursos/                Logo en SVG y PNG, con versión adaptable para Android
+servidor/src/        Servidor: rutas, emparejamiento, motor, datos y certificados
+servidor/web/        Panel de la tablet y ventana del PC
+servidor/test/       Pruebas
+servidor/scripts/    Instalable, AutoHotkey, icono y capturas
+servidor/instalador/ Instalador, bandeja y ayudante de AutoHotkey
+maqueta/             Maqueta de la fase 0 (ver docs/maqueta.md)
+docs/                Especificación, tareas, decisiones y hoja de ruta
+recursos/            Logo
 ```
+
+El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](docs/tareas/), con sus criterios de aceptación. Las instrucciones para agentes de IA están en [CLAUDE.md](CLAUDE.md).
+
+## Versiones
+
+| Versión | Qué trajo |
+| --- | --- |
+| [0.7.1](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1) | Pintar todas las teclas de una lista de un color |
+| [0.7.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.0) | Discord con F13 a F24 y latido de conexión |
+| [0.6.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.6.0) | Iconos de Lucide, logos de marcas y carrusel que sigue al dedo |
+| [0.5.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.5.0) | Editor en el PC con programas y scripts |
+| [0.4.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.4.0) | Instalador, bandeja, importar y exportar y copias de seguridad |
+| [0.3.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.3.0) | Motor de macros con AutoHotkey |
+| [0.2.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.2.0) | Panel real con listas, carpetas y editor |
+| [0.1.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.1.0) | Servidor, certificado y emparejamiento |
+
+El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
+
+## Hoja de ruta
+
+- [ ] **Abrir apps** de la Microsoft Store (Spotify, Claude…) y elegir navegador para cada web ([ficha 08](docs/tareas/08-abrir-apps.md))
+- [ ] **Acciones de Windows**: bloquear, suspender o apagar, y avisar cuando Windows ignora una tecla ([ficha 09](docs/tareas/09-acciones-de-windows.md))
+- [ ] Atajos dentro de una app y galería de teclas
+- [ ] Volumen por app y teclas con datos en vivo (hora, CPU, canción)
+
+La lista completa y el porqué de cada mejora están en la [hoja de ruta](docs/hoja-de-ruta.md).
+
+## Licencia y créditos
+
+Compás se publica con [licencia MIT](LICENSE).
+
+Usa estos proyectos, cada uno con su licencia:
+
+- [AutoHotkey v2](https://www.autohotkey.com) (GPL-2.0), que se incluye sin cambios en el instalable junto a su licencia
+- [Node.js](https://nodejs.org) (MIT), [Fastify](https://fastify.dev) (MIT), [Zod](https://zod.dev) (MIT), [sharp](https://sharp.pixelplumbing.com) (Apache-2.0) y [node-forge](https://github.com/digitalbazaar/forge) (BSD-3-Clause o GPL-2.0)
+- [Lucide](https://lucide.dev) (ISC) y [Simple Icons](https://simpleicons.org) (CC0). Los logos son marcas de sus dueños
+- Fuentes [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) y [Barlow Semi Condensed](https://github.com/jpt/barlow) (OFL-1.1)

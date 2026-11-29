@@ -1,0 +1,94 @@
+# Historial de versiones
+
+Todos los cambios que se notan al usar Compás, de la versión más nueva a la más antigua. Cada versión tiene su página en [Releases](https://github.com/andreszambranalinares-stack/Comp-s/releases), con el código de ese momento y, desde la 0.7.1, el instalable.
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
+
+## [0.7.1] - 2026-11-29
+
+### Añadido
+
+- «Pintar todas las teclas» en los ajustes de la lista: pone el mismo fondo a todas las teclas, también dentro de las carpetas y en el segundo estado de los interruptores. Se puede deshacer.
+
+## [0.7.0] - 2026-11-29
+
+### Añadido
+
+- Plantillas «Silenciar en Discord» y «Ensordecer en Discord» con las teclas F13 a F24, que funcionan aunque Discord esté en segundo plano.
+- Asistente «Enlazar con Discord…» que graba el atajo en Discord desde la tablet, sin teclado físico.
+- Latido entre la tablet y el PC: si la conexión se cae, el panel lo nota en 5 s y «Reintentar ahora» reconecta de verdad.
+
+### Corregido
+
+- La tablet ya no puede probar ni copiar programas de teclas importadas que aún no se han aprobado en el PC.
+- Ruta del script visible en «Pendientes de aprobar», reglas de rejilla al importar, nombres escapados en «¿Ejecutar…?» y copias de seguridad hechas en el mismo segundo.
+
+## [0.6.0] - 2026-11-29
+
+### Añadido
+
+- Más de 2.300 iconos de Lucide y más de 3.400 logos de marcas de Simple Icons, con buscador en español e inglés y lista de recientes.
+- Botón «Usar el color de la marca» al elegir un logo.
+- Desde el PC, el icono de cualquier `.exe` como imagen de la tecla.
+- Carrusel que sigue al dedo al deslizar entre páginas, y arrastre de teclas entre páginas en modo edición.
+
+### Cambiado
+
+- Los iconos se pintan con el color del texto de la tecla, así siempre contrastan con el fondo. Los iconos de la 0.5 se convierten solos.
+
+## [0.5.0] - 2026-11-29
+
+### Añadido
+
+- Editor de teclas en el PC: la ventana del PC abre el mismo panel, sin emparejar y con permiso para «Abrir programa» y «Ejecutar script» (PowerShell o AutoHotkey).
+- «Examinar…» abre el cuadro de Windows para elegir el programa o el script.
+
+### Cambiado
+
+- El puerto 8443 es fijo, para que la dirección de la tablet no cambie.
+
+## [0.4.0] - 2026-11-29
+
+### Añadido
+
+- Exportar e importar listas en `.zip` con sus imágenes. Lo importado no se ejecuta hasta aprobarlo en el PC.
+- Copias de seguridad: una diaria (se guardan 7), manual y antes de restaurar o actualizar.
+- Icono en la bandeja del sistema y arranque con Windows. Si Compás se cae, se vuelve a abrir.
+- Instalador sin permisos de administrador, con Node y AutoHotkey incluidos. Si la versión nueva no arranca, vuelve a la anterior.
+
+## [0.3.0] - 2026-11-29
+
+### Añadido
+
+- Motor de macros en el PC con AutoHotkey v2: atajos, texto, ratón, multimedia, volumen y micrófono, webs, esperas y repeticiones.
+- Cola de hasta 5 macros y botón «Parar», que suelta las teclas que quedaran pulsadas.
+
+### Corregido
+
+- Los atajos con Win (por ejemplo Win + D) se pulsan juntos.
+- El ratón va a la pantalla correcta con varios monitores.
+
+## [0.2.0] - 2026-11-29
+
+### Añadido
+
+- Panel real de la tablet: listas, páginas, carpetas de hasta 3 niveles, interruptores y editor de teclas.
+- Todo se guarda en el PC (SQLite) y los cambios llegan al momento a todas las tablets.
+- Imágenes propias con recorte, convertidas a 512 px en el PC.
+
+## [0.1.0] - 2026-11-29
+
+### Añadido
+
+- Servidor HTTPS en la red local con certificado propio, válido en Chrome y Brave.
+- Emparejamiento con código de 6 cifras (caduca en 2 min, 5 intentos) y revocación desde el PC.
+- Maqueta táctil de la fase 0 y especificación completa.
+
+[0.7.1]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1
+[0.7.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.0
+[0.6.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.6.0
+[0.5.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.5.0
+[0.4.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.4.0
+[0.3.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.3.0
+[0.2.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.2.0
+[0.1.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.1.0

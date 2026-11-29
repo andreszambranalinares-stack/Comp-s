@@ -33,6 +33,7 @@ docs/                Especificación, tareas y decisiones
 | `npm run tipos` | Comprobación de tipos |
 | `npm run doc` | Revisa los Markdown con markdownlint |
 | `npm run comprobar` | Las tres cosas anteriores |
+| `npm run capturas` | Regenera las capturas y el GIF del README con un perfil de ejemplo (necesita ffmpeg) |
 | `node maqueta/empaquetar.mjs` | Regenera `maqueta/index.html` tras tocar `compas.html` |
 
 `COMPAS_DATOS=<carpeta>` cambia la carpeta de datos (por defecto `%LOCALAPPDATA%\Compás`).
