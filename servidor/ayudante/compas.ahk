@@ -139,6 +139,15 @@ Ejecutar(orden, a) {
             WinClose t
         case "volumen":
             return Volumen(a[1], a[2], a[3])
+        case "elegir":
+            ; Cuadro «Abrir» de Windows delante de todo (lo pide la ventana del PC).
+            filtro := a[1] = "script" ? "Scripts (*.ps1; *.ahk)" : "Programas y archivos (*.*)"
+            g := Gui("+AlwaysOnTop +ToolWindow -Caption")
+            g.Show("x-100 y-100 w1 h1 NoActivate")
+            g.Opt("+OwnDialogs")
+            ruta := FileSelect(3, , "Compás: elige " (a[1] = "script" ? "el script" : "el programa o archivo"), filtro)
+            g.Destroy()
+            return ruta
         case "soltar":
             ; Suelta todo lo que pueda haber quedado pulsado: modificadores, botones y teclas mantenidas.
             for k in ["LButton", "RButton", "MButton", "LCtrl", "RCtrl", "LAlt", "RAlt", "LShift", "RShift", "LWin", "RWin"]

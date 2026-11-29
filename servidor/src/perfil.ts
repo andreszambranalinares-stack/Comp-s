@@ -101,7 +101,7 @@ function profundidad(paginas: Pagina[]): number {
 export type Problema = { codigo: 400 | 403; error: string } | null;
 
 /** Reglas que el esquema no puede expresar: rejilla, carpetas, ids y pasos solo del PC. */
-export function revisar(nuevas: Lista[], actuales: Lista[]): Problema {
+export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false): Problema {
   const ids = new Set<string>();
   for (const l of nuevas) {
     if (ids.has(l.id)) return { codigo: 400, error: 'Hay dos listas con el mismo identificador.' };
@@ -116,6 +116,8 @@ export function revisar(nuevas: Lista[], actuales: Lista[]): Problema {
       if (f >= l.rows || c >= l.cols) return { codigo: 400, error: `Hay una tecla fuera de la rejilla de «${l.name}».` };
     }
   }
+  // El PC puede crear pasos de programas y scripts y aprobar teclas importadas.
+  if (esPC) return null;
   // Una tecla pendiente de aprobar solo deja de estarlo desde el PC.
   const pendientesAntes = new Set<string>();
   for (const l of actuales) for (const k of teclas(l.pages as Pagina[])) if (k.pendiente) pendientesAntes.add(k.id);
@@ -137,4 +139,11 @@ export function revisar(nuevas: Lista[], actuales: Lista[]): Problema {
 export function buscarTecla(listas: Lista[], idTecla: string): Tecla | null {
   for (const l of listas) for (const k of teclas(l.pages as Pagina[])) if (k.id === idTecla) return k;
   return null;
+}
+
+/** ¿Todos los pasos de programas o scripts de esta lista ya existen tal cual en el perfil? */
+export function pasosSoloPCConocidos(lista: { id: string; type: string; data: Record<string, unknown> }[], listas: Lista[]): boolean {
+  const conocidos = new Map<string, string>();
+  for (const s of pasos(listas)) if (PASOS_SOLO_PC.has(s.type)) conocidos.set(s.id, JSON.stringify([s.type, s.data]));
+  return lista.every(s => !PASOS_SOLO_PC.has(s.type) || conocidos.get(s.id) === JSON.stringify([s.type, s.data]));
 }

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 export const PUERTO_INICIAL = 8443;
 
 export function carpetaDatos(): string {
@@ -23,7 +23,7 @@ export function asegurarCarpeta(ruta: string): string {
   return ruta;
 }
 
-interface Ajustes { puerto?: number }
+interface Ajustes { puerto?: number; puertoManual?: number }
 
 export function leerAjustes(datos: string): Ajustes {
   const ruta = join(datos, 'ajustes.json');

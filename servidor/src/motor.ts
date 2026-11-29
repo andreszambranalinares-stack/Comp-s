@@ -3,6 +3,7 @@
 // si se corta la conexión la macro en curso termina y las pendientes de esa tablet se descartan.
 import { randomUUID } from 'node:crypto';
 import { ErrorAyudante, type Ayudante } from './ayudante.ts';
+import { ErrorLanzador, type Lanzador } from './lanzador.ts';
 import { aplanar, msEspera, NOMBRE_PASO, teclaAhk, teclaMod, trozosTexto, validarPaso, type Paso } from './pasos.ts';
 
 export const MAX_COLA = 5;
@@ -41,6 +42,8 @@ export interface OpcionesMotor {
   ayudante: Ayudante;
   enviar: (dispositivo: string, estado: Estado) => void;
   abrirWeb: (url: string) => void;
+  /** Abre programas y ejecuta scripts. Si falta, esos pasos fallan con un aviso. */
+  lanzar?: Lanzador;
   /** Registro sin datos de las macros (CA-14): solo tipos, cantidades y resultado. */
   registro?: (mensaje: string, datos: Record<string, unknown>) => void;
 }
@@ -51,7 +54,10 @@ const MSG: Record<string, string> = {
   'sin-respuesta': 'Windows tardó demasiado en responder. Vuelve a intentarlo.',
   'sin-dispositivo-vol': 'No hay ninguna salida de sonido activa en Windows.',
   'sin-dispositivo-mic': 'No hay ningún micrófono activo en Windows.',
-  'solo-pc-pendiente': 'Abrir programas y ejecutar scripts estará disponible cuando se puedan editar desde el PC.',
+  'sin-lanzador': 'Este PC no puede abrir programas desde Compás.',
+  'no-existe': 'No encuentro el archivo. Elige la ruta de nuevo en la ventana del PC.',
+  'no-arranca': 'Windows no pudo abrirlo. Comprueba que el programa funciona fuera de Compás.',
+  'script-error': 'El script terminó con un error.',
   bloqueado: 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.',
 };
 
@@ -230,15 +236,31 @@ export class Motor {
         await this.orden(t, d.action === 'focus' ? 'enfocar' : 'cerrar', [d.program]);
         return;
       case 'program':
-      case 'script':
-        throw new ErrorAyudante('solo-pc-pendiente');
+        if (!this.o.lanzar) throw new ErrorAyudante('sin-lanzador');
+        await this.o.lanzar.programa(d.path, d.args ?? '');
+        return;
+      case 'script': {
+        if (!this.o.lanzar) throw new ErrorAyudante('sin-lanzador');
+        const parar = new AbortController();
+        t.despertar = () => parar.abort();
+        try {
+          const codigo = await this.o.lanzar.script(d.lang, d.path, parar.signal);
+          if (codigo !== 0 && !t.cancelado) throw new ErrorAyudante('script-error');
+        } catch (e) {
+          if (t.cancelado) return;
+          throw e;
+        } finally {
+          t.despertar = null;
+        }
+        return;
+      }
       case 'repeat':
         return; // ya desplegado por aplanar
     }
   }
 
   private mensaje(e: unknown, p: Paso | null): string {
-    const codigo = e instanceof ErrorAyudante ? e.codigo : 'desconocido';
+    const codigo = e instanceof ErrorAyudante || e instanceof ErrorLanzador ? e.codigo : 'desconocido';
     const prog = (p?.data as { program?: string } | undefined)?.program ?? 'el programa';
     switch (codigo) {
       case 'sin-ventana': return `No hay ninguna ventana de ${prog} abierta.`;

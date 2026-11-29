@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
-import { asegurarCarpeta, carpetaDatos, guardarAjustes, leerAjustes, nombresDelPC, PUERTO_INICIAL, VERSION } from './config.ts';
+import { asegurarCarpeta, carpetaDatos, leerAjustes, nombresDelPC, PUERTO_INICIAL, VERSION } from './config.ts';
 import { prepararCertificados } from './certificado.ts';
 import { Datos } from './datos.ts';
 import { Emparejamiento } from './emparejamiento.ts';
@@ -10,6 +10,7 @@ import { crearApp, type OpcionesApp } from './app.ts';
 import { AyudanteAHK } from './ayudante.ts';
 import { Copias } from './copias.ts';
 import { Motor } from './motor.ts';
+import { lanzadorWindows } from './lanzador.ts';
 import { writeFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 
@@ -37,7 +38,10 @@ async function yaAbierto(puerto: number): Promise<boolean> {
     return r.ok && typeof (await r.json()).version === 'string';
   } catch { return false; }
 }
-const puertoGuardado = ajustes.puerto ?? PUERTO_INICIAL;
+// El puerto es siempre 8443 salvo que se elija otro a mano (ajustes.puertoManual). Si está ocupado se usa
+// otro solo durante esta sesión: guardarlo cambiaría la dirección de la tablet para siempre (y su emparejamiento).
+const puertoPreferido = ajustes.puertoManual ?? PUERTO_INICIAL;
+const puertoGuardado = puertoPreferido;
 if (await yaAbierto(puertoGuardado + 1)) {
   console.log(`
   Compás ya está abierto. Ventana del PC: http://localhost:${puertoGuardado + 1}
@@ -70,7 +74,7 @@ async function escuchar(app: FastifyInstance, host: string, desde: number): Prom
   throw new Error(`No hay ningún puerto libre entre ${desde} y ${desde + 19}`);
 }
 
-let puertoTablet = ajustes.puerto ?? PUERTO_INICIAL;
+let puertoTablet = puertoPreferido;
 let puertoPC = puertoTablet + 1;
 
 const ayudante = new AyudanteAHK();
@@ -78,7 +82,7 @@ const ayudante = new AyudanteAHK();
 const abrirWeb = (url: string) => { spawn('explorer.exe', [url], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); };
 
 const motor = new Motor({
-  ayudante, abrirWeb,
+  ayudante, abrirWeb, lanzar: lanzadorWindows,
   enviar: (dispositivo, m) => {
     const texto = JSON.stringify(m);
     for (const s of sockets.get(dispositivo) ?? []) if (s.readyState === s.OPEN) s.send(texto);
@@ -105,7 +109,11 @@ tablet.server.on('secureConnection', (socket: { remoteAddress?: string }) => {
     console.log(`  Conexión segura desde ${socket.remoteAddress}.`);
   }
 });
-if (puertoTablet !== ajustes.puerto) guardarAjustes(datosDir, { ...ajustes, puerto: puertoTablet });
+if (puertoTablet !== puertoPreferido) {
+  console.log(`
+  Aviso: el puerto ${puertoPreferido} está ocupado. Compás usa el ${puertoTablet} solo por ahora; la tablet no conectará hasta que se libere y reinicies Compás.
+`);
+}
 
 const pc = await crearApp({ ...comun, hosts: () => [`localhost:${puertoPC}`, `127.0.0.1:${puertoPC}`] }, { tipo: 'pc' });
 puertoPC = await escuchar(pc, '127.0.0.1', puertoTablet + 1);

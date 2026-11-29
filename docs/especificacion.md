@@ -252,8 +252,8 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 | Esperar tiempo | De 10 ms a 10 min | Tablet y PC |
 | Esperar ventana | Programa (`.exe`) y tiempo máximo | Tablet y PC |
 | Enfocar o cerrar ventana | Programa | Tablet y PC |
-| Abrir programa, archivo o carpeta | Ruta y argumentos | Solo PC |
-| Ejecutar script | PowerShell o AutoHotkey | Solo PC |
+| Abrir programa, archivo o carpeta | Ruta (con «Examinar…») y argumentos | Solo PC (editor en el navegador del PC) |
+| Ejecutar script | Archivo `.ps1` (PowerShell) o `.ahk` (AutoHotkey); la macro espera a que termine | Solo PC (editor en el navegador del PC) |
 
 La tablet no puede capturar atajos que Android se queda para sí. Por eso también se pueden componer marcando `Ctrl`, `Alt`, `Mayús`, `Win` y una tecla.
 

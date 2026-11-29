@@ -22,9 +22,12 @@ function Ejecutar-Node($carpeta, $argumentos) {
 }
 function Parar-Compas {
     # El icono de la bandeja y el servidor de una instalación anterior (solo los de esa carpeta).
-    Get-CimInstance Win32_Process -Filter "Name='AutoHotkey64.exe' or Name='node.exe'" |
-        Where-Object { $_.CommandLine -and $_.CommandLine.Contains($destino) } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    # Primero los iconos de la bandeja (si no, vuelven a abrir Node) y después Node.
+    foreach ($nombre in 'AutoHotkey64.exe', 'node.exe') {
+        Get-CimInstance Win32_Process -Filter "Name='$nombre'" |
+            Where-Object { $_.CommandLine -and $_.CommandLine.Contains($destino) } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    }
     $marcha = Join-Path $datos 'en-marcha.json'
     if (Test-Path $marcha) {
         try { $m = Get-Content $marcha -Raw | ConvertFrom-Json; Stop-Process -Id $m.pid -Force -ErrorAction SilentlyContinue } catch {}
@@ -36,15 +39,19 @@ function Parar-Compas {
         $dev = (Get-Content $od -Raw).Trim()
         $md = Join-Path $dev 'en-marcha.json'
         if (Test-Path $md) {
-            try { $m = Get-Content $md -Raw | ConvertFrom-Json; Stop-Process -Id $m.pid -Force -ErrorAction SilentlyContinue } catch {}
             $repo = Split-Path $dev -Parent
             Get-CimInstance Win32_Process -Filter "Name='AutoHotkey64.exe'" |
                 Where-Object { $_.CommandLine -and $_.CommandLine.Contains($repo) -and $_.CommandLine.Contains('bandeja.ahk') } |
                 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            try { $m = Get-Content $md -Raw | ConvertFrom-Json; Stop-Process -Id $m.pid -Force -ErrorAction SilentlyContinue } catch {}
             Remove-Item $md -Force -ErrorAction SilentlyContinue
         }
     }
-    Start-Sleep -Milliseconds 800
+    # Esperar a que el puerto de la tablet quede libre: si no, la versión nueva arrancaría en otro.
+    for ($i = 0; $i -lt 40; $i++) {
+        if (-not (Get-NetTCPConnection -State Listen -LocalPort 8443, 8444 -ErrorAction SilentlyContinue)) { break }
+        Start-Sleep -Milliseconds 250
+    }
 }
 function Acceso($ruta, $destinoAcceso, $argumentos, $icono, $descripcion) {
     $sh = New-Object -ComObject WScript.Shell

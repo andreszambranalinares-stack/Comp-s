@@ -10,7 +10,7 @@ import { VERSION } from './config.ts';
 import type { Datos, Dispositivo } from './datos.ts';
 import type { Emparejamiento } from './emparejamiento.ts';
 import { MensajeTablet, PeticionEmparejar, type MensajePC } from './protocolo.ts';
-import { PeticionGuardar, buscarTecla, revisar } from './perfil.ts';
+import { PeticionGuardar, buscarTecla, pasosSoloPCConocidos, revisar } from './perfil.ts';
 import { Motor } from './motor.ts';
 import { aprobar, exportarLista, leerImportacion, MAX_ZIP, pendientes } from './intercambio.ts';
 import type { Lista } from './perfil.ts';
@@ -145,7 +145,15 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   await app.register(fastifyStatic, { root: carpetaFuente('@fontsource/barlow-semi-condensed'), prefix: '/fuentes/barlow/', decorateReply: false });
   await app.register(fastifyStatic, { root: carpetaFuente('@fontsource/atkinson-hyperlegible'), prefix: '/fuentes/atkinson/', decorateReply: false });
 
-  if (modo.tipo === 'pc') { rutasPC(); return app; }
+  const esPC = modo.tipo === 'pc';
+  // En la ventana del PC no hay emparejamiento: vale con que la petición venga del propio equipo.
+  const DISPOSITIVO_PC: Dispositivo = { id: 'pc', nombre: 'Este PC', creado: '', ultimoUso: null };
+  const autenticar = esPC
+    ? async (req: FastifyRequest, reply: FastifyReply) => {
+      if (!esBucle(req.socket.remoteAddress)) return reply.code(403).send({ error: 'Esto solo se puede abrir en el PC' });
+      req.dispositivo = DISPOSITIVO_PC;
+    }
+    : soloTablet;
 
   const enviarA = (dispositivo: string, m: MensajePC) => {
     const texto = JSON.stringify(m);
@@ -158,6 +166,8 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     registro: (msg, datos) => app.log.info(datos, msg),
   });
   app.decorate('motor', motor);
+
+  if (esPC) { rutasPC(); rutasPanel(); return app; }
 
   // ---------- público: lo justo para emparejar ----------
   app.get('/compas-autoridad.crt', async (_req, reply) =>
@@ -195,7 +205,18 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     return reply.header('Set-Cookie', cookie('', 0)).send({ ok: true });
   });
 
-  app.get('/ws', { websocket: true, preValidation: soloTablet }, (socket, req) => {
+  rutasPanel();
+
+  function desconectar(id: string) {
+    for (const s of sockets.get(id) ?? []) s.close(4401, 'revocado');
+    sockets.delete(id);
+  }
+
+  return app;
+
+  // ---------- panel: tablet emparejada o el propio PC ----------
+  function rutasPanel() {
+  app.get('/ws', { websocket: true, preValidation: autenticar }, (socket, req) => {
     const d = req.dispositivo!;
     let lista = sockets.get(d.id);
     if (!lista) sockets.set(d.id, (lista = new Set()));
@@ -222,6 +243,10 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
         return;
       }
       if (m.data.type === 'probar') {
+        // Desde la tablet solo se pueden probar pasos de programas o scripts que ya creó el PC, sin cambios.
+        if (!esPC && !pasosSoloPCConocidos(m.data.pasos as Paso[], o.datos.leerPerfil().listas)) {
+          return enviar({ type: 'run.status', run: m.data.req, req: m.data.req, key: null, estado: 'rechazada', error: 'Abrir programas y ejecutar scripts solo se puede editar desde el PC.' });
+        }
         motor.pedir(d.id, m.data.req, null, m.data.pasos as Paso[], m.data.onError);
         return;
       }
@@ -238,16 +263,16 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   });
 
   // ---------- listas, teclas e imágenes ----------
-  app.get('/api/perfil', { preHandler: soloTablet }, async () => o.datos.leerPerfil());
+  app.get('/api/perfil', { preHandler: autenticar }, async () => o.datos.leerPerfil());
 
-  app.put('/api/perfil', { preHandler: soloTablet, bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
+  app.put('/api/perfil', { preHandler: autenticar, bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
     const p = PeticionGuardar.safeParse(req.body);
     if (!p.success) {
       app.log.warn({ problemas: p.error.issues.slice(0, 3).map(i => `${i.path.join('.')}: ${i.message}`) }, 'perfil rechazado');
       return reply.code(400).send({ error: 'Los cambios no tienen un formato válido. Recarga el panel y vuelve a intentarlo.' });
     }
     const actual = o.datos.leerPerfil();
-    const problema = revisar(p.data.listas, actual.listas);
+    const problema = revisar(p.data.listas, actual.listas, esPC);
     if (problema) return reply.code(problema.codigo).send({ error: problema.error });
     const r = o.datos.guardarPerfil(p.data.revision, p.data.listas);
     if (!r.ok) return reply.code(409).send({ error: 'Alguien cambió las listas desde otro dispositivo.', revision: r.revision, listas: r.listas });
@@ -255,7 +280,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     return { revision: r.revision };
   });
 
-  app.post('/api/imagenes', { preHandler: soloTablet, bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
+  app.post('/api/imagenes', { preHandler: autenticar, bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const p = z.object({ dataUrl: z.string().max(8 * 1024 * 1024) }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Falta la imagen.' });
     const img = await procesarImagen(p.data.dataUrl);
@@ -263,7 +288,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}` };
   });
 
-  app.get<{ Params: { id: string } }>('/api/imagenes/:id', { preHandler: soloTablet }, async (req, reply) => {
+  app.get<{ Params: { id: string } }>('/api/imagenes/:id', { preHandler: autenticar }, async (req, reply) => {
     if (!/^[0-9a-f]{64}$/.test(req.params.id)) return reply.code(404).send({ error: 'No existe esa imagen' });
     const img = o.datos.imagen(req.params.id);
     if (!img) return reply.code(404).send({ error: 'No existe esa imagen' });
@@ -272,7 +297,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   });
 
   // ---------- exportar e importar (CA-09, CA-11) ----------
-  app.get<{ Params: { id: string } }>('/api/listas/:id/exportar', { preHandler: soloTablet }, async (req, reply) => {
+  app.get<{ Params: { id: string } }>('/api/listas/:id/exportar', { preHandler: autenticar }, async (req, reply) => {
     const r = exportarLista(o.datos, req.params.id);
     if (!r) return reply.code(404).send({ error: 'Esa lista ya no existe.' });
     const archivo = `Compás - ${r.nombre.replace(/[\\/:*?"<>|]/g, '_')}.zip`;
@@ -281,8 +306,8 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
       .send(Buffer.from(r.zip));
   });
 
-  app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: MAX_ZIP }, (_req, cuerpo, hecho) => hecho(null, cuerpo));
-  app.post('/api/importar', { preHandler: soloTablet, bodyLimit: MAX_ZIP }, async (req, reply) => {
+  if (!app.hasContentTypeParser('application/zip')) app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: MAX_ZIP }, (_req, cuerpo, hecho) => hecho(null, cuerpo));
+  app.post('/api/importar', { preHandler: autenticar, bodyLimit: MAX_ZIP }, async (req, reply) => {
     if (!Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'Elige un archivo .zip exportado desde Compás.' });
     const r = await leerImportacion(o.datos, req.body);
     if (!r.ok) return reply.code(400).send({ error: r.error });
@@ -295,13 +320,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     app.log.info({ teclasPendientes: r.pendientes }, 'lista importada');
     return { lista: r.lista.id, nombre: r.lista.name, pendientes: r.pendientes, revision: g.revision };
   });
-
-  function desconectar(id: string) {
-    for (const s of sockets.get(id) ?? []) s.close(4401, 'revocado');
-    sockets.delete(id);
   }
-
-  return app;
 
   // ---------- solo desde el propio PC ----------
   function rutasPC() {
@@ -319,6 +338,20 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   }));
 
   app.post('/api/pc/codigo', { preHandler: soloPC }, async () => o.emparejamiento.nuevo());
+
+  // El panel abierto en el PC: siempre «emparejado» y con permiso para pasos de programas y scripts.
+  app.get('/api/estado', { preHandler: autenticar }, async () => ({ version: VERSION, emparejado: true, pc: true, dispositivo: { id: 'pc', nombre: 'Este PC' } }));
+
+  // Abre el cuadro «Abrir» de Windows en el PC y devuelve la ruta elegida ('' si se cancela).
+  app.post('/api/pc/elegir', { preHandler: soloPC }, async (req, reply) => {
+    const p = z.object({ tipo: z.enum(['programa', 'script']) }).safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'Petición no válida' });
+    try {
+      return { ruta: await o.ayudante.orden('elegir', [p.data.tipo], 10 * 60 * 1000) };
+    } catch {
+      return reply.code(503).send({ error: 'No se pudo abrir el cuadro de Windows. Escribe la ruta a mano.' });
+    }
+  });
 
   // Para el icono de la bandeja.
   app.post('/api/pc/parar', { preHandler: soloPC }, async () => { o.motor?.cancelar('pc', 'todas'); return { ok: true }; });

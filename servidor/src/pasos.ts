@@ -30,9 +30,13 @@ export const DatosPaso = {
   waitwin: z.object({ program: programa, timeout: num(1, 600) }),
   window: z.object({ action: z.enum(['focus', 'close']), program: programa }),
   repeat: z.object({ times: num(1, 100), count: num(1, 200) }),
+  // Solo se crean en el PC. La ruta tiene que ser completa (C:\... o \\equipo\...).
+  program: z.object({ path: z.string().trim().min(3).max(500).regex(/^([A-Za-z]:\\|\\\\)/, 'Escribe la ruta completa, por ejemplo C:\\Windows\\notepad.exe.'), args: z.string().max(1000).optional().default('') }),
+  script: z.object({ lang: z.enum(['PowerShell', 'AutoHotkey']), path: z.string().trim().min(3).max(500).regex(/^([A-Za-z]:\\|\\\\)/, 'Escribe la ruta completa del script.') })
+    .refine(d => d.lang === 'PowerShell' ? /\.ps1$/i.test(d.path) : /\.ahk$/i.test(d.path), 'El script de PowerShell termina en .ps1 y el de AutoHotkey en .ahk.'),
 } as const;
 
-export type TipoPaso = keyof typeof DatosPaso | 'program' | 'script';
+export type TipoPaso = keyof typeof DatosPaso;
 export interface Paso { id: string; type: TipoPaso; enabled: boolean; data: Record<string, unknown> }
 
 export const NOMBRE_PASO: Record<TipoPaso, string> = {
@@ -45,7 +49,6 @@ const UNIDAD = { ms: 1, s: 1000, min: 60000 } as const;
 
 /** Comprueba los datos de un paso. Devuelve el mensaje para la tablet o null si vale. */
 export function validarPaso(p: Paso): string | null {
-  if (p.type === 'program' || p.type === 'script') return null; // se ejecutan con su propia regla (ver motor)
   const esquema = DatosPaso[p.type];
   if (!esquema) return 'Paso desconocido.';
   const r = esquema.safeParse(p.data);

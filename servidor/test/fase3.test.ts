@@ -92,12 +92,12 @@ test('datos no válidos se rechazan antes de tocar Windows', async () => {
   assert.equal(b.ayudante.ordenes.length, 0);
 });
 
-test('CA-10: los pasos de programas y scripts no se ejecutan desde la tablet', async () => {
+test('sin lanzador, abrir programas falla con un aviso claro', async () => {
   const b = banco();
   b.motor.pedir('t1', 'r1', null, [paso('program', { path: 'C:\\Windows\\System32\\cmd.exe', args: '' })], 'stop');
   const e = await b.final('r1');
   assert.equal(e.estado, 'fallo');
-  assert.match(e.error!, /desde el PC/);
+  assert.match(e.error!, /no puede abrir programas/);
   assert.deepEqual(b.ayudante.acciones(), ['soltar']);
 });
 

@@ -40,7 +40,7 @@ docs/                Especificación, tareas y decisiones
 ## Reglas que no se rompen
 
 - Sin emparejar no se lee ni se ejecuta nada (CA-04). Toda ruta nueva que dé datos o actúe usa `soloTablet` o `soloPC`.
-- La ventana del PC solo escucha en `127.0.0.1`. La tablet nunca llega a rutas `/api/pc/*`.
+- La ventana del PC solo escucha en `127.0.0.1`. La tablet nunca llega a rutas `/api/pc/*`. El panel también se sirve ahí (`/panel.html`) con permiso para programas y scripts (`servidor.pc` en el cliente, `esPC` en el servidor).
 - Las peticiones que cambian algo exigen `Origin` igual al `Host` y la cabecera `X-Compas: 1`.
 - Todo lo que entra por red se valida con Zod (`protocolo.ts` y `perfil.ts`).
 - El panel nació de la maqueta: los cambios de interfaz se hacen en `servidor/web/panel.*`, no en `maqueta/`.

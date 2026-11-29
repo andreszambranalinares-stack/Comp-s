@@ -296,3 +296,8 @@ button.hueco:hover{background:var(--superficie)}
 
 /* Tecla importada pendiente de aprobar en el PC */
 .insignia.pendiente{color:var(--aviso)}
+
+/* Campo con botón «Examinar…» al lado (pasos de programas y scripts, solo en el PC) */
+.con-boton{display:flex;gap:8px;align-items:flex-end}
+.con-boton .campo{flex:1;min-width:0}
+.con-boton .btn{flex:none}

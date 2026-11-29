@@ -12,7 +12,8 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | 1 | Servidor, certificado y emparejamiento | Hecha, emparejada en la tablet |
 | 2 | Listas, teclas, imágenes y edición | Hecha y probada en la tablet |
 | 3 | Motor, pasos y seguridad de edición | Hecha y probada con Windows real |
-| 4 | Importación, instalador y copias | Hecha, falta instalar con doble clic |
+| 4 | Importación, instalador y copias | Hecha e instalada |
+| 5 | Editor de teclas en el PC, programas y scripts | Hecha, falta instalar la 0.5.0 |
 
 ## Instalar Compás
 

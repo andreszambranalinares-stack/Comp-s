@@ -67,8 +67,8 @@ const PASOS = {
   waitwin:{name:'Esperar ventana', icon:'window', def:()=>({program:'', timeout:10})},
   window:{name:'Enfocar o cerrar ventana', icon:'window', def:()=>({action:'focus', program:''})},
   repeat:{name:'Repetir', icon:'repeat', def:()=>({times:2, count:1})},
-  program:{name:'Abrir programa, archivo o carpeta', icon:'folder', pcOnly:true},
-  script:{name:'Ejecutar script', icon:'terminal', pcOnly:true}
+  program:{name:'Abrir programa, archivo o carpeta', icon:'folder', pcOnly:true, def:()=>({path:'', args:''})},
+  script:{name:'Ejecutar script', icon:'terminal', pcOnly:true, def:()=>({lang:'PowerShell', path:''})}
 };
 
 // ================= utilidades =================
@@ -170,7 +170,11 @@ function reId(k){
   k.id = uid('k'); const f = m => m?.steps?.forEach(s => s.id = uid('s'));
   f(k.macros?.tap); f(k.macros?.longPress); f(k.alt); k.pages?.forEach(p => Object.values(p).forEach(reId)); return k;
 }
+// En la tablet, los pasos de programas y scripts se ven pero no se crean ni se cambian. En el PC, sí.
+const bloqueadoPC = t => !!PASOS[t]?.pcOnly && !servidor.pc;
+const nombreArchivo = r => String(r || '').split(/[\\/]/).pop();
 function limpiarPC(k){
+  if (servidor.pc) return 0;
   let n = 0;
   const f = m => { if (!m) return; const a = m.steps.length; m.steps = m.steps.filter(s => !PASOS[s.type].pcOnly); n += a - m.steps.length; };
   f(k.macros?.tap); f(k.macros?.longPress); f(k.alt); k.pages?.forEach(p => Object.values(p).forEach(x => { n += limpiarPC(x); }));
@@ -227,8 +231,8 @@ function resumen(s){
     case 'waitwin': return d.program ? `Hasta que aparezca ${d.program} · máx. ${num(d.timeout)} s` : 'Sin programa';
     case 'window': return d.program ? `${d.action === 'focus' ? 'Enfocar' : 'Cerrar'} ${d.program}` : 'Sin programa';
     case 'repeat': return `${d.count === 1 ? 'El paso siguiente' : `Los ${num(d.count)} pasos siguientes`}, ${num(d.times)} ${d.times === 1 ? 'vez' : 'veces'}`;
-    case 'program': return d.path + (d.args ? ' ' + d.args : '');
-    case 'script': return `${d.lang} · ${d.name}`;
+    case 'program': return d.path ? d.path + (d.args ? ' ' + d.args : '') : 'Sin programa elegido';
+    case 'script': return d.path ? `${d.lang} · ${nombreArchivo(d.path)}` : 'Sin script elegido';
   }
   return '';
 }
@@ -242,6 +246,10 @@ function validar(s, pasos, i){
     case 'wait': { const ms = d.amount * (UNIDAD[d.unit] || 1); return (ms >= 10 && ms <= 600000) ? null : 'La espera tiene que estar entre 10 ms y 10 min.'; }
     case 'waitwin': if (!d.program?.trim()) return 'Escribe el programa, por ejemplo notepad.exe.'; return (d.timeout >= 1 && d.timeout <= 600) ? null : 'El tiempo máximo va de 1 a 600 s.';
     case 'window': return d.program?.trim() ? null : 'Escribe el programa, por ejemplo notepad.exe.';
+    case 'program': return /^([A-Za-z]:\\|\\\\)/.test(d.path || '') ? null : 'Elige el programa con «Examinar…» o escribe la ruta completa, por ejemplo C:\\Windows\\notepad.exe.';
+    case 'script':
+      if (!/^([A-Za-z]:\\|\\\\)/.test(d.path || '')) return 'Elige el script con «Examinar…» o escribe su ruta completa.';
+      return (d.lang === 'PowerShell' ? /\.ps1$/i : /\.ahk$/i).test(d.path) ? null : `Un script de ${d.lang} termina en ${d.lang === 'PowerShell' ? '.ps1' : '.ahk'}.`;
     case 'mouse':
       if (d.action === 'move' && !(d.x >= 0 && d.y >= 0)) return 'Indica la posición en píxeles, con números de 0 en adelante.';
       if (d.action.startsWith('wheel') && !(d.amount >= 1 && d.amount <= 50)) return 'La rueda va de 1 a 50 pasos.';
@@ -956,7 +964,7 @@ function pasoHTML(s, i, dentro){
     <div class="paso-fila">
       <button type="button" class="asa" data-grip="${s.id}" aria-label="Arrastra para mover el paso ${i + 1}">${svg('grip')}</button>
       <button type="button" class="paso-txt" data-act="paso-abrir" data-sid="${s.id}" aria-expanded="${ab}">${svg(P.icon, 'pi')}<span class="pt"><span class="t">${i + 1}. ${P.name}${s.enabled ? '' : ' · desactivado'}</span><span class="s" data-sum="${s.id}">${esc(resumen(s))}</span></span>${svg(ab ? 'up' : 'chevdown', 'pc')}</button>
-      ${P.pcOnly ? `<span class="solo-pc">${svg('lock')}Solo PC</span>` : `<button type="button" class="sw" role="switch" aria-checked="${s.enabled}" aria-label="Paso ${i + 1} activo" data-act="paso-activo" data-sid="${s.id}"><span class="pista"></span></button>`}
+      ${bloqueadoPC(s.type) ? `<span class="solo-pc">${svg('lock')}Solo PC</span>` : `<button type="button" class="sw" role="switch" aria-checked="${s.enabled}" aria-label="Paso ${i + 1} activo" data-act="paso-activo" data-sid="${s.id}"><span class="pista"></span></button>`}
       <button type="button" class="iconbtn" data-act="paso-menu" data-sid="${s.id}" aria-label="Opciones del paso ${i + 1}">${svg('more')}</button>
     </div>
     ${err ? `<p class="err paso-err">${svg('alert')}${esc(err)}</p>` : ''}
@@ -992,8 +1000,16 @@ function formPaso(s){
     case 'waitwin': return `${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}${numero('timeout', 'Tiempo máximo (s)', 1, 600)}<p class="nota">Si la ventana no aparece a tiempo, el paso falla.</p>`;
     case 'window': return `${seg('action', [['focus','Enfocar'],['close','Cerrar']], 'Acción')}${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}`;
     case 'repeat': return `<div class="dos">${numero('times', 'Veces', 1, 100)}${numero('count', 'Pasos que repite', 1, 50)}</div><p class="nota">Repite los pasos que hay justo debajo. Se ven con sangría.</p>`;
-    case 'program': return `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC.</p></div><dl class="datos"><dt>Ruta</dt><dd>${esc(d.path)}</dd><dt>Argumentos</dt><dd>${esc(d.args || 'Ninguno')}</dd></dl>`;
-    case 'script': return `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC.</p></div><dl class="datos"><dt>Tipo</dt><dd>${esc(d.lang)}</dd><dt>Script</dt><dd>${esc(d.name)}</dd></dl>`;
+    case 'program':
+      if (!servidor.pc) return `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC.</p></div><dl class="datos"><dt>Ruta</dt><dd>${esc(d.path)}</dd><dt>Argumentos</dt><dd>${esc(d.args || 'Ninguno')}</dd></dl>`;
+      return `<div class="con-boton">${inp('path', 'Programa, archivo o carpeta', 'autocomplete="off" spellcheck="false" placeholder="C:\\Windows\\notepad.exe"')}<button type="button" class="btn" data-act="elegir-archivo" data-sid="${id}" data-tipo="programa">${svg('folder')}Examinar…</button></div>
+        ${inp('args', 'Argumentos (opcional)', 'autocomplete="off" spellcheck="false" placeholder="Por ejemplo: --nueva-ventana"')}
+        <p class="nota">Un programa (.exe) se abre con sus argumentos. Un documento, acceso directo o carpeta se abre con su programa de siempre.</p>`;
+    case 'script':
+      if (!servidor.pc) return `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC.</p></div><dl class="datos"><dt>Tipo</dt><dd>${esc(d.lang)}</dd><dt>Script</dt><dd>${esc(d.path || d.name || '')}</dd></dl>`;
+      return `${seg('lang', [['PowerShell','PowerShell (.ps1)'],['AutoHotkey','AutoHotkey (.ahk)']], 'Tipo de script')}
+        <div class="con-boton">${inp('path', 'Archivo del script', 'autocomplete="off" spellcheck="false" placeholder="C:\\Scripts\\copia.ps1"')}<button type="button" class="btn" data-act="elegir-archivo" data-sid="${id}" data-tipo="script">${svg('folder')}Examinar…</button></div>
+        <p class="nota">La macro espera a que el script termine. «Parar» lo corta.</p>`;
   }
   return '';
 }
@@ -1065,8 +1081,8 @@ function cuentaAtras(fn){
 function dialogoAnadirPaso(){
   const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Ventanas y web', ['web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Solo desde el PC', ['program','script']]];
   const capa = dialogo({ titulo:'Añadir paso',
-    cuerpo:grupos.map(([n, ts]) => `<h3 class="grupo">${n}</h3><div class="tipos">${ts.map(t => { const P = PASOS[t]; return `<button class="tipo-paso" data-d="${t}" ${P.pcOnly ? 'disabled' : ''}>${svg(P.icon)}<span>${P.name}</span>${P.pcOnly ? svg('lock', 'candado') : ''}</button>`; }).join('')}</div>`).join('') +
-      `<p class="nota">${svg('lock')}<span>Esto solo se puede editar desde el PC. Así, quien tenga la tablet no puede crear órdenes nuevas que abran programas en tu ordenador.</span></p>`,
+    cuerpo:grupos.map(([n, ts]) => `<h3 class="grupo">${n}</h3><div class="tipos">${ts.map(t => { const P = PASOS[t]; return `<button class="tipo-paso" data-d="${t}" ${bloqueadoPC(t) ? 'disabled' : ''}>${svg(P.icon)}<span>${P.name}</span>${P.pcOnly ? svg('lock', 'candado') : ''}</button>`; }).join('')}</div>`).join('') +
+      (servidor.pc ? '' : `<p class="nota">${svg('lock')}<span>Esto solo se puede editar desde el PC. Así, quien tenga la tablet no puede crear órdenes nuevas que abran programas en tu ordenador.</span></p>`),
     botones:[{ txt:'Cancelar' }],
     alClic:e => {
       const b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
@@ -1082,7 +1098,7 @@ function menuPaso(sid, el){
     { txt:'Probar este paso', icon:'play', disabled:s.type === 'repeat' || !s.enabled, fn:() => probar([s]) },
     { txt:'Subir', icon:'up', disabled:i === 0, fn:() => { [m.steps[i - 1], m.steps[i]] = [m.steps[i], m.steps[i - 1]]; renderEditor(); } },
     { txt:'Bajar', icon:'chevdown', disabled:i === m.steps.length - 1, fn:() => { [m.steps[i + 1], m.steps[i]] = [m.steps[i], m.steps[i + 1]]; renderEditor(); } },
-    { txt:PASOS[s.type].pcOnly ? 'Duplicar (solo en el PC)' : 'Duplicar', icon:'copy', disabled:PASOS[s.type].pcOnly, fn:() => { m.steps.splice(i + 1, 0, {...clon(s), id:uid('s')}); renderEditor(); } },
+    { txt:bloqueadoPC(s.type) ? 'Duplicar (solo en el PC)' : 'Duplicar', icon:'copy', disabled:bloqueadoPC(s.type), fn:() => { m.steps.splice(i + 1, 0, {...clon(s), id:uid('s')}); renderEditor(); } },
     { txt:'Borrar', icon:'trash', peligro:true, fn:() => {
       m.steps.splice(i, 1); delete ui.editor.errores[sid]; if (ui.editor.abierto === sid) ui.editor.abierto = null; renderEditor();
       aviso('info', 'Paso borrado.', { accion:'Deshacer', fn:() => { if (!ui.editor) return; m.steps.splice(i, 0, s); renderEditor(); } });
@@ -1168,9 +1184,11 @@ function ajustesHTML(){
         ${fila('pin', 'Pedir PIN para editar', st.pin ? 'Activado. Se pide al tocar Editar.' : 'Evita cambios por accidente si alguien más usa la tablet.', sw('pin', !!st.pin))}
         <p class="nota" style="padding-top:8px">${svg('info')}<span>Dispositivos emparejados, aprobación de macros importadas, copias, registro y arranque se gestionan en Compás del PC.</span></p>
       </section>
-      <section class="bloque ajustes"><h3>Esta tablet</h3>
+      ${servidor.pc ? `<section class="bloque ajustes"><h3>Este PC</h3>
+        ${fila('pc', 'Editando desde el PC', 'Los cambios llegan al momento a todas las tablets. Aquí también puedes crear pasos que abren programas y scripts.', `<a class="btn" href="/">Ventana del PC</a>`)}
+      </section>` : `<section class="bloque ajustes"><h3>Esta tablet</h3>
         ${fila('tablet', esc(servidor.dispositivo?.nombre || 'Tablet'), 'Emparejada con este PC. Si la olvidas, tendrás que emparejarla de nuevo con un código.', `<button class="btn peligro" data-act="olvidar-tablet">Olvidar</button>`)}
-      </section>
+      </section>`}
     </div></div></div>`;
 }
 let tEmp = null;
@@ -1197,6 +1215,20 @@ const A = {
   lista:el => irALista(el.dataset.id),
   'menu-lista':el => menuLista(el.dataset.id, el),
   'nueva-lista':() => dialogoLista(null),
+  'elegir-archivo':async el => {
+    const s = pasoPorId(el.dataset.sid); if (!s) return;
+    el.disabled = true;
+    try {
+      const res = await fetch('/api/pc/elegir', { method:'POST', headers:CABECERAS, body:JSON.stringify({ tipo:el.dataset.tipo }) });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) return aviso('error', r.error || 'No se pudo abrir el cuadro de Windows.');
+      if (!r.ruta) return;
+      s.data.path = r.ruta;
+      if (s.type === 'script') s.data.lang = /\.ahk$/i.test(r.ruta) ? 'AutoHotkey' : 'PowerShell';
+      delete ui.editor.errores[s.id];
+      renderEditor();
+    } finally { el.disabled = false; }
+  },
   'importar-lista':() => {
     if (ui.cargando || servidor.revision === null) return aviso('info', 'Espera a que el panel termine de cargar desde el PC.');
     $('#f-zip')?.click();
@@ -1450,10 +1482,12 @@ async function conectar(){
     const e = await fetch('/api/estado', { cache:'no-store' }).then(x => x.json());
     if (!e.emparejado) return irAEmparejar();
     servidor.dispositivo = e.dispositivo;
+    servidor.pc = !!e.pc;
+    document.documentElement.classList.toggle('en-pc', servidor.pc);
   } catch { return reconectarLuego(); }
-  const ws = new WebSocket(`wss://${location.host}/ws`);
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   servidor.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.4.0' }));
+  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.5.0' }));
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === 'snapshot') {
