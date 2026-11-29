@@ -45,6 +45,9 @@ const MODS = ['Ctrl','Alt','Mayús','Win'];
 const TECLAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({length:24},(_,i)=>'F'+(i+1)),
   'Intro','Esc','Tab','Espacio','Retroceso','Supr','Insert','Inicio','Fin','RePág','AvPág','↑','↓','←','→','ImprPant','Pausa'];
 const TECLAS_MANTENER = [...MODS, ...TECLAS];
+// F13 a F24 no están en el teclado físico: sirven para atajos globales de otros programas (Discord).
+const LIBRES = Array.from({length:12}, (_, i) => 'F' + (i + 13));
+const esLibre = t => LIBRES.includes(t);
 const COMUNES = [['Copiar',['Ctrl'],'C'],['Cortar',['Ctrl'],'X'],['Pegar',['Ctrl'],'V'],['Deshacer',['Ctrl'],'Z'],['Guardar',['Ctrl'],'S'],['Buscar',['Ctrl'],'F'],
   ['Recorte de pantalla',['Win','Mayús'],'S'],['Mostrar escritorio',['Win'],'D'],['Explorador de archivos',['Win'],'E'],['Bloquear el PC',['Win'],'L'],
   ['Cambiar de ventana',['Alt'],'Tab'],['Cerrar ventana',['Alt'],'F4'],['Administrador de tareas',['Ctrl','Mayús'],'Esc'],['Grabar clip de juego',['Win','Alt'],'G']];
@@ -252,6 +255,15 @@ function teclaNueva(){
     macros:{ tap:{ onError:'stop', steps:[] }, longPress:null }, alt:null, state:0, source:'last', target:null, pages:null, revision:1 };
 }
 const altNueva = () => ({ label:'', color:'#B91C1C', icon:null, image:null, onError:'stop', steps:[] });
+// Plantillas: teclas listas para rellenar el editor. La ficha 11 las convertirá en una galería.
+const pasoAtajo = (key, mods = []) => ({ id:uid('s'), type:'shortcut', enabled:true, data:{ mods:[...mods], key } });
+const interruptor = (key, [l1, i1], [l2, i2]) => ({ ...teclaNueva(), type:'toggle', label:l1, icon:i1,
+  macros:{ tap:{ onError:'stop', steps:[pasoAtajo(key)] }, longPress:null },
+  alt:{ ...altNueva(), label:l2, icon:i2, steps:[pasoAtajo(key)] } });
+const PLANTILLAS = [
+  { id:'discord-silenciar', nombre:'Silenciar en Discord', icon:'lucide:mic', tecla:() => interruptor('F13', ['Silenciar', 'lucide:mic'], ['Activar micro', 'lucide:mic-off']) },
+  { id:'discord-ensordecer', nombre:'Ensordecer en Discord', icon:'lucide:headphones', tecla:() => interruptor('F14', ['Ensordecer', 'lucide:headphones'], ['Activar sonido', 'lucide:headphone-off']) }
+];
 const look = k => (k.type === 'toggle' && k.state === 1 && k.alt) ? k.alt : k;
 const nombre = k => look(k).label || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
 
@@ -507,7 +519,7 @@ function activar(k, teclado){
   if (k.pendiente) { flash(k, 'fallo'); return aviso('info', 'Esta tecla viene de una lista importada. Apruébala en Compás del PC (Pendientes de aprobar) antes de usarla.'); }
   const t = trabajoDe(k);
   if (t) return aviso('info', t === motor.actual ? `«${nombre(k)}» se está ejecutando.` : `«${nombre(k)}» está en la cola.`, { accion:'Parar', fn:() => parar(trabajoDe(k)) });
-  if (k.confirm === 'dialog' || (k.confirm === 'hold' && teclado)) return confirmar(`¿Ejecutar «${nombre(k)}»?`, 'Pedir confirmación evita pulsarla por accidente.', 'Ejecutar', () => lanzar(k));
+  if (k.confirm === 'dialog' || (k.confirm === 'hold' && teclado)) return confirmar(`¿Ejecutar «${esc(nombre(k))}»?`, 'Pedir confirmación evita pulsarla por accidente.', 'Ejecutar', () => lanzar(k));
   lanzar(k);
 }
 function pulsacionLarga(k){
@@ -1199,6 +1211,10 @@ function editorHTML(){
 
   // ---- columna derecha: comportamiento
   let der = '';
+  const sinTocar = !d.label && !d.alt?.label && ![d.macros.tap, d.macros.longPress, d.alt].some(m => m?.steps.length);
+  if (e.nueva && sinTocar && (d.type === 'macro' || d.type === 'toggle')) der += `<div class="bloque"><h3 id="h-plantilla">Empezar con una plantilla</h3>
+    <div class="fila-botones plantillas" role="group" aria-labelledby="h-plantilla">${PLANTILLAS.map(p => `<button class="btn" data-act="plantilla" data-v="${p.id}">${icoTecla(p.icon)}${esc(p.nombre)}</button>`).join('')}</div>
+    <p class="nota">Rellena la tecla; no se guarda nada hasta tocar «Guardar».</p></div>`;
   if (esMacro) {
     const tabs = d.type === 'toggle' ? [['tap','Estado 1'],['s2','Estado 2']] : [['tap','Al tocar'],['long','Pulsación larga']];
     const m = macroActual(d);
@@ -1264,14 +1280,19 @@ function formPaso(s){
   const numero = (f, lab, min, max) => inp(f, lab, `type="number" inputmode="numeric" min="${min}" max="${max}"`);
   const seg = (f, ops, lab) => `<div class="campo"><span class="etq" id="e-${id}-${f}">${lab}</span><div class="seg" role="group" aria-labelledby="e-${id}-${f}">${ops.map(([v, t]) => `<button type="button" aria-pressed="${d[f] === v}" data-act="set" data-sid="${id}" data-sf="${f}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
   const sel = (f, ops, lab) => `<div class="campo"><label for="p-${id}-${f}">${lab}</label><select id="p-${id}-${f}" data-sid="${id}" data-sf="${f}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${d[f] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
-  const opsTecla = lista => [['', 'Elige una tecla'], ...(d.key && !lista.includes(d.key) ? [[d.key, d.key]] : []), ...lista.map(t => [t, t])];
+  // Selector de tecla: F13 a F24 van en un grupo aparte, al final.
+  const selTecla = lista => {
+    const op = t => `<option value="${esc(t)}" ${d.key === t ? 'selected' : ''}>${esc(t)}</option>`;
+    return `<div class="campo"><label for="p-${id}-key">Tecla</label><select id="p-${id}-key" data-sid="${id}" data-sf="key"><option value="" ${d.key ? '' : 'selected'}>Elige una tecla</option>${d.key && !lista.includes(d.key) ? op(d.key) : ''}${lista.filter(t => !esLibre(t)).map(op).join('')}<optgroup label="Teclas libres para atajos globales">${LIBRES.map(op).join('')}</optgroup></select></div>`;
+  };
   switch (s.type) {
     case 'shortcut': return `<div class="campo"><span class="etq">Modificadores</span><div class="chips">${MODS.map(x => `<button type="button" class="chip" aria-pressed="${d.mods.includes(x)}" data-act="mod" data-sid="${id}" data-v="${x}">${x}</button>`).join('')}</div></div>
-      ${sel('key', opsTecla(TECLAS), 'Tecla')}
+      ${selTecla(TECLAS)}
+      ${enlazable(d) ? `<div><button type="button" class="btn" data-act="discord" data-sid="${id}">${svg('link')}Enlazar con Discord…</button></div>` : ''}
       <div class="fila-botones"><button type="button" class="btn" data-act="grabar" data-sid="${id}">${svg('keyboard')}${ui.editor.grabando === id ? 'Pulsa el atajo en el teclado…' : 'Grabar con teclado'}</button>
         <select class="sel-comun" data-comun="${id}" aria-label="Elegir un atajo común" style="flex:1 1 220px"><option value="">Atajos comunes…</option>${COMUNES.map((c, i) => `<option value="${i}">${c[0]} · ${[...c[1], c[2]].join(' + ')}</option>`).join('')}</select></div>
       <p class="nota">Android se reserva algunos atajos. Si uno no se graba, márcalo con los botones.</p>`;
-    case 'hold': return `${seg('action', [['down','Mantener'],['up','Soltar']], 'Acción')}${sel('key', opsTecla(TECLAS_MANTENER), 'Tecla')}<p class="nota">Al terminar, fallar o parar la macro se sueltan solas todas las teclas mantenidas.</p>`;
+    case 'hold': return `${seg('action', [['down','Mantener'],['up','Soltar']], 'Acción')}${selTecla(TECLAS_MANTENER)}<p class="nota">Al terminar, fallar o parar la macro se sueltan solas todas las teclas mantenidas.</p>`;
     case 'text': return `<div class="campo"><label for="p-${id}-text">Texto</label><textarea id="p-${id}-text" data-sid="${id}" data-sf="text" rows="3">${esc(d.text)}</textarea></div>
       ${seg('speed', [['instant','Instantánea'],['fast','Rápida'],['human','Como una persona']], 'Velocidad')}
       <p class="nota">${svg('lock')}<span>Se envía como caracteres, así que funciona con cualquier distribución de teclado. No guardes contraseñas en macros.</span></p>`;
@@ -1341,7 +1362,33 @@ function cerrarEditor(){
   [motor.actual, ...motor.cola].filter(t => t?.prueba).forEach(t => { t.silencio = true; parar(t); });
   ui.editor = null; renderEditor(); render();
 }
-function probar(pasos){
+// Asistente «Enlazar con Discord»: Compás pulsa la tecla libre mientras Discord graba el atajo.
+// Ctrl+Mayús+F13 es el plan B por si Discord no graba la tecla sola.
+const PLAN_B = ['Ctrl', 'Mayús'];
+const enlazable = d => esLibre(d.key) && (!d.mods.length || d.mods.join() === PLAN_B.join());
+function asistenteDiscord(sid){
+  const s = pasoPorId(sid); if (!s || !enlazable(s.data)) return;
+  const combo = [...s.data.mods, s.data.key].join('+');
+  const botones = [{ txt:'Cerrar' }];
+  if (!s.data.mods.length) botones.push({ txt:`Usar ${PLAN_B.join('+')}+${s.data.key}`, fn:() => {
+    // Todos los pasos de la tecla con esa tecla libre cambian a la vez: Discord tiene un único atajo.
+    const d = ui.editor?.d; if (!d) return;
+    for (const m of [d.macros.tap, d.macros.longPress, d.alt]) m?.steps.forEach(x => { if (x.type === 'shortcut' && x.data.key === s.data.key && !x.data.mods.length) x.data.mods = [...PLAN_B]; });
+    renderEditor(); setTimeout(() => asistenteDiscord(sid));
+  } });
+  botones.push({ txt:`${svg('play')}Enviar ${combo} ahora`, cls:'primario', fn:() => {
+    probar([{ id:uid('s'), type:'shortcut', enabled:true, data:{ mods:[...s.data.mods], key:s.data.key } }], 'Discord tiene que estar grabando el atajo. No toques el ratón del PC.');
+    return false;
+  } });
+  dialogo({ titulo:'Enlazar con Discord', botones, cuerpo:`<ol class="asistente">
+    <li>En el PC, abre Discord y ve a los ajustes de usuario, apartado de atajos de teclado. Añade un atajo nuevo.</li>
+    <li>Como acción, elige activar o desactivar el silencio (o el ensordecimiento) y pulsa el botón para grabar el atajo.</li>
+    <li>Toca <strong>Enviar ${esc(combo)} ahora</strong>. Compás cuenta 3 s y pulsa ${esc(combo)} en el PC. No toques el ratón del PC: Discord tiene que seguir delante.</li>
+    <li>Comprueba que Discord muestra el atajo y deja de grabar.</li>
+    <li>Prueba la tecla con Discord minimizado.</li></ol>
+    ${s.data.mods.length ? '' : `<p class="nota">${svg('info')}<span>Si Discord no graba ${esc(s.data.key)}, toca «Usar ${PLAN_B.join('+')}+${esc(s.data.key)}» y repite el punto 3.</span></p>`}` });
+}
+function probar(pasos, texto){
   const d = ui.editor.d, m = macroActual(d);
   if (!m) return;
   pasos ||= m.steps;
@@ -1354,11 +1401,11 @@ function probar(pasos){
   if (!n) return aviso('info', 'No hay pasos activos que probar.');
   cuentaAtras(() => encolar({ k:d, pasos, onError:m.onError, nombre:'Prueba', prueba:true,
     onPaso:p => { $$('.paso.corriendo').forEach(x => x.classList.remove('corriendo')); $(`.paso[data-sid="${p.id}"]`)?.classList.add('corriendo'); },
-    alTerminar:res => { $$('.paso.corriendo').forEach(x => x.classList.remove('corriendo')); if (res === 'ok') aviso('ok', `Prueba completada: ${n} ${n === 1 ? 'paso enviado' : 'pasos enviados'} al PC.`); } }));
+    alTerminar:res => { $$('.paso.corriendo').forEach(x => x.classList.remove('corriendo')); if (res === 'ok') aviso('ok', `Prueba completada: ${n} ${n === 1 ? 'paso enviado' : 'pasos enviados'} al PC.`); } }), texto);
 }
-function cuentaAtras(fn){
+function cuentaAtras(fn, texto = 'Pon delante la ventana donde quieres probar la macro.'){
   let n = 3; const el = document.createElement('div'); el.className = 'cuenta';
-  el.innerHTML = `<div role="status"><div class="num">3</div><p>Pon delante la ventana donde quieres probar la macro.</p><button class="btn grande">Cancelar</button></div>`;
+  el.innerHTML = `<div role="status"><div class="num">3</div><p>${esc(texto)}</p><button class="btn grande">Cancelar</button></div>`;
   const capa = { cerrar(){ clearInterval(t); el.remove(); const i = capas.indexOf(capa); if (i >= 0) capas.splice(i, 1); } };
   capas.push(capa);
   const t = setInterval(() => { n--; if (n <= 0) { capa.cerrar(); fn(); } else el.querySelector('.num').textContent = n; }, 1000);
@@ -1532,7 +1579,7 @@ const A = {
   'nueva-pagina':() => { const c = contenedor(); pushHistorial(); c.pages.push({}); guardar(); pintarPista(); irAPagina(c.pages.length - 1); },
   'quitar-pagina':() => { const c = contenedor(), pi = paginaActual(c); if (c.pages.length < 2 || Object.keys(c.pages[pi]).length) return; pushHistorial(); c.pages.splice(pi, 1); ui.nav.page[c.id] = Math.max(0, pi - 1); guardar(); pintarPista(); },
   primera:() => pedirEditar(() => { const c = contenedor(), pos = primerLibre(c, paginaActual(c)); ui.nav.page[c.id] = pos.pi; render(); abrirEditor(pos.rc, pos.pi); }),
-  reintentar:() => { ui.reintento = { espera:1, quedan:1 }; aviso('error', 'El PC sigue sin responder. Comprueba que está encendido, despierto y en la misma WiFi.'); },
+  reintentar:() => { if (servidor.ws) return; servidor.espera = 1; conectar(); },
   'ed-cancelar':() => cancelarEditor(),
   'ed-guardar':() => guardarEditor(),
   'ed-probar':() => probar(),
@@ -1596,6 +1643,13 @@ const A = {
   'paso-activo':el => { const s = pasoPorId(el.dataset.sid); s.enabled = !s.enabled; renderEditor(); },
   'paso-menu':el => menuPaso(el.dataset.sid, el),
   'anadir-paso':() => dialogoAnadirPaso(),
+  plantilla:el => {
+    const p = PLANTILLAS.find(x => x.id === el.dataset.v), e = ui.editor; if (!p || !e) return;
+    e.d = p.tecla(); e.aspecto = 0; e.pest = 'tap'; e.errores = {}; e.abierto = e.d.macros.tap.steps[0]?.id || null; e.img = 'iconos';
+    renderEditor();
+    aviso('info', 'Antes de usarla, enlaza la tecla en Discord: toca «Enlazar con Discord…» en el paso.');
+  },
+  discord:el => asistenteDiscord(el.dataset.sid),
   mod:el => {
     const s = pasoPorId(el.dataset.sid), v = el.dataset.v, i = s.data.mods.indexOf(v);
     if (i >= 0) s.data.mods.splice(i, 1); else { s.data.mods.push(v); s.data.mods.sort((a, b) => MODS.indexOf(a) - MODS.indexOf(b)); }
@@ -1692,7 +1746,7 @@ addEventListener('resize', () => { clearTimeout(tRes); tRes = setTimeout(render,
 // ================= PC: perfil, sincronización y tiempo real =================
 const CABECERAS = { 'Content-Type':'application/json', 'X-Compas':'1' };
 // revision: la última que confirmó el PC. sincronizado: el JSON de S.lists que tiene el PC.
-const servidor = { revision:null, sincronizado:null, enCurso:false, otraVez:false, t:null, ws:null, espera:1, tRec:null, dispositivo:null };
+const servidor = { revision:null, sincronizado:null, enCurso:false, otraVez:false, t:null, ws:null, espera:1, tRec:null, tPong:null, dispositivo:null };
 
 function irAEmparejar(){ location.replace('/'); }
 
@@ -1799,11 +1853,16 @@ async function conectar(){
     if (e.iconos) cargarIconos(e.iconos);
     document.documentElement.classList.toggle('en-pc', servidor.pc);
   } catch { return reconectarLuego(); }
+  // Dos intentos a la vez (p. ej., al despertar llegan «online» y «visible»): basta con un socket.
+  if (servidor.ws) return;
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   servidor.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.6.0' }));
+  clearTimeout(servidor.tPong); servidor.tPong = null;
+  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.7.0' }));
   ws.onmessage = ev => {
+    if (servidor.ws !== ws) return;   // un socket que ya se dio por muerto
     let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.type === 'pong') { clearTimeout(servidor.tPong); servidor.tPong = null; return; }
     if (m.type === 'snapshot') {
       const habiaPerdido = S.demo.conn !== 'ok' && servidor.revision !== null;
       servidor.espera = 1;
@@ -1842,8 +1901,27 @@ function reconectarLuego(){
   servidor.tRec = setTimeout(conectar, espera * 1000);
   servidor.espera = Math.min(15, espera * 2);
 }
+// Latido: un socket muerto no avisa solo (PC suspendido o apagado de golpe, WiFi caída, tablet que
+// despierta). Cada 20 s y al volver a la pantalla se manda ping; si en 5 s no hay pong, se reconecta.
+function latir(){
+  const ws = servidor.ws;
+  // Con la pantalla apagada no: el navegador congela la página y el pong llegaría «tarde».
+  if (!ws || ws.readyState !== WebSocket.OPEN || servidor.tPong || document.visibilityState !== 'visible') return;
+  try { ws.send('{"type":"ping"}'); } catch { return; }
+  servidor.tPong = setTimeout(() => {
+    servidor.tPong = null;
+    if (servidor.ws !== ws) return;
+    servidor.ws = null;
+    try { ws.close(); } catch {}
+    reconectarLuego();
+  }, 5000);
+}
+setInterval(latir, 20000);
 addEventListener('online', () => { if (!servidor.ws) { servidor.espera = 1; conectar(); } });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !servidor.ws) { servidor.espera = 1; conectar(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (!servidor.ws) { servidor.espera = 1; conectar(); } else latir();
+});
 
 // ================= arranque =================
 render();

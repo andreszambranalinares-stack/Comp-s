@@ -263,6 +263,8 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 
 La tablet no puede capturar atajos que Android se queda para sí. Por eso también se pueden componer marcando `Ctrl`, `Alt`, `Mayús`, `Win` y una tecla.
 
+F13 a F24 no existen en el teclado físico. Sirven para atajos globales de otros programas, por ejemplo silenciarte en Discord con Discord detrás. El editor las agrupa como «Teclas libres para atajos globales». Una tecla nueva y vacía puede empezar con las plantillas «Silenciar en Discord» (interruptor con F13) y «Ensordecer en Discord» (F14). Un paso «Atajo» con F13 a F24 ofrece **Enlazar con Discord…**: un asistente que pulsa la tecla en el PC tras la cuenta de 3 s mientras Discord graba el atajo, con Ctrl+Mayús delante como plan B.
+
 ### Control de flujo
 
 - Repetir un bloque un número fijo de veces (máximo 100).
@@ -386,6 +388,7 @@ erDiagram
 | `cancel` | Tablet a PC | ID de ejecución o todas |
 | `run.status` | PC a tablet | Estado, paso y error |
 | `changed` | PC a todos | Elemento y revisión |
+| `ping` y `pong` | Tablet a PC y vuelta | Latido cada 20 s y al volver a la pantalla. Sin `pong` en 5 s, la tablet reconecta |
 
 - El PC ignora números de petición repetidos.
 - Cada edición envía la revisión conocida del perfil (todas las listas). Si ha cambiado, se avisa, se carga la versión del PC y no se sobrescribe nada ([decisión 0004](decisiones/0004-perfil-con-una-revision.md)).
@@ -484,6 +487,11 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-24 | El icono de un `.exe` se guarda a 512 px y no se ve pixelado |
 | CA-25 | Los iconos funcionan sin internet |
 | CA-26 | El servidor rechaza nombres de icono que no existen o con caracteres raros |
+| CA-42 | F13 a F24 salen en el grupo «Teclas libres para atajos globales» del selector |
+| CA-43 | La plantilla «Silenciar en Discord» deja un interruptor con F13 en los dos estados y los iconos de micrófono |
+| CA-44 | **Enviar F13 ahora** pulsa F13 en el PC tras 3 s |
+| CA-45 | Con Discord minimizado, la tecla te silencia y te quita el silencio |
+| CA-46 | El asistente consigue que Discord grabe F13 sin teclado físico |
 
 ### Pruebas
 

@@ -91,7 +91,7 @@ function describir(p){
     case 'text': return `«${corto(d.text)}»`;
     case 'web': return corto(d.url, 90);
     case 'program': return `${d.path} ${d.args || ''}`.trim();
-    case 'script': return `${d.lang || ''} ${d.name || ''}`.trim();
+    case 'script': return `${d.lang || ''} ${d.path || d.name || ''}`.trim();
     case 'waitwin': case 'window': return d.program;
     case 'wait': return `${d.amount} ${d.unit}`;
     default: return corto(JSON.stringify(d), 60);

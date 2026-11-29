@@ -206,3 +206,17 @@ test('un cambio en una tablet aparece solo en otra', { timeout: 60_000 }, async 
   await a.context().close();
   await b.context().close();
 });
+
+test('el nombre de la tecla sale tal cual en «¿Ejecutar…?», sin interpretarse como HTML', { timeout: 60_000 }, async () => {
+  const { revision, listas } = await leer();
+  (listas[0] as { pages: unknown[] }).pages = [{ '0-0': tecla('k_html', { label: '<b>Copia</b> <i>', confirm: 'dialog' }) }];
+  assert.equal((await guardar(revision, listas)).statusCode, 200);
+  const page = await abrirPanel();
+  await page.locator('.hoja.actual .tecla[data-k="k_html"]').click();
+  const titulo = page.locator('.dialogo h2');
+  await titulo.waitFor();
+  assert.equal(await titulo.textContent(), '¿Ejecutar «<b>Copia</b> <i>»?');
+  assert.equal(await page.locator('.dialogo h2 b, .dialogo h2 i').count(), 0);
+  assert.deepEqual((page as Page & { errores: string[] }).errores, []);
+  await page.context().close();
+});

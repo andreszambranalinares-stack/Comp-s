@@ -174,6 +174,8 @@ button.hueco:hover{background:var(--superficie)}
 /* Iconos de Lucide y logos: una máscara pintada con el color del texto (en las teclas, --kt). */
 span.ico{display:block;flex:none;background:currentColor;-webkit-mask:var(--icono) center/contain no-repeat;mask:var(--icono) center/contain no-repeat}
 .icono-op span.ico{width:24px;height:24px}
+.btn span.ico{width:20px;height:20px}
+.asistente{margin:0;padding-left:1.5em;display:flex;flex-direction:column;gap:8px;line-height:1.45}
 .icono-op.marca{background:var(--kc);color:var(--kt);border-color:transparent}
 .icono-op.marca[aria-pressed="true"]{box-shadow:0 0 0 2px var(--fondo),0 0 0 4px var(--texto)}
 .sel-iconos{display:flex;flex-direction:column;gap:8px}

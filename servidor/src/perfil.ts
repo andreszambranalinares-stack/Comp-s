@@ -86,12 +86,28 @@ function* teclas(paginas: Pagina[]): Generator<Tecla> {
   }
 }
 
-function* pasos(listas: Lista[]): Generator<z.infer<typeof Paso>> {
+/** Pasos de todas las teclas, con la tecla a la que pertenecen (para saber si está pendiente de aprobar). */
+function* pasos(listas: Lista[]): Generator<[z.infer<typeof Paso>, Tecla]> {
   for (const l of listas) for (const k of teclas(l.pages as Pagina[])) {
-    yield* k.macros.tap.steps;
-    if (k.macros.longPress) yield* k.macros.longPress.steps;
-    if (k.alt) yield* k.alt.steps;
+    for (const s of k.macros.tap.steps) yield [s, k];
+    if (k.macros.longPress) for (const s of k.macros.longPress.steps) yield [s, k];
+    if (k.alt) for (const s of k.alt.steps) yield [s, k];
   }
+}
+
+/**
+ * Pasos de programas y scripts que ya existen, por id. Los de teclas importadas sin aprobar no los creó
+ * el PC: solo cuentan para seguir en su tecla pendiente, nunca para pasar a otra ni para probarse (CA-10, CA-11).
+ */
+function pasosSoloPC(listas: Lista[]): { aprobados: Map<string, string>; todos: Map<string, string> } {
+  const aprobados = new Map<string, string>(), todos = new Map<string, string>();
+  for (const [s, k] of pasos(listas)) {
+    if (!PASOS_SOLO_PC.has(s.type)) continue;
+    const firma = JSON.stringify([s.type, s.data]);
+    todos.set(s.id, firma);
+    if (!k.pendiente) aprobados.set(s.id, firma);
+  }
+  return { aprobados, todos };
 }
 
 function profundidad(paginas: Pagina[]): number {
@@ -127,10 +143,10 @@ export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false): Probl
     if (pendientesAntes.has(k.id) && !k.pendiente) return { codigo: 403, error: 'Las teclas importadas solo se aprueban desde Compás del PC.' };
   }
   // Un paso solo del PC puede seguir ahí (la tablet lo conserva), pero no aparecer ni cambiar.
-  const previos = new Map<string, string>();
-  for (const s of pasos(actuales)) if (PASOS_SOLO_PC.has(s.type)) previos.set(s.id, JSON.stringify([s.type, s.data]));
-  for (const s of pasos(nuevas)) {
-    if (PASOS_SOLO_PC.has(s.type) && previos.get(s.id) !== JSON.stringify([s.type, s.data])) {
+  // El de una tecla importada sin aprobar solo puede seguir en una tecla pendiente.
+  const previos = pasosSoloPC(actuales);
+  for (const [s, k] of pasos(nuevas)) {
+    if (PASOS_SOLO_PC.has(s.type) && (k.pendiente ? previos.todos : previos.aprobados).get(s.id) !== JSON.stringify([s.type, s.data])) {
       return { codigo: 403, error: 'Abrir programas y ejecutar scripts solo se puede editar desde el PC.' };
     }
   }
@@ -143,9 +159,8 @@ export function buscarTecla(listas: Lista[], idTecla: string): Tecla | null {
   return null;
 }
 
-/** ¿Todos los pasos de programas o scripts de esta lista ya existen tal cual en el perfil? */
+/** ¿Todos los pasos de programas o scripts de esta lista ya existen tal cual en una tecla aprobada? */
 export function pasosSoloPCConocidos(lista: { id: string; type: string; data: Record<string, unknown> }[], listas: Lista[]): boolean {
-  const conocidos = new Map<string, string>();
-  for (const s of pasos(listas)) if (PASOS_SOLO_PC.has(s.type)) conocidos.set(s.id, JSON.stringify([s.type, s.data]));
+  const conocidos = pasosSoloPC(listas).aprobados;
   return lista.every(s => !PASOS_SOLO_PC.has(s.type) || conocidos.get(s.id) === JSON.stringify([s.type, s.data]));
 }

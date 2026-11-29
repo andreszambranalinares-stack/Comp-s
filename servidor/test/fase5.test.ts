@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { strToU8, zipSync } from 'fflate';
 import { chromium, type Browser } from 'playwright';
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket as WS } from 'ws';
@@ -124,6 +125,47 @@ test('el PC crea un paso de programa, la tablet lo ejecuta pero no puede cambiar
   assert.equal((await tablet.inject({ method: 'PUT', url: '/api/perfil', headers: cab(), payload: p2 })).statusCode, 200);
 });
 
+test('el programa de una tecla importada sin aprobar no se puede probar ni copiar a otra tecla desde la tablet (CA-10, CA-11)', async () => {
+  const lista = { id: 'l_ajena', name: 'Ajena', color: '#1D4ED8', cols: 5, rows: 3, pages: [{ '0-0': tecla('k_ajena', [{ ...programa, id: 's_ajeno', data: { path: 'C:\\Windows\\System32\\calc.exe', args: '' } }]) }] };
+  const zip = zipSync({ 'compas-lista.json': strToU8(JSON.stringify({ formato: 1, version: '0.6.0', lista })) });
+  const imp = await tablet.inject({ method: 'POST', url: '/api/importar', headers: { ...cab(), 'content-type': 'application/zip' }, payload: Buffer.from(zip) });
+  assert.equal(imp.statusCode, 200, imp.body);
+  assert.equal(imp.json().pendientes, 1);
+  const p = await leer();
+  const importada = p.listas.find(l => l.id === imp.json().lista)!;
+  const k = Object.values(importada.pages[0])[0] as any;
+  const paso = k.macros.tap.steps[0];
+  assert.equal(k.pendiente, true);
+
+  // «Probar» en el editor de la tablet con el paso tal cual: no se ejecuta.
+  const antes = lanzados.length;
+  const ws = socket(`wss://${HOST()}/ws`, `https://${HOST()}`, { cookie: galleta });
+  await new Promise(r => ws.on('open', r));
+  const rechazo = esperarFinal(ws, 'p_ajena');
+  ws.send(JSON.stringify({ type: 'probar', req: 'p_ajena', onError: 'stop', pasos: [paso] }));
+  assert.equal((await rechazo).estado, 'rechazada');
+  ws.close();
+  assert.equal(lanzados.length, antes, 'no se abrió nada');
+
+  // Llevar el mismo paso a una tecla nueva, ya sin marca de pendiente: tampoco.
+  const copia = structuredClone(p);
+  copia.listas[0].pages[0]['0-4'] = tecla('k_copia', [paso]);
+  assert.equal((await tablet.inject({ method: 'PUT', url: '/api/perfil', headers: cab(), payload: copia })).statusCode, 403);
+  // Dejarla como está, pendiente, sí: la tablet puede seguir guardando el resto.
+  const igual = structuredClone(p);
+  igual.listas[0].name = 'Otra vez';
+  assert.equal((await tablet.inject({ method: 'PUT', url: '/api/perfil', headers: cab(), payload: igual })).statusCode, 200);
+  // Una vez aprobada en el PC, la tablet ya puede probarla.
+  assert.equal((await pc.inject({ method: 'POST', url: '/api/pc/aprobar', headers: cabPC(), remoteAddress: '127.0.0.1', payload: { ids: [k.id] } })).json().aprobadas, 1);
+  const ws2 = socket(`wss://${HOST()}/ws`, `https://${HOST()}`, { cookie: galleta });
+  await new Promise(r => ws2.on('open', r));
+  const bien = esperarFinal(ws2, 'p_aprobada');
+  ws2.send(JSON.stringify({ type: 'probar', req: 'p_aprobada', onError: 'stop', pasos: [paso] }));
+  assert.equal((await bien).estado, 'ok');
+  ws2.close();
+  assert.equal(lanzados.at(-1), 'programa C:\\Windows\\System32\\calc.exe');
+});
+
 test('un cambio en el PC llega al momento a la tablet', async () => {
   const ws = socket(`wss://${HOST()}/ws`, `https://${HOST()}`, { cookie: galleta });
   const aviso = new Promise<number>(ok => ws.on('message', b => { const m = JSON.parse(String(b)); if (m.type === 'changed') ok(m.revision); }));
@@ -169,5 +211,19 @@ test('en el navegador del PC se crea una tecla con un programa y la tablet la re
   const k = Object.values(p.listas[0].pages[0]).find((x: any) => x.label === 'Calculadora') as any;
   assert.deepEqual(k.macros.tap.steps[0].data, { path: 'C:\\Windows\\notepad.exe', args: '/a' });
   assert.deepEqual(errores, []);
+  await ctx.close();
+});
+
+test('en «Pendientes de aprobar» del PC se ve qué script ejecutaría la tecla importada', { timeout: 60_000 }, async () => {
+  const p = await leer();
+  const script = { id: 's_scr', type: 'script', enabled: true, data: { lang: 'PowerShell', path: 'C:\\Scripts\\borrar-todo.ps1' } };
+  p.listas[0].pages[0]['1-0'] = { ...tecla('k_scr', [script]), pendiente: true };
+  assert.equal((await pc.inject({ method: 'PUT', url: '/api/perfil', headers: cabPC(), remoteAddress: '127.0.0.1', payload: p })).statusCode, 200);
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await page.goto(`http://${HOSTPC()}/`);
+  const paso = page.locator('#pendientes li.peligroso', { hasText: 'Ejecutar script' });
+  await paso.waitFor();
+  assert.equal(await paso.textContent(), 'Ejecutar script: PowerShell C:\\Scripts\\borrar-todo.ps1');
   await ctx.close();
 });

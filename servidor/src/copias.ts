@@ -8,7 +8,8 @@ import type { Datos } from './datos.ts';
 
 export type Motivo = 'diaria' | 'manual' | 'antes-de-restaurar' | 'antes-de-actualizar';
 const CONSERVAR: Record<Motivo, number> = { diaria: 7, manual: 10, 'antes-de-restaurar': 5, 'antes-de-actualizar': 5 };
-const RE_NOMBRE = /^compas-(\d{4}-\d{2}-\d{2})_(\d{6})-(diaria|manual|antes-de-restaurar|antes-de-actualizar)\.db$/;
+// «.1», «.2»… si se hacen dos copias del mismo tipo en el mismo segundo.
+const RE_NOMBRE = /^compas-(\d{4}-\d{2}-\d{2})_(\d{6})-(diaria|manual|antes-de-restaurar|antes-de-actualizar)(?:\.\d{1,3})?\.db$/;
 
 export interface Copia { nombre: string; fecha: string; motivo: Motivo; bytes: number }
 

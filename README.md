@@ -14,8 +14,9 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | 3 | Motor, pasos y seguridad de edición | Hecha y probada con Windows real |
 | 4 | Importación, instalador y copias | Hecha e instalada |
 | 5 | Editor de teclas en el PC, programas y scripts | Hecha e instalada |
-| 6 | Fluidez al deslizar y arrastrar | Hecha, falta instalar la 0.6.0 y probarla en la tablet |
-| 7 | Iconos de Lucide, logos de marcas e icono de programa | Hecha, falta instalar la 0.6.0 y probarla en la tablet |
+| 6 | Fluidez al deslizar y arrastrar | Hecha, falta instalar la 0.7.0 y probarla en la tablet |
+| 7 | Iconos de Lucide, logos de marcas e icono de programa | Hecha, falta instalar la 0.7.0 y probarla en la tablet |
+| 10 | Discord: silenciar y ensordecer con F13 a F24 | Hecha, falta instalar la 0.7.0 y probarla con Discord |
 
 ## Instalar Compás
 

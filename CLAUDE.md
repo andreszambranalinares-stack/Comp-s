@@ -37,6 +37,19 @@ docs/                Especificación, tareas y decisiones
 
 `COMPAS_DATOS=<carpeta>` cambia la carpeta de datos (por defecto `%LOCALAPPDATA%\Compás`).
 
+## Agentes
+
+En [.claude/agents](.claude/agents/) hay cuatro agentes del proyecto:
+
+| Agente | Para qué |
+| --- | --- |
+| `mejoras` | Analiza ideas y propuestas contra la especificación y el código: a favor, en contra, esfuerzo y veredicto. Puede redactar fichas. No toca código |
+| `implementador` | Implementa una ficha de `docs/tareas/` por pasos pequeños, con pruebas y la especificación al día |
+| `bugs` | Encuentra la causa raíz de un fallo, lo corrige con el cambio mínimo, añade la prueba y pasa `npm run comprobar` |
+| `probador` | Verifica un cambio en un Chromium real a tamaño de tablet antes de darlo por bueno o pedir al usuario que pruebe |
+
+Flujo habitual: `mejoras` (ficha) → `implementador` → `probador`; o `bugs` → `probador`.
+
 ## Reglas que no se rompen
 
 - Sin emparejar no se lee ni se ejecuta nada (CA-04). Toda ruta nueva que dé datos o actúe usa `soloTablet` o `soloPC`.

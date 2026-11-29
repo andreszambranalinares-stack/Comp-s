@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { VERSION } from './config.ts';
 import type { Datos } from './datos.ts';
 import { procesarBuffer } from './imagenes.ts';
-import { Lista, type Pagina, type Tecla } from './perfil.ts';
+import { Lista, revisar, type Pagina, type Tecla } from './perfil.ts';
 
 export const FORMATO = 1;
 export const MAX_ZIP = 30 * 1024 * 1024;   // lo que se acepta subir
@@ -61,7 +61,9 @@ export async function leerImportacion(datos: Datos, zip: Buffer): Promise<Result
   let crudo: unknown;
   try { crudo = JSON.parse(strFromU8(json)); } catch { return { ok: false, error: 'La lista del archivo está dañada.' }; }
   const p = Archivo.safeParse(crudo);
-  if (!p.success) return { ok: false, error: 'La lista del archivo no tiene un formato válido o es de otra versión de Compás.' };
+  // Las mismas reglas que al guardar (rejilla, carpetas, ids): si no, la lista entraría y luego
+  // ningún cambio de la tablet se podría guardar.
+  if (!p.success || revisar([p.data.lista], [], true)) return { ok: false, error: 'La lista del archivo no tiene un formato válido o es de otra versión de Compás.' };
   const lista = p.data.lista;
 
   // Las imágenes se vuelven a normalizar (no se confía en el archivo) y se guardan con su id nuevo.
