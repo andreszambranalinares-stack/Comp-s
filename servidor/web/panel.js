@@ -884,6 +884,9 @@ function menuLista(id, el){
 }
 function dialogoLista(l){
   const nueva = !l; let color = l?.color || COLORES[1][1], cols = l?.cols || 5, rows = l?.rows || 3;
+  let todas = null;   // color para pintar todas las teclas de la lista de golpe (null: no cambiarlas)
+  const TODAS = [['Negro','#000000'], ...COLORES];
+  const muestraTodas = (n, v) => `<button type="button" class="muestra-color" style="background:${v};color:${textoSobre(v)}" data-d="todas" data-v="${v}" aria-label="${n}" aria-pressed="false"></button>`;
   const ops = []; for (let r = 2; r <= 4; r++) for (let c = 3; c <= 8; c++) if (cabe(c, r)) ops.push([c, r]);
   if (!ops.length) ops.push([3, 2]);
   if (!ops.some(([c, r]) => c === cols && r === rows)) { const p = ops.find(([c, r]) => c === 5 && r === 3) || ops[ops.length - 1]; if (nueva) [cols, rows] = p; }
@@ -891,10 +894,14 @@ function dialogoLista(l){
     cuerpo:`<div class="campo"><label for="lista-nombre">Nombre</label><input id="lista-nombre" maxlength="32" value="${esc(l?.name || '')}" placeholder="Por ejemplo, Edición de vídeo" autocomplete="off"></div>
       <p class="err" id="lista-err" hidden></p>
       <div class="campo"><span class="etq">Color</span><div class="muestras">${COLORES.map(([n, v]) => `<button type="button" class="muestra-color" style="background:${v};color:#FFFFFF" data-d="color" data-v="${v}" aria-label="${n}" aria-pressed="${color === v}">${color === v ? svg('check') : ''}</button>`).join('')}</div></div>
+      ${nueva ? '' : `<div class="campo"><span class="etq" id="et-todas">Pintar todas las teclas</span><div class="muestras" role="group" aria-labelledby="et-todas">${TODAS.map(([n, v]) => muestraTodas(n, v)).join('')}
+        <label class="muestra-color libre" id="todas-libre-et"><input type="color" id="todas-libre" value="#000000" aria-label="Otro color para todas las teclas">Otro</label></div>
+        <p class="nota" id="todas-nota">${svg('info')}<span>Elige un color y guarda: se pone de fondo en todas las teclas de la lista, también dentro de las carpetas y en el segundo estado de los interruptores. Toca otra vez el color para no cambiar nada.</span></p></div>`}
       <div class="campo"><span class="etq">Rejilla (columnas × filas)</span><div class="chips">${ops.map(([c, r]) => `<button type="button" class="chip" data-d="rej" data-v="${c}x${r}" aria-pressed="${c === cols && r === rows}">${c} × ${r}</button>`).join('')}</div>
       <p class="nota">${svg('info')}<span>Solo aparecen las rejillas que caben en esta pantalla con teclas de 96 px o más.${nueva ? '' : ' Si la reduces, las teclas que no quepan pasan a páginas nuevas. No se borra ninguna.'}</span></p></div>`,
     alClic:(e, v) => {
       const b = e.target.closest('[data-d]'); if (!b) return;
+      if (b.dataset.d === 'todas') { todas = todas === b.dataset.v ? null : b.dataset.v; pintarTodas(v); return; }
       if (b.dataset.d === 'color') color = b.dataset.v; else [cols, rows] = b.dataset.v.split('x').map(Number);
       $$('[data-d="color"]', v).forEach(x => { const on = x.dataset.v === color; x.setAttribute('aria-pressed', on); x.innerHTML = on ? svg('check') : ''; });
       $$('[data-d="rej"]', v).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === `${cols}x${rows}`));
@@ -906,10 +913,32 @@ function dialogoLista(l){
       if (nueva) { const nl = { id:uid('l'), name:nom, color, cols, rows, pages:[{}] }; S.lists.push(nl); guardar(); irALista(nl.id); aviso('ok', `Lista «${nom}» creada.`); return; }
       const antes = l.pages.length; l.name = nom; l.color = color;
       if (l.cols !== cols || l.rows !== rows) reajustar(l, cols, rows);
+      const pintadas = todas ? colorearTeclas(l.pages, todas) : 0;
       guardar(); render();
       const extra = l.pages.length - antes;
-      aviso('ok', extra > 0 ? `Lista guardada. ${extra === 1 ? 'Se creó 1 página nueva' : `Se crearon ${extra} páginas nuevas`} con las teclas que no cabían.` : 'Lista guardada.');
+      const txt = (extra > 0 ? `Lista guardada. ${extra === 1 ? 'Se creó 1 página nueva' : `Se crearon ${extra} páginas nuevas`} con las teclas que no cabían.` : 'Lista guardada.')
+        + (pintadas ? ` ${pintadas === 1 ? '1 tecla cambiada' : `${pintadas} teclas cambiadas`} de color.` : '');
+      aviso('ok', txt, pintadas ? { accion:'Deshacer', fn:deshacer } : undefined);
     } }] });
+  // El selector «Otro» avisa con «input», no con un clic.
+  const velo = $('#capa').lastElementChild;
+  function pintarTodas(v){
+    const libre = !!todas && !TODAS.some(([, c]) => c === todas);
+    $$('[data-d="todas"]', v).forEach(x => { const on = x.dataset.v === todas; x.setAttribute('aria-pressed', on); x.innerHTML = on ? svg('check') : ''; });
+    const et = $('#todas-libre-et', v);
+    if (et) { et.classList.toggle('activo', libre); et.style.cssText = libre ? `background:${todas};color:${textoSobre(todas)};border-style:solid` : ''; }
+  }
+  $('#todas-libre', velo)?.addEventListener('input', ev => { todas = ev.target.value.toUpperCase(); pintarTodas(velo); });
+}
+/** Pone el mismo color de fondo a todas las teclas (carpetas por dentro y segundo estado incluidos). */
+function colorearTeclas(paginas, color){
+  let n = 0;
+  for (const p of paginas) for (const k of Object.values(p)) {
+    if (k.color !== color || (k.alt && k.alt.color !== color)) n++;
+    k.color = color; if (k.alt) k.alt.color = color;
+    if (k.pages) n += colorearTeclas(k.pages, color);
+  }
+  return n;
 }
 
 // ================= arrastrar en modo edición =================
@@ -1858,7 +1887,7 @@ async function conectar(){
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   servidor.ws = ws;
   clearTimeout(servidor.tPong); servidor.tPong = null;
-  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.7.0' }));
+  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.7.1' }));
   ws.onmessage = ev => {
     if (servidor.ws !== ws) return;   // un socket que ya se dio por muerto
     let m; try { m = JSON.parse(ev.data); } catch { return; }

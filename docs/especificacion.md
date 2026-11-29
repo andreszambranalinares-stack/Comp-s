@@ -204,6 +204,7 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 - Rejilla de 3 x 2 a 8 x 4. Por defecto, 5 x 3.
 - Si una rejilla no cabe con teclas de 96 px, no se ofrece.
 - Al reducir la rejilla, las teclas sobrantes pasan a páginas nuevas. Nunca se borran.
+- «Pintar todas las teclas», en los ajustes de la lista: un color (negro, los de la paleta u otro) se pone de fondo en todas las teclas de la lista al guardar, también dentro de las carpetas y en el segundo estado de los interruptores. Se puede deshacer.
 - Importar y exportar en `.zip`, con imágenes.
 
 ### Páginas y carpetas
