@@ -36,10 +36,25 @@
       <button type="button" id="anular" hidden>Anular código</button>
     </section>
 
+    <section aria-labelledby="t-pendientes" id="caja-pendientes" hidden>
+      <h2 id="t-pendientes">Pendientes de aprobar</h2>
+      <p class="suave">Estas teclas vienen de una lista importada. No se ejecutan hasta que revises lo que hacen y las apruebes.</p>
+      <ul class="lista" id="pendientes"></ul>
+      <div class="fila"><button type="button" id="aprobar-todas">Aprobar todas</button></div>
+    </section>
+
     <section aria-labelledby="t-dispositivos">
       <h2 id="t-dispositivos">Tablets emparejadas</h2>
       <p class="suave" id="sin-dispositivos">Ninguna todavía.</p>
       <ul class="lista" id="dispositivos"></ul>
+    </section>
+
+    <section aria-labelledby="t-copias">
+      <h2 id="t-copias">Copias de seguridad</h2>
+      <p class="suave">Compás hace una copia cada día y guarda las 7 últimas. Restaurar recupera listas, teclas e imágenes; las tablets siguen emparejadas.</p>
+      <ul class="lista" id="copias"></ul>
+      <div class="fila"><button type="button" id="copia-ahora">Hacer una copia ahora</button></div>
+      <p class="suave huella" id="carpeta-copias"></p>
     </section>
 
     <details>

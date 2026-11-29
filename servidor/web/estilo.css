@@ -68,3 +68,5 @@ details summary { cursor: pointer; min-height: 48px; display: flex; align-items:
 ol.pasos { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } button:active { transform: none; } }
+
+.peligroso { color: var(--aviso); font-weight: 700; }

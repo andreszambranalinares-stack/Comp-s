@@ -12,6 +12,9 @@ import type { Emparejamiento } from './emparejamiento.ts';
 import { MensajeTablet, PeticionEmparejar, type MensajePC } from './protocolo.ts';
 import { PeticionGuardar, buscarTecla, revisar } from './perfil.ts';
 import { Motor } from './motor.ts';
+import { aprobar, exportarLista, leerImportacion, MAX_ZIP, pendientes } from './intercambio.ts';
+import type { Lista } from './perfil.ts';
+import type { Copias } from './copias.ts';
 import type { Ayudante } from './ayudante.ts';
 import type { Paso } from './pasos.ts';
 import { procesarImagen } from './imagenes.ts';
@@ -36,6 +39,8 @@ export interface OpcionesApp {
   /** Quien pulsa las teclas en Windows (AutoHotkey) y cómo se abren las webs. En pruebas, falsos. */
   ayudante: Ayudante;
   abrirWeb: (url: string) => void;
+  /** Copias de seguridad (la ventana del PC las lista, crea y restaura). */
+  copias?: Copias;
   /** Conexiones abiertas por tablet. Se comparte entre las dos apps para poder revocar desde el PC. */
   sockets: Map<string, Set<WebSocket>>;
   registro?: boolean;
@@ -67,6 +72,23 @@ function leerCookie(req: FastifyRequest, nombre: string): string | null {
 
 function cookie(valor: string, maxAge: number): string {
   return `${COOKIE}=${encodeURIComponent(valor)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+/** Avisa a todas las tablets de que el perfil cambió. La que hizo el cambio lo ignora por la revisión. */
+function avisarCambio(sockets: Map<string, Set<WebSocket>>, revision: number, autor: string) {
+  const msg = JSON.stringify({ type: 'changed', revision, autor } satisfies MensajePC);
+  for (const lista of sockets.values()) for (const s of lista) if (s.readyState === s.OPEN) s.send(msg);
+}
+
+/** Cambia el perfil leyendo la última versión; reintenta si otro lo cambió a la vez. */
+function cambiarPerfil(o: OpcionesApp, autor: string, cambio: (listas: Lista[]) => boolean): { ok: boolean; revision: number } {
+  for (let i = 0; i < 5; i++) {
+    const p = o.datos.leerPerfil();
+    if (!cambio(p.listas)) return { ok: false, revision: p.revision };
+    const r = o.datos.guardarPerfil(p.revision, p.listas);
+    if (r.ok) { avisarCambio(o.sockets, r.revision, autor); return { ok: true, revision: r.revision }; }
+  }
+  return { ok: false, revision: o.datos.leerPerfil().revision };
 }
 
 export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInstance> {
@@ -190,6 +212,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
         const k = buscarTecla(o.datos.leerPerfil().listas, key);
         const rechazo = (error: string) => enviar({ type: 'run.status', run: r, req: r, key, estado: 'rechazada', error });
         if (!k) return rechazo('Esa tecla ya no existe. Recarga el panel.');
+        if (k.pendiente) return rechazo('Esta tecla viene de una lista importada. Apruébala en Compás del PC antes de usarla.');
         if (k.type !== 'macro' && k.type !== 'toggle') return;
         const macro = k.type === 'toggle' ? (k.state === 1 ? k.alt : k.macros.tap) : gesto === 'long' ? k.macros.longPress : k.macros.tap;
         if (!macro) return rechazo('Esta tecla no tiene macro para esa pulsación.');
@@ -226,7 +249,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     if (problema) return reply.code(problema.codigo).send({ error: problema.error });
     const r = o.datos.guardarPerfil(p.data.revision, p.data.listas);
     if (!r.ok) return reply.code(409).send({ error: 'Alguien cambió las listas desde otro dispositivo.', revision: r.revision, listas: r.listas });
-    avisarCambio(r.revision, req.dispositivo!.id);
+    avisarCambio(sockets, r.revision, req.dispositivo!.id);
     return { revision: r.revision };
   });
 
@@ -246,11 +269,30 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     return reply.type(img.tipo).header('Cache-Control', 'private, max-age=31536000, immutable').send(img.datos);
   });
 
-  /** Avisa a todas las tablets conectadas. La que hizo el cambio ya lo tiene y lo ignora por la revisión. */
-  function avisarCambio(revision: number, autor: string) {
-    const msg = JSON.stringify({ type: 'changed', revision, autor } satisfies MensajePC);
-    for (const lista of sockets.values()) for (const s of lista) if (s.readyState === s.OPEN) s.send(msg);
-  }
+  // ---------- exportar e importar (CA-09, CA-11) ----------
+  app.get<{ Params: { id: string } }>('/api/listas/:id/exportar', { preHandler: soloTablet }, async (req, reply) => {
+    const r = exportarLista(o.datos, req.params.id);
+    if (!r) return reply.code(404).send({ error: 'Esa lista ya no existe.' });
+    const archivo = `Compás - ${r.nombre.replace(/[\\/:*?"<>|]/g, '_')}.zip`;
+    return reply.type('application/zip')
+      .header('Content-Disposition', `attachment; filename="compas-lista.zip"; filename*=UTF-8''${encodeURIComponent(archivo)}`)
+      .send(Buffer.from(r.zip));
+  });
+
+  app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: MAX_ZIP }, (_req, cuerpo, hecho) => hecho(null, cuerpo));
+  app.post('/api/importar', { preHandler: soloTablet, bodyLimit: MAX_ZIP }, async (req, reply) => {
+    if (!Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'Elige un archivo .zip exportado desde Compás.' });
+    const r = await leerImportacion(o.datos, req.body);
+    if (!r.ok) return reply.code(400).send({ error: r.error });
+    const g = cambiarPerfil(o, req.dispositivo!.id, listas => {
+      if (listas.length >= 50) return false;
+      listas.push(r.lista);
+      return true;
+    });
+    if (!g.ok) return reply.code(409).send({ error: 'No se pudo añadir la lista. Ya hay 50 listas o alguien las está cambiando; vuelve a intentarlo.' });
+    app.log.info({ teclasPendientes: r.pendientes }, 'lista importada');
+    return { lista: r.lista.id, nombre: r.lista.name, pendientes: r.pendientes, revision: g.revision };
+  });
 
   function desconectar(id: string) {
     for (const s of sockets.get(id) ?? []) s.close(4401, 'revocado');
@@ -274,6 +316,35 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   }));
 
   app.post('/api/pc/codigo', { preHandler: soloPC }, async () => o.emparejamiento.nuevo());
+
+  app.get('/api/pc/copias', { preHandler: soloPC }, async () => ({ carpeta: o.copias?.carpeta ?? null, copias: o.copias?.lista() ?? [] }));
+  app.post('/api/pc/copias', { preHandler: soloPC }, async (_req, reply) => {
+    if (!o.copias) return reply.code(503).send({ error: 'Las copias no están disponibles.' });
+    try { return o.copias.hacer('manual'); } catch { return reply.code(500).send({ error: 'No se pudo hacer la copia. Comprueba que queda espacio en el disco.' }); }
+  });
+  app.post('/api/pc/copias/restaurar', { preHandler: soloPC }, async (req, reply) => {
+    const p = z.object({ nombre: z.string().max(100) }).safeParse(req.body);
+    if (!p.success || !o.copias) return reply.code(400).send({ error: 'Petición no válida' });
+    try {
+      const r = o.copias.restaurar(p.data.nombre);
+      avisarCambio(o.sockets, r.revision, 'pc');
+      app.log.info({ copia: p.data.nombre }, 'copia restaurada');
+      return { ok: true, revision: r.revision };
+    } catch (e) {
+      const m = (e as Error).message;
+      const msg = m === 'copia-danada' ? 'Esa copia está dañada. Prueba con otra.' : m === 'copia-vacia' ? 'Esa copia no tiene listas guardadas.' : 'No se pudo restaurar esa copia.';
+      return reply.code(400).send({ error: msg });
+    }
+  });
+
+  app.get('/api/pc/pendientes', { preHandler: soloPC }, async () => pendientes(o.datos.leerPerfil().listas));
+  app.post('/api/pc/aprobar', { preHandler: soloPC }, async (req, reply) => {
+    const p = z.object({ ids: z.union([z.literal('todas'), z.array(z.string().max(64)).max(1000)]) }).safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'Petición no válida' });
+    let n = 0;
+    const g = cambiarPerfil(o, 'pc', listas => (n = aprobar(listas, p.data.ids === 'todas' ? 'todas' : new Set(p.data.ids))) > 0);
+    return { aprobadas: g.ok ? n : 0 };
+  });
   app.delete('/api/pc/codigo', { preHandler: soloPC }, async () => { o.emparejamiento.anular(); return { ok: true }; });
 
   app.delete<{ Params: { id: string } }>('/api/pc/dispositivos/:id', { preHandler: soloPC }, async (req, reply) => {

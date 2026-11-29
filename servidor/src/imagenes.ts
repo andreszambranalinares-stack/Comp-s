@@ -11,7 +11,11 @@ export type ResultadoImagen = { ok: true; datos: Buffer; tipo: string } | { ok: 
 export async function procesarImagen(dataUrl: string): Promise<ResultadoImagen> {
   const m = /^data:([\w/+.-]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m || !TIPOS.has(m[1]!)) return { ok: false, error: 'Ese formato no vale. Usa PNG, JPG, WebP o GIF.' };
-  const bruto = Buffer.from(m[2]!, 'base64');
+  return procesarBuffer(Buffer.from(m[2]!, 'base64'));
+}
+
+/** Normaliza una imagen ya en binario (p. ej., dentro de un .zip importado). */
+export async function procesarBuffer(bruto: Buffer): Promise<ResultadoImagen> {
   if (bruto.length > MAX_BYTES) return { ok: false, error: 'La imagen pesa más de 5 MB. Elige una más ligera.' };
   try {
     const datos = await sharp(bruto, { limitInputPixels: 40_000_000 })

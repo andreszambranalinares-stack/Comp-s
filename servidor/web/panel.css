@@ -293,3 +293,6 @@ button.hueco:hover{background:var(--superficie)}
   .tecla.sosteniendo{box-shadow:inset 0 0 0 3px var(--aviso)}
   .sw .pista::after{transition:none}
 }
+
+/* Tecla importada pendiente de aprobar en el PC */
+.insignia.pendiente{color:var(--aviso)}

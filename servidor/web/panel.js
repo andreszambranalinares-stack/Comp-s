@@ -375,6 +375,7 @@ function activar(k, teclado){
     if (!d) return aviso('error', 'La lista de destino ya no existe. Edita la tecla para elegir otra.');
     irALista(d.id); return;
   }
+  if (k.pendiente) { flash(k, 'fallo'); return aviso('info', 'Esta tecla viene de una lista importada. Apruébala en Compás del PC (Pendientes de aprobar) antes de usarla.'); }
   const t = trabajoDe(k);
   if (t) return aviso('info', t === motor.actual ? `«${nombre(k)}» se está ejecutando.` : `«${nombre(k)}» está en la cola.`, { accion:'Parar', fn:() => parar(trabajoDe(k)) });
   if (k.confirm === 'dialog' || (k.confirm === 'hold' && teclado)) return confirmar(`¿Ejecutar «${nombre(k)}»?`, 'Pedir confirmación evita pulsarla por accidente.', 'Ejecutar', () => lanzar(k));
@@ -491,7 +492,8 @@ function menu(ancla, items){
 function cara(k, a){
   const lbl = (a.label && k.textPos !== 'hidden') ? `<span class="lbl${a.image ? ' banda' : ''}${k.textPos === 'top' ? ' arriba' : ''}">${esc(a.label)}</span>` : '';
   const ico = (!a.image && a.icon) ? svg(a.icon, 'ico') : '';
-  const ins = k.type === 'folder' ? `<span class="insignia">${svg('folder')}</span>` : k.type === 'list' ? `<span class="insignia">${svg('link')}</span>` : '';
+  const ins = k.pendiente ? `<span class="insignia pendiente">${svg('lock')}</span>`
+    : k.type === 'folder' ? `<span class="insignia">${svg('folder')}</span>` : k.type === 'list' ? `<span class="insignia">${svg('link')}</span>` : '';
   return ins + ico + lbl;
 }
 function estiloTecla(a){ const c = a.color || '#262626'; return `--kc:${c};--kt:${textoSobre(c)};${a.image ? `background-image:url('${a.image}')` : ''}`; }
@@ -499,6 +501,7 @@ function nombreAcc(k){
   const a = look(k);
   let n = a.label || (a.icon && ICON_NOMBRE[a.icon]) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
   if (k.type === 'folder') n += ', carpeta';
+  if (k.pendiente) n += ', importada, pendiente de aprobar en el PC';
   if (k.type === 'list') n += `, ir a la lista ${lista(k.target)?.id === k.target ? lista(k.target).name : 'que ya no existe'}`;
   if (k.type === 'toggle') n += `, interruptor, estado ${k.state + 1} de 2`;
   if (k.confirm === 'hold') n += ', mantén pulsado para confirmar';
@@ -558,6 +561,8 @@ function render(){
     <div class="marca">${LOGO}<span>Compás</span></div>
     <div class="listas">${pestanas}</div>
     <button class="btn fantasma" data-act="nueva-lista">${svg('plus')}<span class="txt-lat">Nueva lista</span></button>
+    <button class="btn fantasma" data-act="importar-lista">${svg('down')}<span class="txt-lat">Importar lista</span></button>
+    <input id="f-zip" class="oculto" type="file" accept=".zip,application/zip" tabindex="-1" aria-hidden="true">
     <button class="btn fantasma pie" data-act="ajustes">${svg('sliders')}<span class="txt-lat">Ajustes</span></button>
   </nav>
   <main class="principal">
@@ -653,6 +658,7 @@ function menuLista(id, el){
   const i = S.lists.findIndex(l => l.id === id), l = S.lists[i];
   menu(el, [
     { txt:'Ajustes de la lista', icon:'sliders', fn:() => dialogoLista(l) },
+    { txt:'Exportar (.zip)', icon:'down', fn:() => exportarLista(l) },
     { txt:'Duplicar', icon:'copy', fn:() => {
       const c = clon(l); c.id = uid('l'); c.name = recorta(l.name + ' (copia)', 32); let n = 0;
       c.pages.forEach(p => Object.values(p).forEach(k => { reId(k); n += limpiarPC(k); }));
@@ -1191,6 +1197,10 @@ const A = {
   lista:el => irALista(el.dataset.id),
   'menu-lista':el => menuLista(el.dataset.id, el),
   'nueva-lista':() => dialogoLista(null),
+  'importar-lista':() => {
+    if (ui.cargando || servidor.revision === null) return aviso('info', 'Espera a que el panel termine de cargar desde el PC.');
+    $('#f-zip')?.click();
+  },
   ajustes:() => { ui.pantalla = 'ajustes'; renderCapa(); },
   plegar:() => { ui.plegada = !ui.plegada; render(); },
   editar:() => pedirEditar(),
@@ -1297,6 +1307,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'f-img') { cargarImagen(t.files[0]); t.value = ''; return; }
+  if (t.id === 'f-zip') { const f = t.files[0]; t.value = ''; importarLista(f); return; }
   const ed = ui.editor; if (!ed) return;
   if (t.id === 'f-color-libre') { renderEditor(); return; }
   if (t.dataset.comun) { const s = pasoPorId(t.dataset.comun), c = COMUNES[+t.value]; if (s && c) { s.data.mods = [...c[1]]; s.data.key = c[2]; delete ed.errores[s.id]; } renderEditor(); return; }
@@ -1339,6 +1350,34 @@ const CABECERAS = { 'Content-Type':'application/json', 'X-Compas':'1' };
 const servidor = { revision:null, sincronizado:null, enCurso:false, otraVez:false, t:null, ws:null, espera:1, tRec:null, dispositivo:null };
 
 function irAEmparejar(){ location.replace('/'); }
+
+function exportarLista(l){
+  if (hayCambiosLocales()) { programarSync(); return aviso('info', 'Guardando los últimos cambios en el PC. Vuelve a tocar Exportar en un momento.'); }
+  const a = document.createElement('a');
+  a.href = `/api/listas/${encodeURIComponent(l.id)}/exportar`;
+  a.download = `Compás - ${l.name}.zip`;
+  document.body.append(a); a.click(); a.remove();
+  aviso('ok', `Exportando «${l.name}». El archivo se guarda en Descargas.`);
+}
+
+async function importarLista(f){
+  if (!f) return;
+  if (!/\.zip$/i.test(f.name)) return aviso('error', 'Elige un archivo .zip exportado desde Compás.');
+  if (f.size > 30 * 1024 * 1024) return aviso('error', 'El archivo pesa más de 30 MB.');
+  aviso('info', 'Importando la lista…', { ms:2500 });
+  try {
+    const res = await fetch('/api/importar', { method:'POST', headers:{ 'Content-Type':'application/zip', 'X-Compas':'1' }, body:f });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) return irAEmparejar();
+    if (!res.ok) return aviso('error', r.error || 'No se pudo importar la lista.');
+    const p = await fetch('/api/perfil', { cache:'no-store' }).then(x => x.json());
+    if (!hayCambiosLocales()) aplicarRemoto(p.revision, p.listas);
+    irALista(r.lista);
+    aviso('ok', r.pendientes
+      ? `Lista «${r.nombre}» importada. ${r.pendientes === 1 ? '1 tecla queda bloqueada' : `${r.pendientes} teclas quedan bloqueadas`} hasta que la apruebes en Compás del PC.`
+      : `Lista «${r.nombre}» importada.`, { ms:9000 });
+  } catch { aviso('error', 'No se pudo enviar el archivo al PC. Comprueba la conexión.'); }
+}
 
 function aplicarRemoto(revision, listas){
   servidor.revision = revision;

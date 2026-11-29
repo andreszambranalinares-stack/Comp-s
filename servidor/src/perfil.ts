@@ -29,6 +29,7 @@ export interface Tecla {
   id: string;
   type: 'macro' | 'toggle' | 'folder' | 'list';
   image?: string | null;
+  pendiente?: true;
   pages?: Pagina[] | null;
   macros: { tap: z.infer<typeof Macro>; longPress: z.infer<typeof Macro> | null };
   alt?: z.infer<typeof Alt> | null;
@@ -51,6 +52,8 @@ const Tecla: z.ZodType<Tecla> = z.lazy(() => z.looseObject({
   state: z.union([z.literal(0), z.literal(1)]).optional(),
   target: id.nullable().optional(),
   pages: z.array(Pagina).max(100).nullable().optional(),
+  // Importada y aún sin aprobar en el PC: no se ejecuta (CA-11).
+  pendiente: z.literal(true).optional(),
 })) as unknown as z.ZodType<Tecla>;
 const Pagina: z.ZodType<Pagina> = z.lazy(() => z.record(posicion, Tecla)) as unknown as z.ZodType<Pagina>;
 
@@ -112,6 +115,12 @@ export function revisar(nuevas: Lista[], actuales: Lista[]): Problema {
       const [f, c] = rc.split('-').map(Number) as [number, number];
       if (f >= l.rows || c >= l.cols) return { codigo: 400, error: `Hay una tecla fuera de la rejilla de «${l.name}».` };
     }
+  }
+  // Una tecla pendiente de aprobar solo deja de estarlo desde el PC.
+  const pendientesAntes = new Set<string>();
+  for (const l of actuales) for (const k of teclas(l.pages as Pagina[])) if (k.pendiente) pendientesAntes.add(k.id);
+  for (const l of nuevas) for (const k of teclas(l.pages as Pagina[])) {
+    if (pendientesAntes.has(k.id) && !k.pendiente) return { codigo: 403, error: 'Las teclas importadas solo se aprueban desde Compás del PC.' };
   }
   // Un paso solo del PC puede seguir ahí (la tablet lo conserva), pero no aparecer ni cambiar.
   const previos = new Map<string, string>();

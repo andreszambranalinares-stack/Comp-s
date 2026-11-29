@@ -8,6 +8,7 @@ import { Datos } from './datos.ts';
 import { Emparejamiento } from './emparejamiento.ts';
 import { crearApp, type OpcionesApp } from './app.ts';
 import { AyudanteAHK } from './ayudante.ts';
+import { Copias } from './copias.ts';
 import { spawn } from 'node:child_process';
 
 const datosDir = asegurarCarpeta(carpetaDatos());
@@ -32,6 +33,15 @@ const { ips, dns } = nombresDelPC();
 const certs = prepararCertificados(datosDir, ips, dns);
 const datos = new Datos(join(datosDir, 'compas.db'));
 const emparejamiento = new Emparejamiento();
+const copias = new Copias(datos, datosDir);
+
+// Base dañada: no se pisa nada; se avisa y se puede restaurar una copia desde la ventana del PC.
+const salud = (datos.db.prepare('PRAGMA quick_check').get() as { quick_check: string }).quick_check;
+if (salud !== 'ok') console.log('\n  AVISO: la base de datos parece dañada. Abre la ventana del PC y restaura una copia.\n');
+else {
+  try { copias.diariaSiFalta(); } catch { console.log('  Aviso: no se pudo hacer la copia diaria (¿disco lleno?).'); }
+}
+setInterval(() => { try { copias.diariaSiFalta(); } catch { /* se reintenta en una hora */ } }, 60 * 60 * 1000).unref();
 const sockets = new Map<string, Set<WebSocket>>();
 const vistos = new Set<string>();
 
@@ -52,7 +62,7 @@ const ayudante = new AyudanteAHK();
 const abrirWeb = (url: string) => { spawn('explorer.exe', [url], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); };
 
 const comun: Omit<OpcionesApp, 'hosts'> = {
-  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb,
+  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias,
   autoridad: { pem: certs.autoridad, huella: certs.huella },
   direcciones: () => nombresDelPC().ips.filter(ip => ip !== '127.0.0.1').map(ip => `https://${ip}:${puertoTablet}`),
 };
