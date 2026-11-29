@@ -1453,7 +1453,7 @@ async function conectar(){
   } catch { return reconectarLuego(); }
   const ws = new WebSocket(`wss://${location.host}/ws`);
   servidor.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.3.0' }));
+  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.4.0' }));
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === 'snapshot') {

@@ -11,10 +11,20 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | 0 | Maqueta táctil con estilo y editor | Aprobada en el móvil, falta la tablet |
 | 1 | Servidor, certificado y emparejamiento | Hecha, emparejada en la tablet |
 | 2 | Listas, teclas, imágenes y edición | Hecha y probada en la tablet |
-| 3 | Motor, pasos y seguridad de edición | Hecha, falta probar en la tablet |
-| 4 | Importación, instalador y copias | Pendiente |
+| 3 | Motor, pasos y seguridad de edición | Hecha y probada con Windows real |
+| 4 | Importación, instalador y copias | Hecha, falta instalar con doble clic |
 
-## Arrancar Compás (fase 1)
+## Instalar Compás
+
+```sh
+npm install
+npm run preparar
+npm run paquete
+```
+
+Después, doble clic en `dist\Compás\Instalar Compás.cmd`. Compás queda en la bandeja del sistema y arranca con Windows. Detalles en [dist/Compás/LEEME.txt](servidor/instalador/LEEME.txt).
+
+## Arrancar Compás en desarrollo
 
 Necesitas Node 22.13 o posterior.
 

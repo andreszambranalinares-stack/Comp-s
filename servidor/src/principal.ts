@@ -9,9 +9,25 @@ import { Emparejamiento } from './emparejamiento.ts';
 import { crearApp, type OpcionesApp } from './app.ts';
 import { AyudanteAHK } from './ayudante.ts';
 import { Copias } from './copias.ts';
+import { Motor } from './motor.ts';
+import { writeFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 
 const datosDir = asegurarCarpeta(carpetaDatos());
+
+// «--solo-copia <motivo>»: hace una copia de la base de datos y sale (lo usa el instalador antes de actualizar).
+const iCopia = process.argv.indexOf('--solo-copia');
+if (iCopia > 0) {
+  const { existsSync } = await import('node:fs');
+  if (existsSync(join(datosDir, 'compas.db'))) {
+    const d = new Datos(join(datosDir, 'compas.db'));
+    const c = new Copias(d, datosDir).hacer((process.argv[iCopia + 1] ?? 'manual') as 'antes-de-actualizar');
+    d.cerrar();
+    console.log(`Copia hecha: ${c.nombre}`);
+  } else console.log('No hay datos que copiar.');
+  process.exit(0);
+}
+
 const ajustes = leerAjustes(datosDir);
 
 // Una sola instancia: si ya hay un Compás respondiendo, no se arranca otro en puertos distintos.
@@ -61,8 +77,17 @@ const ayudante = new AyudanteAHK();
 // La web se abre con el navegador predeterminado. La dirección va como argumento, sin pasar por una shell.
 const abrirWeb = (url: string) => { spawn('explorer.exe', [url], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); };
 
+const motor = new Motor({
+  ayudante, abrirWeb,
+  enviar: (dispositivo, m) => {
+    const texto = JSON.stringify(m);
+    for (const s of sockets.get(dispositivo) ?? []) if (s.readyState === s.OPEN) s.send(texto);
+  },
+  registro: (msg, datosReg) => console.log(JSON.stringify({ msg, ...datosReg })),
+});
+
 const comun: Omit<OpcionesApp, 'hosts'> = {
-  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias,
+  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias, motor,
   autoridad: { pem: certs.autoridad, huella: certs.huella },
   direcciones: () => nombresDelPC().ips.filter(ip => ip !== '127.0.0.1').map(ip => `https://${ip}:${puertoTablet}`),
 };
@@ -102,6 +127,14 @@ console.log(`
   ${AyudanteAHK.disponible() ? 'Motor de macros listo (AutoHotkey).' : 'Aviso: falta AutoHotkey. Ejecuta «npm run preparar» para que las macros funcionen.'}
 `);
 
-const cerrar = async () => { ayudante.cerrar(); await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0); };
+// El icono de la bandeja lee este archivo para saber dónde está la ventana del PC.
+const rutaMarcha = join(datosDir, 'en-marcha.json');
+writeFileSync(rutaMarcha, JSON.stringify({ pid: process.pid, puertoPC, puertoTablet, version: VERSION }));
+
+const cerrar = async () => {
+  try { rmSync(rutaMarcha, { force: true }); } catch { /* da igual */ }
+  ayudante.cerrar(); await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0);
+};
 process.on('SIGINT', cerrar);
+process.on('SIGBREAK', cerrar);
 process.on('SIGTERM', cerrar);

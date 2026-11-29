@@ -1,6 +1,6 @@
 {
   "name": "compas",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Panel táctil de macros para controlar un PC con Windows desde una tablet",
   "type": "module",
@@ -9,9 +9,12 @@
   },
   "scripts": {
     "preparar": "node servidor/scripts/preparar-autohotkey.mjs",
+    "paquete": "node servidor/scripts/empaquetar.mjs",
+    "icono": "node servidor/scripts/crear-icono.mjs",
     "inicio": "node servidor/src/principal.ts --datos datos-dev",
     "prueba": "node --test --test-timeout=30000 --experimental-test-isolation=none \"servidor/test/*.test.ts\"",
     "prueba:real": "node --test --test-concurrency=1 --test-timeout=60000 --experimental-test-isolation=none \"servidor/test/real/*.real.ts\"",
+    "prueba:larga": "node --expose-gc servidor/test/larga/aguante.ts",
     "tipos": "tsc --noEmit -p servidor",
     "doc": "markdownlint-cli2",
     "comprobar": "npm run tipos && npm run prueba && npm run doc"

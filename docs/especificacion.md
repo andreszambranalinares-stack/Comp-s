@@ -435,7 +435,7 @@ Windows 10 dejó de recibir actualizaciones gratuitas en octubre de 2025. Compá
 
 ### Instalación
 
-- Instalador para Windows 10 y 11 con el servidor, Node y el ayudante incluidos.
+- Instalador para Windows 10 y 11 con el servidor, Node y el ayudante incluidos, para el usuario actual y sin administrador ([decisión 0006](decisiones/0006-instalador-y-bandeja.md)).
 - Icono en la bandeja: abrir, emparejar, parar macros, pausar y salir.
 - Arranque con la sesión, desactivable.
 - Datos en `%LOCALAPPDATA%\Compás`.

@@ -39,6 +39,8 @@ export interface OpcionesApp {
   /** Quien pulsa las teclas en Windows (AutoHotkey) y cómo se abren las webs. En pruebas, falsos. */
   ayudante: Ayudante;
   abrirWeb: (url: string) => void;
+  /** Motor compartido por las dos apps (la del PC lo para y lo pausa). Si falta, la tablet crea uno. */
+  motor?: Motor;
   /** Copias de seguridad (la ventana del PC las lista, crea y restaura). */
   copias?: Copias;
   /** Conexiones abiertas por tablet. Se comparte entre las dos apps para poder revocar desde el PC. */
@@ -149,7 +151,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     const texto = JSON.stringify(m);
     for (const s of sockets.get(dispositivo) ?? []) if (s.readyState === s.OPEN) s.send(texto);
   };
-  const motor = new Motor({
+  const motor = o.motor ?? new Motor({
     ayudante: o.ayudante,
     abrirWeb: o.abrirWeb,
     enviar: enviarA,
@@ -309,6 +311,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
 
   app.get('/api/pc/estado', { preHandler: soloPC }, async () => ({
     version: VERSION,
+    pausado: o.motor?.pausado ?? false,
     codigo: o.emparejamiento.estado(),
     direcciones: o.direcciones(),
     huella: o.autoridad.huella,
@@ -316,6 +319,16 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   }));
 
   app.post('/api/pc/codigo', { preHandler: soloPC }, async () => o.emparejamiento.nuevo());
+
+  // Para el icono de la bandeja.
+  app.post('/api/pc/parar', { preHandler: soloPC }, async () => { o.motor?.cancelar('pc', 'todas'); return { ok: true }; });
+  app.post('/api/pc/pausa', { preHandler: soloPC }, async (req, reply) => {
+    const p = z.object({ pausado: z.boolean() }).safeParse(req.body);
+    if (!p.success || !o.motor) return reply.code(400).send({ error: 'Petición no válida' });
+    o.motor.pausado = p.data.pausado;
+    if (p.data.pausado) o.motor.cancelar('pc', 'todas');
+    return { pausado: o.motor.pausado };
+  });
 
   app.get('/api/pc/copias', { preHandler: soloPC }, async () => ({ carpeta: o.copias?.carpeta ?? null, copias: o.copias?.lista() ?? [] }));
   app.post('/api/pc/copias', { preHandler: soloPC }, async (_req, reply) => {

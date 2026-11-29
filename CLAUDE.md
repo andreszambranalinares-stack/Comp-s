@@ -27,6 +27,8 @@ docs/                Especificación, tareas y decisiones
 | --- | --- |
 | `npm run preparar` | Descarga AutoHotkey v2 portátil en `herramientas/` (una vez) |
 | `npm run inicio` | Arranca Compás. Ventana del PC en `http://localhost:8444` |
+| `npm run paquete` | Crea `dist/Compás/` y el `.zip` instalable (Node y AutoHotkey incluidos) |
+| `npm run prueba:larga -- <min>` | Prueba de aguante (CA-08). 480 minutos son las 8 horas de la especificación |
 | `npm run prueba` | Pruebas, incluidas las de navegador con Playwright (`npx playwright install chromium` la primera vez) |
 | `npm run tipos` | Comprobación de tipos |
 | `npm run doc` | Revisa los Markdown con markdownlint |
@@ -44,6 +46,7 @@ docs/                Especificación, tareas y decisiones
 - El panel nació de la maqueta: los cambios de interfaz se hacen en `servidor/web/panel.*`, no en `maqueta/`.
 - Nunca se construye código (AutoHotkey, PowerShell) juntando texto del usuario. Al ayudante solo le llegan órdenes de su lista cerrada, con los argumentos en hexadecimal.
 - Las pruebas usan `AyudanteFalso`: no pulsan teclas en el escritorio. Al ayudante real solo se le mandan órdenes inofensivas.
+- El instalador no se prueba desde aquí con rutas reales: la app de Claude redirige AppData. Usa `instalar.ps1 -Raiz <carpeta> -SinAccesos -Si`.
 - `npm run prueba:real` sí pulsa teclas de verdad. No se lanza mientras el usuario está usando el PC: una ventana suya (p. ej., Visual Studio) puede quitar el foco y recibir las teclas.
 - No se registran tokens, códigos ni texto de macros (CA-14).
 - Nada de recursos de terceros en tiempo de ejecución: fuentes e iconos van incluidos.

@@ -67,6 +67,9 @@ export class Motor {
 
   get ocupado(): boolean { return !!this.actual; }
 
+  /** En pausa (desde el icono de la bandeja) no se acepta ninguna macro nueva. */
+  pausado = false;
+
   /** Pide ejecutar una lista de pasos. Devuelve false si se descarta (petición repetida). */
   pedir(dispositivo: string, req: string, tecla: string | null, pasosBrutos: Paso[], onError: 'stop' | 'continue'): boolean {
     // El mismo número de petición nunca se ejecuta dos veces (p. ej., un reintento tras reconectar).
@@ -79,6 +82,7 @@ export class Motor {
     const base = { type: 'run.status' as const, run: randomUUID(), req, key: tecla };
     const rechazar = (error: string) => { this.o.enviar(dispositivo, { ...base, estado: 'rechazada', error }); return true; };
 
+    if (this.pausado) return rechazar('Compás está en pausa en el PC. Reanúdalo desde el icono de la bandeja.');
     for (const p of pasosBrutos) {
       const e = validarPaso(p);
       if (e) return rechazar(e);

@@ -1,0 +1,18 @@
+Compás para Windows
+===================
+
+Instalar o actualizar
+  Haz doble clic en «Instalar Compás.cmd». No hacen falta permisos de administrador.
+  - El programa va a %LOCALAPPDATA%\Programs\Compás y tus datos a %LOCALAPPDATA%\Compás.
+  - Al actualizar se hace antes una copia de tus listas. Si algo falla, se queda la versión anterior.
+  - Compás aparece en la bandeja del sistema (junto al reloj) y arranca solo con Windows.
+  - La primera vez, Windows puede preguntar si Node.js puede usar la red: permite solo «Redes privadas».
+
+Usar
+  Clic en el icono de la bandeja: abre la ventana del PC (emparejar tablets, aprobar teclas importadas,
+  copias de seguridad). Clic derecho: parar macros, pausar, arrancar con Windows y salir.
+
+Desinstalar
+  Menú Inicio › Compás › Desinstalar Compás. Te pregunta si conservar tus datos.
+
+Incluye Node.js y AutoHotkey v2 (versiones oficiales, comprobadas con su SHA-256), con sus licencias.
