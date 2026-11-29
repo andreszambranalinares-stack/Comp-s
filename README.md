@@ -9,7 +9,7 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | Fase | Entrega | Estado |
 | --- | --- | --- |
 | 0 | Maqueta táctil con estilo y editor | Aprobada en el móvil, falta la tablet |
-| 1 | Servidor, certificado y emparejamiento | Hecha, falta probar en la tablet |
+| 1 | Servidor, certificado y emparejamiento | Hecha, emparejada en la tablet |
 | 2 | Listas, teclas, imágenes y edición | Pendiente |
 | 3 | Motor, pasos y seguridad de edición | Pendiente |
 | 4 | Importación, instalador y copias | Pendiente |
@@ -27,7 +27,7 @@ La consola muestra la ventana del PC (`http://localhost:8444`), la dirección pa
 
 En la tablet:
 
-1. Instala el certificado `compas-autoridad.crt` (Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA).
+1. Instala el certificado `datos-dev/certificados/compas-autoridad.crt` (Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA).
 2. Abre en Brave la dirección que muestra el PC, por ejemplo `https://192.168.1.131:8443`.
 3. En el PC toca **Mostrar código** y escríbelo en la tablet.
 4. En Brave: menú › **Añadir a la pantalla de inicio**.

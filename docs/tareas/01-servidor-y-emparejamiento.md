@@ -30,10 +30,16 @@ Fuera del alcance: listas y teclas (fase 2), motor de macros (fase 3), icono en 
 | --- | --- | --- |
 | CA-04 | Sin emparejar no se lee ni se ejecuta nada | `servidor/test/fase1.test.ts` |
 
+## Lecciones
+
+- Chrome y Brave rechazan un `PrintableString` con tildes (`ERR_SSL_SERVER_CERT_BAD_FORMAT`) aunque Node y OpenSSL lo acepten. Los nombres del certificado van como `UTF8String` y hay una prueba que lo vigila.
+- La app de Claude para Windows redirige lo que se escribe en `AppData`. Por eso `npm run inicio` guarda en `datos-dev/`.
+- En la tablet no sirve `localhost`: hay que usar la IP del PC.
+
 ## Pendiente de probar en la tablet
 
-- [ ] Instalar el certificado y abrir la dirección en Brave sin avisos.
-- [ ] Emparejar con el código del PC.
+- [x] Instalar el certificado y abrir la dirección en Brave sin avisos (2026-11-29).
+- [x] Emparejar con el código del PC (2026-11-29).
 - [ ] Añadir a la pantalla de inicio y abrirla a pantalla completa.
 - [ ] Apagar y encender la WiFi: vuelve a «Conectado» en menos de 20 s.
 - [ ] La pantalla no se apaga mientras Compás está abierto.
