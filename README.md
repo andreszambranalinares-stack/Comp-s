@@ -14,6 +14,8 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 | 3 | Motor, pasos y seguridad de edición | Hecha y probada con Windows real |
 | 4 | Importación, instalador y copias | Hecha e instalada |
 | 5 | Editor de teclas en el PC, programas y scripts | Hecha, falta instalar la 0.5.0 |
+| 6 | Fluidez al deslizar y arrastrar | Ficha lista: [06-fluidez](docs/tareas/06-fluidez.md) |
+| 7 | Iconos de Lucide, logos de marcas e icono de programa | Ficha lista: [07-iconos](docs/tareas/07-iconos.md) |
 
 ## Instalar Compás
 
