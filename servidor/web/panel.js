@@ -7,6 +7,7 @@ const CLAVE = 'compas-panel-v1';   // solo ajustes de esta tablet
 const COLORES = [['Grafito','#262626'],['Azul','#1D4ED8'],['Rojo','#B91C1C'],['Verde','#166534'],['Violeta','#6D28D9'],['Naranja','#9A3412'],['Rosa','#9D174D']];
 const LOGO = '<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x=".5" y=".5" width="63" height="63" rx="14" fill="#000" stroke="#333"/><rect x="10" y="10" width="20" height="20" rx="5" fill="#1D4ED8"/><rect x="34" y="10" width="20" height="20" rx="5" fill="#262626"/><rect x="10" y="34" width="20" height="20" rx="5" fill="#262626"/><rect x="34.6" y="34.6" width="18.8" height="18.8" rx="4.7" fill="#B91C1C"/></svg>';
 const ICON = {
+  app:'M3 4h18v16H3zM3 9h18M7 6.5h.01M10 6.5h.01',
   play:'M7 4l13 8-13 8z', pause:'M7 4h3v16H7zM14 4h3v16h-3z', playpause:'M3 5l8 7-8 7zM15 5v14M20 5v14',
   next:'M5 4l10 8-10 8zM19 4v16', prev:'M19 4L9 12l10 8zM5 4v16',
   mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
@@ -56,6 +57,9 @@ const N_RATON = {left:'Clic izquierdo',right:'Clic derecho',middle:'Clic central
 const N_MEDIA = {playpause:'Reproducir o pausar',prev:'Anterior',next:'Siguiente',stop:'Detener'};
 const N_VOL = {up:'Subir',down:'Bajar',set:'Fijar',mute:'Silenciar',unmute:'Activar',toggle:'Alternar silencio de'};
 const UNIDAD = {ms:1, s:1000, min:60000};
+const N_MODO = {normal:'Normal', window:'Ventana nueva', private:'Privada'};
+// Apps del menú Inicio y navegadores del PC (GET /api/apps). Se piden al abrir un paso que las usa.
+const APPS = { datos:null, error:null, cargando:null, t:null };
 const N_SISTEMA = {lock:'Bloquear el PC', screenoff:'Apagar la pantalla', sleep:'Suspender', restart:'Reiniciar', shutdown:'Apagar'};
 // Suspender, reiniciar y apagar solo van en la pulsación larga o en una tecla con confirmación.
 const PELIGROSAS = new Set(['sleep','restart','shutdown']);
@@ -72,6 +76,7 @@ const PASOS = {
   window:{name:'Enfocar o cerrar ventana', icon:'window', def:()=>({action:'focus', program:''})},
   repeat:{name:'Repetir', icon:'repeat', def:()=>({times:2, count:1})},
   system:{name:'Windows', icon:'power', def:()=>({action:'lock'})},
+  app:{name:'Abrir app', icon:'app', def:()=>({app:'', name:''})},
   program:{name:'Abrir programa, archivo o carpeta', icon:'folder', pcOnly:true, def:()=>({path:'', args:''})},
   script:{name:'Ejecutar script', icon:'terminal', pcOnly:true, def:()=>({lang:'PowerShell', path:''})}
 };
@@ -364,7 +369,12 @@ function resumen(s){
       if (d.action === 'up' || d.action === 'down') return `${N_VOL[d.action]} ${t} ${num(d.value)} %`;
       return `${N_VOL[d.action]} ${t}`;
     }
-    case 'web': return d.url || 'Sin dirección';
+    case 'web': {
+      if (!d.browser) return d.url || 'Sin dirección';
+      const n = APPS.datos?.navegadores.find(x => x.clave === d.browser)?.nombre || d.browser;
+      return `${d.url || 'Sin dirección'} · ${n}${d.mode && d.mode !== 'normal' ? ' · ' + N_MODO[d.mode].toLowerCase() : ''}`;
+    }
+    case 'app': return d.app ? (d.name || d.app) : 'Sin app elegida';
     case 'wait': return `${num(d.amount)} ${d.unit}`;
     case 'waitwin': return d.program ? `Hasta que aparezca ${d.program} · máx. ${num(d.timeout)} s` : 'Sin programa';
     case 'window': return d.program ? `${d.action === 'focus' ? 'Enfocar' : 'Cerrar'} ${d.program}` : 'Sin programa';
@@ -386,7 +396,11 @@ function validar(s, pasos, i){
     case 'wait': { const ms = d.amount * (UNIDAD[d.unit] || 1); return (ms >= 10 && ms <= 600000) ? null : 'La espera tiene que estar entre 10 ms y 10 min.'; }
     case 'waitwin': if (!d.program?.trim()) return 'Escribe el programa, por ejemplo notepad.exe.'; return (d.timeout >= 1 && d.timeout <= 600) ? null : 'El tiempo máximo va de 1 a 600 s.';
     case 'window': return d.program?.trim() ? null : 'Escribe el programa, por ejemplo notepad.exe.';
-    case 'program': return /^([A-Za-z]:\\|\\\\)/.test(d.path || '') ? null : 'Elige el programa con «Examinar…» o escribe la ruta completa, por ejemplo C:\\Windows\\notepad.exe.';
+    case 'app': return d.app ? null : 'Elige una app de la lista.';
+    case 'program':
+      // Con un documento o acceso directo, Windows no pasa los argumentos.
+      if (/^([A-Za-z]:\\|\\\\)/.test(d.path || '') && d.args?.trim() && !/\.(exe|com)$/i.test(d.path.trim())) return 'Los argumentos solo funcionan con un programa .exe. Quítalos o elige el .exe del programa.';
+      return /^([A-Za-z]:\\|\\\\)/.test(d.path || '') ? null : 'Elige el programa con «Examinar…» o escribe la ruta completa, por ejemplo C:\\Windows\\notepad.exe.';
     case 'script':
       if (!/^([A-Za-z]:\\|\\\\)/.test(d.path || '')) return 'Elige el script con «Examinar…» o escribe su ruta completa.';
       return (d.lang === 'PowerShell' ? /\.ps1$/i : /\.ahk$/i).test(d.path) ? null : `Un script de ${d.lang} termina en ${d.lang === 'PowerShell' ? '.ps1' : '.ahk'}.`;
@@ -833,7 +847,11 @@ function pedirEditar(luego){
     dialogo({ titulo:'No se puede editar desde la tablet', cuerpo:`<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC. Está activado «Toda edición solo desde el PC». Puedes seguir usando las teclas con normalidad.</p></div>`, botones:[{ txt:'Entendido', cls:'primario' }] });
     return;
   }
-  const entrar = () => { ui.editando = true; render(); luego?.(); };
+  const entrar = () => {
+    ui.editando = true; render(); luego?.();
+    // Solo un aviso: no da permisos. Programas y scripts se editan en la ventana del PC.
+    if (servidor.enEstePC && !servidor.pc && servidor.ventanaPC) aviso('info', 'Estás en el propio PC. Para abrir programas y scripts, edita desde la ventana del PC.', { accion:'Abrir', ms:12000, fn:() => { location.href = servidor.ventanaPC; } });
+  };
   if (S.settings.pin) {
     dialogo({ titulo:'Escribe el PIN para editar', cuerpo:`<div class="campo"><label for="pin-in">PIN de edición</label><input id="pin-in" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div><p class="err" id="pin-err" hidden></p>`,
       botones:[{ txt:'Cancelar' }, { txt:'Editar', cls:'primario', fn:v => {
@@ -1342,7 +1360,19 @@ function formPaso(s){
     case 'volume': return `${seg('target', [['vol','Volumen'],['mic','Micrófono']], 'Qué controla')}
       ${sel('action', [['up','Subir'],['down','Bajar'],['set','Fijar un nivel'],['mute','Silenciar'],['unmute','Activar'],['toggle','Alternar silencio']], 'Acción')}
       ${d.action === 'set' ? numero('value', 'Nivel (%)', 0, 100) : (d.action === 'up' || d.action === 'down') ? numero('value', 'Cantidad (%)', 1, 100) : ''}`;
-    case 'web': return inp('url', 'Dirección', 'type="url" inputmode="url" autocomplete="off" placeholder="https://"');
+    case 'web': {
+      if (!APPS.datos && !APPS.cargando) cargarApps();
+      const navs = APPS.datos?.navegadores || [], nav = navs.find(n => n.clave === d.browser);
+      const ops = [['', 'Predeterminado'], ...navs.map(n => [n.clave, n.nombre])];
+      if (d.browser && !nav) ops.push([d.browser, `${d.browser} (ya no está en este PC)`]);
+      const modos = nav?.opciones || ['normal'];
+      return `${inp('url', 'Dirección', 'type="url" inputmode="url" autocomplete="off" placeholder="https://"')}
+        ${sel('browser', ops, 'Abrir con')}
+        ${d.browser && modos.length > 1 ? seg('mode', modos.map(m => [m, N_MODO[m]]), 'Cómo') : ''}`;
+    }
+    case 'app': return `<div class="campo"><label for="p-${id}-buscar">Buscar app</label><input id="p-${id}-buscar" data-apps="${id}" type="search" autocomplete="off" spellcheck="false" placeholder="Spotify, Claude, Discord…" value="${esc(ui.editor.buscaApp || '')}"></div>
+      <div class="sel-apps" data-rejilla="${id}" role="listbox" aria-label="Apps del PC">${rejillaApps(s)}</div>
+      <p class="nota">Apps del menú Inicio del PC, también las de la Microsoft Store. Se abren como desde Inicio, sin argumentos.</p>`;
     case 'wait': return `<div class="dos">${numero('amount', 'Cantidad', 0, 600000)}${seg('unit', [['ms','ms'],['s','s'],['min','min']], 'Unidad')}</div><p class="nota">De 10 ms a 10 min.</p>`;
     case 'waitwin': return `${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}${numero('timeout', 'Tiempo máximo (s)', 1, 600)}<p class="nota">Si la ventana no aparece a tiempo, el paso falla.</p>`;
     case 'window': return `${seg('action', [['focus','Enfocar'],['close','Cerrar']], 'Acción')}${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}`;
@@ -1452,7 +1482,7 @@ function cuentaAtras(fn, texto = 'Pon delante la ventana donde quieres probar la
   document.body.append(el); el.querySelector('button').focus();
 }
 function dialogoAnadirPaso(){
-  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Ventanas y web', ['web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Windows', ['system']], ['Solo desde el PC', ['program','script']]];
+  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Apps, ventanas y web', ['app','web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Windows', ['system']], ['Solo desde el PC', ['program','script']]];
   const capa = dialogo({ titulo:'Añadir paso',
     cuerpo:grupos.map(([n, ts]) => `<h3 class="grupo">${n}</h3><div class="tipos">${ts.map(t => { const P = PASOS[t]; return `<button class="tipo-paso" data-d="${t}" ${bloqueadoPC(t) ? 'disabled' : ''}>${svg(P.icon)}<span>${P.name}</span>${P.pcOnly ? svg('lock', 'candado') : ''}</button>`; }).join('')}</div>`).join('') +
       (servidor.pc ? '' : `<p class="nota">${svg('lock')}<span>Esto solo se puede editar desde el PC. Así, quien tenga la tablet no puede crear órdenes nuevas que abran programas en tu ordenador.</span></p>`),
@@ -1464,6 +1494,39 @@ function dialogoAnadirPaso(){
       m.steps.push(s); ui.editor.abierto = s.id; capa.cerrar(); asegurarConfirmacion(); renderEditor();
       $(`.paso[data-sid="${s.id}"]`)?.scrollIntoView({ block:'nearest' });
     } });
+}
+async function cargarApps(){
+  if (APPS.cargando) return APPS.cargando;
+  APPS.cargando = (async () => {
+    try {
+      const r = await fetch('/api/apps', { cache:'no-store' }); const j = await r.json().catch(() => ({}));
+      if (r.ok) { APPS.datos = j; APPS.ordenadas = null; APPS.error = null; } else APPS.error = j.error || 'No se pudo leer la lista de apps del PC.';
+    } catch { APPS.error = 'No se pudo hablar con Compás del PC.'; }
+    finally { APPS.cargando = null; }
+    pintarApps();
+  })();
+  return APPS.cargando;
+}
+// Repinta las rejillas abiertas y, mientras falten iconos (o la lista), vuelve a pedirla cada 5 s.
+function pintarApps(){
+  clearTimeout(APPS.t);
+  const rejillas = $$('[data-rejilla]');
+  for (const g of rejillas) { const s = pasoPorId(g.dataset.rejilla); if (s) g.innerHTML = rejillaApps(s); }
+  for (const el of $$('.paso[data-sid]')) { const s = pasoPorId(el.dataset.sid); const sum = $(`[data-sum="${el.dataset.sid}"]`); if (s && sum) sum.textContent = resumen(s); }
+  if (ui.editor && $('select[data-sf="browser"]') && APPS.datos && !$('select[data-sf="browser"]').options[1]) renderEditor();
+  if (rejillas.length && (!APPS.datos || APPS.datos.apps.some(a => !a.icono))) APPS.t = setTimeout(cargarApps, 5000);
+}
+function rejillaApps(s){
+  if (!APPS.datos) { if (!APPS.cargando) cargarApps(); return `<p class="nota">${esc(APPS.error || 'Cargando apps…')}</p>`; }
+  const q = sinTildes(ui.editor?.buscaApp || '');
+  let lista = APPS.ordenadas ||= [...APPS.datos.apps].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+  if (q) {
+    const empieza = [], contiene = [];
+    for (const a of lista) { const n = sinTildes(a.nombre); if (n.startsWith(q)) empieza.push(a); else if (n.includes(q)) contiene.push(a); }
+    lista = [...empieza, ...contiene];
+  }
+  if (!lista.length) return '<p class="nota">Ninguna app coincide con la búsqueda.</p>';
+  return lista.slice(0, 60).map(a => `<button type="button" class="app-op" role="option" aria-selected="${s.data.app === a.id}" data-act="app-elegir" data-sid="${s.id}" data-id="${esc(a.id)}">${a.icono ? `<img src="${a.icono}" alt="" width="32" height="32" loading="lazy">` : svg('app')}<span>${esc(a.nombre)}</span></button>`).join('');
 }
 // Si la pulsación corta suspende, reinicia o apaga sin confirmación, se la pone (y se avisa).
 function asegurarConfirmacion(){
@@ -1667,6 +1730,22 @@ const A = {
       aviso(r.pequeno ? 'aviso' : 'ok', r.pequeno ? 'Ese programa solo trae un icono pequeño (32 px): en la tecla puede verse borroso.' : 'Icono del programa puesto en la tecla.');
     } catch { aviso('error', 'No se pudo hablar con Compás del PC.'); if (ui.editor === e) renderEditor(); }
   },
+  'app-elegir':async el => {
+    const e = ui.editor, s = pasoPorId(el.dataset.sid), a = APPS.datos?.apps.find(x => x.id === el.dataset.id);
+    if (!e || !s || !a) return;
+    s.data.app = a.id; s.data.name = a.nombre.slice(0, 60); delete e.errores[s.id];
+    const asp = aspecto(e.d), ponerImagen = !asp.image && !asp.icon;
+    if (!asp.label) asp.label = a.nombre.slice(0, 32);
+    renderEditor();
+    if (!ponerImagen) return;
+    // Sin imagen ni icono, la tecla toma el icono grande de la app.
+    try {
+      const res = await fetch('/api/apps/imagen', { method:'POST', headers:CABECERAS, body:JSON.stringify({ app:a.id }) });
+      const r = await res.json().catch(() => ({}));
+      if (ui.editor !== e || !res.ok) return;
+      const asp2 = aspecto(e.d); if (!asp2.image && !asp2.icon) { asp2.image = r.url; renderEditor(); }
+    } catch { /* la tecla se queda sin imagen */ }
+  },
   'img-elegir':() => $('#f-img')?.click(),
   'img-quitar':() => { aspecto(ui.editor.d).image = null; renderEditor(); },
   'rec-ajuste':el => { const r = ui.editor.recorte; r.ajuste = el.dataset.v; r.ox = 0; r.oy = 0; r.zoom = 1; renderEditor(); },
@@ -1742,6 +1821,7 @@ document.addEventListener('input', e => {
   if (t.id === 'f-color-libre') { aspecto(ed.d).color = t.value.toUpperCase(); vista(); return; }
   if (t.id === 'zoom') { ed.recorte.zoom = +t.value; dibujarRecorte(); return; }
   if (t.id === 'ic-buscar') { ed.busca = t.value; ed.limite = 0; pintarSelector(); return; }
+  if (t.dataset.apps) { ed.buscaApp = t.value; const g = $(`[data-rejilla="${t.dataset.apps}"]`), s = pasoPorId(t.dataset.apps); if (g && s) g.innerHTML = rejillaApps(s); return; }
   if (t.id === 'f-prog') { ed.progRuta = t.value.trim(); const b = $('[data-act="prog-icono"]'); if (b) b.disabled = !ed.progRuta; return; }
   if (t.dataset.sf && t.tagName !== 'SELECT') {
     const s = pasoPorId(t.dataset.sid); if (!s) return;
@@ -1763,7 +1843,7 @@ document.addEventListener('change', e => {
     else if (s && c) { s.data.mods = [...c[1]]; s.data.key = c[2]; delete ed.errores[s.id]; }
     renderEditor(); return;
   }
-  if (t.tagName === 'SELECT' && t.dataset.sf) { const s = pasoPorId(t.dataset.sid); if (s) { s.data[t.dataset.sf] = t.value; delete ed.errores[s.id]; } asegurarConfirmacion(); renderEditor(); }
+  if (t.tagName === 'SELECT' && t.dataset.sf) { const s = pasoPorId(t.dataset.sid); if (s) { s.data[t.dataset.sf] = t.value; delete ed.errores[s.id]; if (s.type === 'web' && t.dataset.sf === 'browser') { if (t.value) s.data.mode = 'normal'; else { delete s.data.browser; delete s.data.mode; } } } asegurarConfirmacion(); renderEditor(); }
 });
 document.addEventListener('keydown', e => {
   reiniciarAtenuar();
@@ -1903,6 +1983,7 @@ async function conectar(){
     if (!e.emparejado) return irAEmparejar();
     servidor.dispositivo = e.dispositivo;
     servidor.pc = !!e.pc;
+    servidor.enEstePC = !!e.enEstePC; servidor.ventanaPC = e.ventanaPC || null;
     if (e.iconos) cargarIconos(e.iconos);
     document.documentElement.classList.toggle('en-pc', servidor.pc);
   } catch { return reconectarLuego(); }

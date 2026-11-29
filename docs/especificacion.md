@@ -240,6 +240,7 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 - Iconos de Lucide (unos 2400) con buscador en español e inglés y los 24 últimos usados.
 - Logos de Simple Icons (unos 3400), con un botón para poner a la tecla el color de la marca. Cada logo pertenece a su marca.
 - Desde el PC, el icono de un programa (`.exe`, acceso directo o documento) a 256 px, guardado como imagen de la tecla.
+- Desde la tablet y desde el PC, el icono de una app del menú Inicio, a 256 px, al elegirla en «Abrir app».
 - Los iconos y logos se pintan con el color del texto de la tecla, así que siempre contrastan con el fondo.
 - La tecla guarda `lucide:<nombre>` o `marca:<slug>`. Los nombres de la 0.5 se siguen leyendo y pasan al nuevo al guardar.
 
@@ -255,7 +256,8 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 | Ratón | Clic, rueda o posición | Tablet y PC |
 | Multimedia | Reproducir, pausa, anterior y siguiente | Tablet y PC |
 | Volumen y micrófono | Subir, bajar, fijar o silenciar | Tablet y PC |
-| Abrir web | Dirección `http` o `https` | Tablet y PC |
+| Abrir app | App del menú Inicio, también de la Store, elegida de la lista del PC. Sin argumentos | Tablet y PC |
+| Abrir web | Dirección `http` o `https`, y navegador: el predeterminado o uno de los que Windows tiene registrados. Ventana nueva o privada si el navegador lo admite | Tablet y PC |
 | Esperar tiempo | De 10 ms a 10 min | Tablet y PC |
 | Esperar ventana | Programa (`.exe`) y tiempo máximo | Tablet y PC |
 | Enfocar o cerrar ventana | Programa | Tablet y PC |
@@ -412,7 +414,7 @@ Compás puede escribir y abrir programas en tu PC. Se trata como una herramienta
 | Espiar la red | HTTPS y WSS |
 | Web maliciosa abierta en el PC | Comprobar `Origin` y `Host`; sin CORS abierto |
 | Perfil importado | Macros desactivadas hasta revisarlas |
-| Abrir programas desde la tablet | Esas rutas solo se editan en el PC |
+| Abrir programas desde la tablet | Las rutas y los argumentos solo se editan en el PC. La tablet solo elige apps y navegadores de las listas del PC, que los comprueba al guardar y al ejecutar |
 | Texto sensible | No se registra. No guardes contraseñas en macros |
 
 Un atajo como `Win+R` seguido de texto puede abrir programas. Por eso **un dispositivo emparejado equivale a tener acceso al teclado**. Se puede activar «Toda edición solo desde el PC», recomendado si compartes la tablet.
@@ -477,7 +479,7 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-07 | Reconecta en menos de 20 s tras recuperar la red |
 | CA-08 | 8 horas de uso sin bloqueos ni reinicios manuales |
 | CA-09 | Exportar, borrar e importar recupera la lista y sus imágenes |
-| CA-10 | La tablet no puede crear ni cambiar rutas ni scripts |
+| CA-10 | La tablet no puede crear ni cambiar rutas, argumentos ni scripts, ni abrir apps que no estén en el menú Inicio del PC |
 | CA-11 | Una macro importada no corre sin aprobación en el PC |
 | CA-12 | Ninguna rejilla ofrecida tiene teclas de menos de 96 px |
 | CA-13 | Borrar una tecla se puede deshacer |
@@ -494,6 +496,13 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-24 | El icono de un `.exe` se guarda a 512 px y no se ve pixelado |
 | CA-25 | Los iconos funcionan sin internet |
 | CA-26 | El servidor rechaza nombres de icono que no existen o con caracteres raros |
+| CA-27 | La lista de apps incluye las de la Store y llega a la tablet sin rutas de `.exe` |
+| CA-28 | Un paso «Abrir app» manda `abrir-app` con su id y nada más |
+| CA-29 | La tablet no puede guardar ni ejecutar una app que no esté en la lista |
+| CA-30 | Buscar «spo» muestra Spotify la primera, en menos de 100 ms, con 230 apps |
+| CA-31 | Una web se abre en el navegador elegido, con sus opciones y la dirección normalizada |
+| CA-32 | Una clave de navegador inventada se rechaza al guardar, y una que desaparece hace fallar el paso con aviso |
+| CA-33 | Argumentos con un archivo que no es `.exe` se marcan antes de guardar |
 | CA-34 | Un atajo Win+L manda la orden `bloquear` y ninguna pulsación |
 | CA-35 | Cada acción del paso «Windows» manda su orden y nada más |
 | CA-36 | Con una ventana de administrador delante, un atajo falla con el aviso y se sueltan las teclas |

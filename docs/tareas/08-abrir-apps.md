@@ -1,6 +1,6 @@
 # 08. Abrir apps y elegir navegador
 
-Estado: propuesta del 2026-11-29, sin empezar. **Falta una decisión tuya** (abajo). Sale de la [hoja de ruta](../hoja-de-ruta.md#08-abrir-apps-y-elegir-navegador), revisada por el agente `mejoras`. Decisión: [0008](../decisiones/0008-abrir-apps-y-navegadores.md), propuesta.
+Estado: hecha el 2026-11-30 (pendiente del recorrido manual en el PC). Sale de la [hoja de ruta](../hoja-de-ruta.md#08-abrir-apps-y-elegir-navegador), revisada por el agente `mejoras`. Decisión: [0008](../decisiones/0008-abrir-apps-y-navegadores.md), aceptada.
 
 Para encargarla, cuando la decisión esté confirmada: «Implementa docs/tareas/08-abrir-apps.md».
 
@@ -21,7 +21,7 @@ Por qué no hace falta apartar las consolas:
 
 Alternativa, si prefieres ser más prudente: lista negra mínima por ejecutable (`cmd.exe`, `powershell.exe`, `powershell_ise.exe`, `pwsh.exe`, `bash.exe`, `wsl.exe`, Windows Terminal y «Ejecutar»). Cuesta poco, pero no cubre Python, Node ni las que instales después.
 
-- [ ] Confirmado por el usuario: ……
+- [x] Confirmado por el usuario el 2026-11-29: sí, sin excepciones.
 
 ## Contexto
 
@@ -168,9 +168,9 @@ Recorrido manual en el PC:
 
 ## Al terminar
 
-- [ ] Decisión pendiente confirmada y anotada en la 0008 (estado «aceptada»).
-- [ ] `npm run comprobar` sin errores.
-- [ ] Especificación y decisiones al día.
-- [ ] No se sube la versión de `package.json` ni se genera el paquete.
-- [ ] Commit en `main` con la identidad del usuario y el coautor de Claude.
+- [x] Decisión pendiente confirmada y anotada en la 0008 (estado «aceptada»).
+- [x] `npm run comprobar` sin errores.
+- [x] Especificación y decisiones al día.
+- [x] No se sube la versión de `package.json` ni se genera el paquete.
+- [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
 - [ ] Qué tiene que probar el usuario: recargar el panel, crear desde la tablet las teclas de Spotify y Claude, y una web en Opera GX.

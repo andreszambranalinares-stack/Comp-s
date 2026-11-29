@@ -1,5 +1,6 @@
 // Pasos de una macro: validación estricta de sus datos y traducción a órdenes del ayudante.
 import { z } from 'zod';
+import { ID_APP } from './apps.ts';
 
 // Nombres que usa la tablet → nombres de AutoHotkey.
 const MODS: Record<string, string> = { Ctrl: 'Ctrl', Alt: 'Alt', 'Mayús': 'Shift', Win: 'LWin' };
@@ -25,7 +26,14 @@ export const DatosPaso = {
   mouse: z.object({ action: z.enum(['left', 'right', 'middle', 'double', 'wheelUp', 'wheelDown', 'move']), x: num(-100000, 100000).optional(), y: num(-100000, 100000).optional(), amount: num(1, 50).optional() }),
   media: z.object({ action: z.enum(['playpause', 'prev', 'next', 'stop']) }),
   volume: z.object({ target: z.enum(['vol', 'mic']), action: z.enum(['up', 'down', 'set', 'mute', 'unmute', 'toggle']), value: num(0, 100).optional() }),
-  web: z.object({ url: z.string().max(2000).refine(u => { try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; } catch { return false; } }, 'La dirección debe empezar por http:// o https://.') }),
+  web: z.object({
+    url: z.string().max(2000).refine(u => { try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; } catch { return false; } }, 'La dirección debe empezar por http:// o https://.'),
+    // Clave del navegador en el registro de Windows («Opera GXStable»). Sin ella, el predeterminado.
+    browser: z.string().min(1).max(100).regex(/^[^\x00-\x1f\\/"]+$/).optional(),
+    mode: z.enum(['normal', 'window', 'private']).optional(),
+  }),
+  // App del menú Inicio, elegida de la lista del PC. Sin argumentos.
+  app: z.object({ app: z.string().regex(ID_APP, 'Elige una app de la lista.'), name: z.string().max(60) }),
   wait: z.object({ amount: num(0, 600000), unit: z.enum(['ms', 's', 'min']) }),
   waitwin: z.object({ program: programa, timeout: num(1, 600) }),
   window: z.object({ action: z.enum(['focus', 'close']), program: programa }),
@@ -44,7 +52,7 @@ export const NOMBRE_PASO: Record<TipoPaso, string> = {
   shortcut: 'Atajo', hold: 'Mantener o soltar tecla', text: 'Escribir texto', mouse: 'Ratón', media: 'Multimedia',
   volume: 'Volumen y micrófono', web: 'Abrir web', wait: 'Esperar tiempo', waitwin: 'Esperar ventana',
   window: 'Enfocar o cerrar ventana', repeat: 'Repetir', program: 'Abrir programa', script: 'Ejecutar script',
-  system: 'Windows',
+  system: 'Windows', app: 'Abrir app',
 };
 
 /** Acciones de Windows que solo pueden ir en la pulsación larga o en una tecla con confirmación. */

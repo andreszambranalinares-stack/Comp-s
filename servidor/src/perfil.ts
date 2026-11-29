@@ -3,13 +3,14 @@
 import { z } from 'zod';
 import { existeIcono } from './iconos.ts';
 import { esPeligroso } from './pasos.ts';
+import type { FuenteApps } from './apps.ts';
 
 export const MAX_PROFUNDIDAD = 3;       // carpetas dentro de carpetas
 export const REJILLA = { colsMin: 3, colsMax: 8, filasMin: 2, filasMax: 4 } as const;
 
 // Pasos que la tablet nunca puede crear ni cambiar (CA-10). Solo se editan en el PC.
 export const PASOS_SOLO_PC = new Set(['program', 'script']);
-const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system'] as const;
+const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system', 'app'] as const;
 
 const id = z.string().min(1).max(40).regex(/^[\w-]+$/);
 const color = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
@@ -117,10 +118,10 @@ function profundidad(paginas: Pagina[]): number {
   return m;
 }
 
-export type Problema = { codigo: 400 | 403; error: string } | null;
+export type Problema = { codigo: 400 | 403 | 503; error: string } | null;
 
 /** Reglas que el esquema no puede expresar: rejilla, carpetas, ids y pasos solo del PC. */
-export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false): Problema {
+export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false, apps?: FuenteApps): Problema {
   const ids = new Set<string>();
   for (const l of nuevas) {
     if (ids.has(l.id)) return { codigo: 400, error: 'Hay dos listas con el mismo identificador.' };
@@ -138,6 +139,20 @@ export function revisar(nuevas: Lista[], actuales: Lista[], esPC = false): Probl
   // Suspender, reiniciar y apagar necesitan confirmación o pulsación larga, también desde el PC.
   for (const l of nuevas) for (const k of teclas(l.pages as Pagina[])) {
     if (faltaConfirmacion(k)) return { codigo: 400, error: MENSAJE_CONFIRMACION };
+  }
+  // Apps y navegadores nuevos o cambiados tienen que estar en las listas del PC (CA-29, CA-32).
+  // Los que ya estaban tal cual no se miran: desinstalar una app no impide guardar el resto.
+  if (apps) {
+    const antes = new Map<string, string>();
+    for (const [s] of pasos(actuales)) antes.set(s.id, JSON.stringify([s.type, s.data]));
+    for (const [s] of pasos(nuevas)) {
+      const browser = s.type === 'web' ? s.data.browser as string | undefined : undefined;
+      if ((s.type !== 'app' && !browser) || antes.get(s.id) === JSON.stringify([s.type, s.data])) continue;
+      const l = apps.lista();
+      if (!l) return { codigo: 503, error: 'Aún estoy leyendo las apps del PC. Vuelve a intentarlo en unos segundos.' };
+      if (s.type === 'app' && !l.apps.some(a => a.id === s.data.app)) return { codigo: 400, error: 'Esa app no está en el menú Inicio del PC. Elige otra de la lista.' };
+      if (browser && !l.navegadores.some(n => n.clave === browser)) return { codigo: 400, error: 'Ese navegador no está en el PC. Elige otro de la lista.' };
+    }
   }
   // El PC puede crear pasos de programas y scripts y aprobar teclas importadas.
   if (esPC) return null;

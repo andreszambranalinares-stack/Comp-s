@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { ErrorAyudante, type Ayudante } from './ayudante.ts';
 import { ErrorLanzador, type Lanzador } from './lanzador.ts';
+import { argumentosWeb, type FuenteApps, type ModoWeb } from './apps.ts';
 import { ACCIONES_CON_CUENTA, aplanar, msEspera, NOMBRE_PASO, ORDEN_SISTEMA, teclaAhk, teclaMod, trozosTexto, validarPaso, type Paso } from './pasos.ts';
 
 export const MAX_COLA = 5;
@@ -45,7 +46,10 @@ interface Trabajo {
 export interface OpcionesMotor {
   ayudante: Ayudante;
   enviar: (dispositivo: string, estado: Estado) => void;
-  abrirWeb: (url: string) => void;
+  /** Abre una web: con el predeterminado o, si se indica, con ese navegador y sus argumentos. */
+  abrirWeb: (url: string, con?: { exe: string; args: string[] }) => void;
+  /** Apps del menú Inicio y navegadores del PC. Sin ella, «Abrir app» y los navegadores fallan con aviso. */
+  apps?: FuenteApps;
   /** Abre programas y ejecuta scripts. Si falta, esos pasos fallan con un aviso. */
   lanzar?: Lanzador;
   /** Registro sin datos de las macros (CA-14): solo tipos, cantidades y resultado. */
@@ -68,6 +72,9 @@ const MSG: Record<string, string> = {
   'ventana-elevada': 'La ventana de delante está abierta como administrador y Windows no deja mandarle teclas. Pon otra ventana delante o abre ese programa sin administrador.',
   'atajo-reservado': 'Windows no deja simular Ctrl+Alt+Supr. Para bloquear el PC usa el paso «Windows».',
   'windows-rechazo': 'Windows no lo permitió. Puede que una directiva del PC lo impida.',
+  'sin-apps': 'Este PC no puede abrir apps desde Compás.',
+  'app-no-existe': 'Esa app ya no está instalada. Elige otra en el editor.',
+  'app-no-valida': 'Esa app no es válida. Elige otra en el editor.',
   caducada: 'Windows tardó demasiado en responder. Vuelve a intentarlo.',
 };
 
@@ -244,8 +251,17 @@ export class Motor {
           throw e;
         }
         return;
-      case 'web':
-        this.o.abrirWeb(d.url);
+      case 'web': {
+        if (!d.browser) { this.o.abrirWeb(d.url); return; }
+        const nav = await this.buscar(l => l.navegadores.find(n => n.clave === d.browser));
+        if (!nav) throw new ErrorAyudante('navegador-no-existe');
+        // Nunca se abre en otro navegador sin avisar.
+        this.o.abrirWeb(d.url, { exe: nav.exe, args: argumentosWeb(nav.exe, (d.mode ?? 'normal') as ModoWeb, d.url) });
+        return;
+      }
+      case 'app':
+        if (!await this.buscar(l => l.apps.find(a => a.id === d.app))) throw new ErrorAyudante('app-no-existe');
+        await this.orden(t, 'abrir-app', [d.app]);
         return;
       case 'wait':
         await this.esperar(t, msEspera(d as unknown as Parameters<typeof msEspera>[0]));
@@ -286,6 +302,17 @@ export class Motor {
     }
   }
 
+/** Busca en la lista de apps del PC y, si no está, la vuelve a leer una vez. */
+  private async buscar<T>(f: (l: NonNullable<ReturnType<FuenteApps['lista']>>) => T | undefined): Promise<T | undefined> {
+    if (!this.o.apps) throw new ErrorAyudante('sin-apps');
+    const l = this.o.apps.lista();
+    const r = l ? f(l) : undefined;
+    if (r) return r;
+    await this.o.apps.leer(true);
+    const l2 = this.o.apps.lista();
+    return l2 ? f(l2) : undefined;
+  }
+
   private mensaje(e: unknown, p: Paso | null): string {
     const codigo = e instanceof ErrorAyudante || e instanceof ErrorLanzador ? e.codigo : 'desconocido';
     const prog = (p?.data as { program?: string } | undefined)?.program ?? 'el programa';
@@ -293,6 +320,7 @@ export class Motor {
       case 'sin-ventana': return `No hay ninguna ventana de ${prog} abierta.`;
       case 'no-se-pudo-enfocar': return `Windows no dejó poner delante ${prog}. Suele pasar si está abierto como administrador.`;
       case 'ventana-no-aparece': return `${prog} no apareció a tiempo.`;
+      case 'navegador-no-existe': return `${(p?.data as { browser?: string } | undefined)?.browser ?? 'Ese navegador'} ya no está en este PC. Elige otro navegador en el paso.`;
     }
     return MSG[codigo] ?? 'Windows no aceptó el paso. Vuelve a intentarlo.';
   }

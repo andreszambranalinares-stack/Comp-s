@@ -1,6 +1,6 @@
 # 0008. Abrir apps del menú Inicio y elegir navegador
 
-Fecha: 2026-11-29. Estado: aceptada, sin implementar (ficha [08](../tareas/08-abrir-apps.md)). El 2026-11-29 el usuario confirmó que la tablet puede crear pasos «Abrir app» con cualquier app de la lista, consolas incluidas.
+Fecha: 2026-11-29. Estado: aceptada, implementada el 2026-11-30 (ficha [08](../tareas/08-abrir-apps.md)). El 2026-11-29 el usuario confirmó que la tablet puede crear pasos «Abrir app» con cualquier app de la lista, consolas incluidas.
 
 ## Contexto
 

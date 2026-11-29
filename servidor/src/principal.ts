@@ -2,6 +2,7 @@
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
+import { AppsWindows } from './apps.ts';
 import { asegurarCarpeta, carpetaDatos, leerAjustes, nombresDelPC, PUERTO_INICIAL, VERSION } from './config.ts';
 import { prepararCertificados } from './certificado.ts';
 import { Datos } from './datos.ts';
@@ -79,10 +80,18 @@ let puertoPC = puertoTablet + 1;
 
 const ayudante = new AyudanteAHK();
 // La web se abre con el navegador predeterminado. La dirección va como argumento, sin pasar por una shell.
-const abrirWeb = (url: string) => { spawn('explorer.exe', [url], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); };
+// Con navegador elegido: su .exe con las opciones y la dirección normalizada, también sin shell.
+const abrirWeb = (url: string, con?: { exe: string; args: string[] }) => {
+  const p = con ? spawn(con.exe, con.args, { detached: true, stdio: 'ignore' }) : spawn('explorer.exe', [url], { detached: true, stdio: 'ignore', windowsHide: true });
+  p.on('error', () => { /* el motor ya dio el paso por bueno; el navegador no arrancó */ });
+  p.unref();
+};
+// Apps del menú Inicio: se leen al arrancar, en segundo plano, y sus iconos después.
+const apps = new AppsWindows(datosDir);
+void apps.leer().then(() => apps.iconos());
 
 const motor = new Motor({
-  ayudante, abrirWeb, lanzar: lanzadorWindows,
+  ayudante, abrirWeb, apps, lanzar: lanzadorWindows,
   enviar: (dispositivo, m) => {
     const texto = JSON.stringify(m);
     for (const s of sockets.get(dispositivo) ?? []) if (s.readyState === s.OPEN) s.send(texto);
@@ -91,7 +100,8 @@ const motor = new Motor({
 });
 
 const comun: Omit<OpcionesApp, 'hosts'> = {
-  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias, motor,
+  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias, motor, apps,
+  ventanaPC: () => `http://localhost:${puertoPC}`,
   autoridad: { pem: certs.autoridad, huella: certs.huella },
   direcciones: () => nombresDelPC().ips.filter(ip => ip !== '127.0.0.1').map(ip => `https://${ip}:${puertoTablet}`),
 };

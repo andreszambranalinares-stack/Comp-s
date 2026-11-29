@@ -201,6 +201,13 @@ Ejecutar(orden, a) {
             WinClose t
         case "volumen":
             return Volumen(a[1], a[2], a[3])
+        case "abrir-app":
+            ; App del menú Inicio (también de la Store), igual que al pulsarla en Inicio. Sin parámetros.
+            ; No se usa Run: separa programa y argumentos cuando hay espacios.
+            if !RegExMatch(a[1], '^[^\x00-\x1f,"]{1,300}$')
+                throw Error("app-no-valida")
+            if DllCall("shell32\ShellExecuteW", "Ptr", 0, "Str", "open", "Str", "shell:AppsFolder\" a[1], "Ptr", 0, "Ptr", 0, "Int", 1, "Ptr") <= 32
+                throw Error("no-arranca")
         case "bloquear":
             if !DllCall("LockWorkStation")
                 throw Error("windows-rechazo")

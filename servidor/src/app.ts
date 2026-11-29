@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from './config.ts';
@@ -21,6 +22,8 @@ import { procesarBuffer, procesarImagen } from './imagenes.ts';
 import { archivoIcono, iconos } from './iconos.ts';
 import { iconoDePrograma, type IconoPrograma } from './icono-programa.ts';
 import { readFile } from 'node:fs/promises';
+import { hashApp, modosDe, type FuenteApps } from './apps.ts';
+import { ipsLocales } from './config.ts';
 import { z } from 'zod';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -53,6 +56,10 @@ export interface OpcionesApp {
   iconoPrograma?: IconoPrograma;
   /** Cuadro «Abrir» de Windows en su propio proceso. En pruebas, uno falso. */
   elegir?: (tipo: TipoElegir) => Promise<string>;
+  /** Apps del menú Inicio y navegadores del PC. En pruebas, una lista falsa. */
+  apps?: FuenteApps;
+  /** Dirección de la ventana del PC, para avisar al panel abierto en el propio PC por la red. */
+  ventanaPC?: () => string;
 }
 
 /**
@@ -186,6 +193,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   const motor = o.motor ?? new Motor({
     ayudante: o.ayudante,
     abrirWeb: o.abrirWeb,
+    apps: o.apps,
     enviar: enviarA,
     registro: (msg, datos) => app.log.info(datos, msg),
   });
@@ -203,6 +211,9 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     emparejado: !!req.dispositivo,
     dispositivo: req.dispositivo ? { id: req.dispositivo.id, nombre: req.dispositivo.nombre } : null,
     huella: o.autoridad.huella,
+    // Solo un aviso para el panel abierto en el propio PC por :8443. No da ningún permiso: la IP no prueba nada.
+    ...(req.dispositivo && (esBucle(req.socket.remoteAddress) || ipsLocales().includes(String(req.socket.remoteAddress).replace(/^::ffff:/, '')))
+      ? { enEstePC: true, ventanaPC: o.ventanaPC?.() ?? null } : {}),
   }));
 
   app.post('/api/emparejar', async (req, reply) => {
@@ -292,6 +303,44 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   // ---------- listas, teclas e imágenes ----------
   app.get('/api/perfil', { preHandler: autenticar }, async () => o.datos.leerPerfil());
 
+  // ---------- apps del menú Inicio y navegadores ----------
+  // Sin rutas de .exe: la tablet solo ve ids, nombres y claves.
+  app.get('/api/apps', { preHandler: autenticar }, async (_req, reply) => {
+    if (!o.apps) return reply.code(503).send({ error: 'Este PC no puede abrir apps desde Compás.' });
+    await o.apps.leer();
+    const l = o.apps.lista();
+    if (!l) return reply.code(503).send({ error: 'Aún estoy leyendo las apps del PC. Vuelve a intentarlo en unos segundos.' });
+    const carpeta = o.apps.carpetaIconos();
+    if (!carpeta || l.apps.some(a => !existsSync(join(carpeta, hashApp(a.id) + '.png')))) o.apps.iconos();
+    return {
+      apps: l.apps.map(a => {
+        const h = hashApp(a.id);
+        return { id: a.id, nombre: a.nombre, icono: carpeta && existsSync(join(carpeta, h + '.png')) ? `/api/apps/icono/${h}` : null };
+      }),
+      navegadores: l.navegadores.map(n => ({ clave: n.clave, nombre: n.nombre, opciones: modosDe(n.exe) })),
+    };
+  });
+  app.get<{ Params: { h: string } }>('/api/apps/icono/:h', { preHandler: autenticar }, async (req, reply) => {
+    const carpeta = o.apps?.carpetaIconos();
+    if (!carpeta || !/^[0-9a-f]{40}$/.test(req.params.h)) return reply.code(404).send({ error: 'No existe ese icono' });
+    try { return reply.type('image/png').header('Cache-Control', 'private, max-age=86400').send(await readFile(join(carpeta, req.params.h + '.png'))); } catch {
+      return reply.code(404).send({ error: 'No existe ese icono' });
+    }
+  });
+  // Pone el icono grande de una app como imagen de la tecla.
+  app.post('/api/apps/imagen', { preHandler: autenticar }, async (req, reply) => {
+    const p = z.object({ app: z.string().min(1).max(300) }).safeParse(req.body);
+    const l = o.apps?.lista();
+    if (!p.success || !l?.apps.some(a => a.id === p.data.app)) return reply.code(400).send({ error: 'Esa app no está en el menú Inicio del PC.' });
+    let r;
+    try { r = await (o.iconoPrograma ?? iconoDePrograma)({ app: p.data.app }); } catch {
+      return reply.code(422).send({ error: 'No se pudo sacar el icono de esa app. Elige uno de la galería.' });
+    }
+    const img = await procesarBuffer(r.png);
+    if (!img.ok) return reply.code(422).send({ error: 'El icono de esa app no se pudo convertir. Elige uno de la galería.' });
+    return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}` };
+  });
+
   app.put('/api/perfil', { preHandler: autenticar, bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
     const p = PeticionGuardar.safeParse(req.body);
     if (!p.success) {
@@ -299,7 +348,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
       return reply.code(400).send({ error: 'Los cambios no tienen un formato válido. Recarga el panel y vuelve a intentarlo.' });
     }
     const actual = o.datos.leerPerfil();
-    const problema = revisar(p.data.listas, actual.listas, esPC);
+    const problema = revisar(p.data.listas, actual.listas, esPC, o.apps);
     if (problema) return reply.code(problema.codigo).send({ error: problema.error });
     const r = o.datos.guardarPerfil(p.data.revision, p.data.listas);
     if (!r.ok) return reply.code(409).send({ error: 'Alguien cambió las listas desde otro dispositivo.', revision: r.revision, listas: r.listas });
