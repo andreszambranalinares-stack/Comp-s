@@ -2,7 +2,7 @@
 // Incluye Node portátil (oficial, SHA-256 comprobado), AutoHotkey, el servidor con sus dependencias
 // de producción y los scripts de instalar y desinstalar. Uso: npm run paquete
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,15 @@ paso('Instalando dependencias de producción');
 // npm se lanza con el mismo Node que ejecuta este script (npm_execpath lo pone «npm run»): sin shell.
 if (!process.env.npm_execpath) throw new Error('Ejecuta esto con «npm run paquete».');
 execFileSync(process.execPath, [process.env.npm_execpath, 'ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: destino, stdio: 'inherit' });
+
+// De los paquetes de iconos solo hacen falta los SVG y sus datos (servidor/src/iconos.ts). El resto pesa ~70 MB.
+paso('Recortando los paquetes de iconos');
+const dejar = { 'lucide-static': ['icons', 'tags.json', 'package.json', 'LICENSE'], 'simple-icons': ['icons', 'data', 'package.json', 'LICENSE.md', 'DISCLAIMER.md'] };
+for (const [p, quedan] of Object.entries(dejar)) {
+  const carpeta = join(destino, 'node_modules', p);
+  for (const f of readdirSync(carpeta)) if (!quedan.includes(f)) rmSync(join(carpeta, f), { recursive: true, force: true });
+}
+rmSync(join(destino, 'node_modules', 'simple-icons', 'data', 'simple-icons.d.ts'), { force: true });
 
 // ---------- instalar y desinstalar ----------
 paso('Añadiendo instalador');

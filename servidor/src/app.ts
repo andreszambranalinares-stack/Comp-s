@@ -17,7 +17,10 @@ import type { Lista } from './perfil.ts';
 import type { Copias } from './copias.ts';
 import type { Ayudante } from './ayudante.ts';
 import type { Paso } from './pasos.ts';
-import { procesarImagen } from './imagenes.ts';
+import { procesarBuffer, procesarImagen } from './imagenes.ts';
+import { archivoIcono, iconos } from './iconos.ts';
+import { iconoDePrograma, type IconoPrograma } from './icono-programa.ts';
+import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -46,6 +49,8 @@ export interface OpcionesApp {
   /** Conexiones abiertas por tablet. Se comparte entre las dos apps para poder revocar desde el PC. */
   sockets: Map<string, Set<WebSocket>>;
   registro?: boolean;
+  /** Saca el icono de un programa del PC. En pruebas se puede cambiar por uno falso. */
+  iconoPrograma?: IconoPrograma;
 }
 
 /**
@@ -145,6 +150,23 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   await app.register(fastifyStatic, { root: carpetaFuente('@fontsource/barlow-semi-condensed'), prefix: '/fuentes/barlow/', decorateReply: false });
   await app.register(fastifyStatic, { root: carpetaFuente('@fontsource/atkinson-hyperlegible'), prefix: '/fuentes/atkinson/', decorateReply: false });
 
+  // Iconos y logos: públicos como las fuentes (no tienen datos del usuario) y en caché para siempre.
+  const { base } = iconos();
+  const PARA_SIEMPRE = 'public, max-age=31536000, immutable';
+  app.get<{ Params: { ver: string; tipo: string; archivo: string } }>('/iconos/:ver/:tipo/:archivo', async (req, reply) => {
+    const { ver, tipo, archivo } = req.params;
+    const ruta = `/iconos/${ver}` === base && (tipo === 'lucide' || tipo === 'marcas') ? archivoIcono(tipo, archivo) : null;
+    if (!ruta) return reply.code(404).send({ error: 'No existe ese icono' });
+    return reply.type('image/svg+xml').header('Cache-Control', PARA_SIEMPRE).send(await readFile(ruta));
+  });
+  app.get<{ Params: { ver: string } }>('/iconos/:ver/indice.json', async (req, reply) => {
+    if (`/iconos/${req.params.ver}` !== base) return reply.code(404).send({ error: 'No existe ese índice' });
+    const c = iconos();
+    reply.type('application/json').header('Cache-Control', PARA_SIEMPRE).header('Vary', 'Accept-Encoding');
+    if (/gzip/.test(String(req.headers['accept-encoding'] ?? ''))) return reply.header('Content-Encoding', 'gzip').send(c.gzip);
+    return reply.send(c.json);
+  });
+
   const esPC = modo.tipo === 'pc';
   // En la ventana del PC no hay emparejamiento: vale con que la petición venga del propio equipo.
   const DISPOSITIVO_PC: Dispositivo = { id: 'pc', nombre: 'Este PC', creado: '', ultimoUso: null };
@@ -175,6 +197,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
 
   app.get('/api/estado', async req => ({
     version: VERSION,
+    iconos: base,
     emparejado: !!req.dispositivo,
     dispositivo: req.dispositivo ? { id: req.dispositivo.id, nombre: req.dispositivo.nombre } : null,
     huella: o.autoridad.huella,
@@ -340,7 +363,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   app.post('/api/pc/codigo', { preHandler: soloPC }, async () => o.emparejamiento.nuevo());
 
   // El panel abierto en el PC: siempre «emparejado» y con permiso para pasos de programas y scripts.
-  app.get('/api/estado', { preHandler: autenticar }, async () => ({ version: VERSION, emparejado: true, pc: true, dispositivo: { id: 'pc', nombre: 'Este PC' } }));
+  app.get('/api/estado', { preHandler: autenticar }, async () => ({ version: VERSION, iconos: base, emparejado: true, pc: true, dispositivo: { id: 'pc', nombre: 'Este PC' } }));
 
   // Abre el cuadro «Abrir» de Windows en el PC y devuelve la ruta elegida ('' si se cancela).
   app.post('/api/pc/elegir', { preHandler: soloPC }, async (req, reply) => {
@@ -351,6 +374,19 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     } catch {
       return reply.code(503).send({ error: 'No se pudo abrir el cuadro de Windows. Escribe la ruta a mano.' });
     }
+  });
+
+  // Saca el icono de un programa (.exe, acceso directo…) y lo guarda como imagen de 512 px.
+  app.post('/api/pc/icono-programa', { preHandler: soloPC }, async (req, reply) => {
+    const p = z.object({ ruta: z.string().min(4).max(1000).regex(/^([A-Za-z]:\\|\\\\)/) }).safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'Elige un programa con «Examinar…» o escribe su ruta completa.' });
+    let r;
+    try { r = await (o.iconoPrograma ?? iconoDePrograma)(p.data.ruta); } catch {
+      return reply.code(422).send({ error: 'No se pudo sacar el icono de ese archivo. Comprueba que existe o prueba con el .exe del programa.' });
+    }
+    const img = await procesarBuffer(r.png);
+    if (!img.ok) return reply.code(422).send({ error: 'El icono de ese programa no se pudo convertir. Prueba con otro archivo.' });
+    return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}`, pequeno: r.pequeno };
   });
 
   // Para el icono de la bandeja.

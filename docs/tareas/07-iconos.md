@@ -1,6 +1,6 @@
 # 07. Iconos, logos e icono de programa
 
-Estado: por hacer. Propuesta del 2026-11-29, aceptada por el usuario para hacerla después de la fluidez.
+Estado: hecha (0.6.0), falta probarla en la tablet. Propuesta del 2026-11-29. Decisión: [0007](../decisiones/0007-iconos-con-mascara.md).
 
 Para encargarla: «Implementa docs/tareas/07-iconos.md». La ficha está pensada para hacerse sin preguntar; lo que falte por decidir está en «Riesgos y preguntas».
 
@@ -34,7 +34,7 @@ Antes de instalar: revisar licencia, mantenimiento y qué archivos trae cada paq
 
 ### Nombres en la tecla
 
-- `icon` pasa a admitir `lucide:<nombre>` y `marca:<slug>` (expresión regular en Zod: `^(lucide|marca):[a-z0-9-]{1,60}$`), y los 64 nombres antiguos por compatibilidad.
+- `icon` pasa a admitir `lucide:<nombre>` y `marca:<slug>` (expresión regular en Zod: `^(lucide|marca):[a-z0-9_-]{1,60}$`; algunos slugs de Simple Icons llevan `_`), y los 64 nombres antiguos por compatibilidad.
 - Una tabla `servidor/web/iconos-legado.json` traduce los nombres antiguos a Lucide (`mic` → `lucide:mic`, `voldown` → `lucide:volume-1`…). Al abrir una tecla antigua en el editor se ve el equivalente; al guardarla se queda el nombre nuevo.
 - `const ICON` se queda solo para los iconos de la propia interfaz (no de las teclas).
 
@@ -100,7 +100,7 @@ Fuera del alcance: GIF animados, iconos que cambian con el estado (eso irá con 
 
 ## Al terminar
 
-- [ ] `npm run comprobar` y `npm run prueba:real` sin errores.
-- [ ] Especificación §6 «Imágenes» al día y §16 con las versiones fijadas.
-- [ ] Commit en `main` con la identidad del usuario y el coautor de Claude.
+- [x] `npm run comprobar` sin errores. `npm run prueba:real` no se lanzó (pulsa teclas reales); CA-24 se prueba con el notepad.exe real en `iconos.test.ts`.
+- [x] Especificación §6 «Imágenes» al día y §16 con las versiones fijadas.
+- [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
 - [ ] Probar en la tablet: buscar un icono, poner el logo de Spotify con su color y, desde el PC, el icono de un programa.

@@ -41,8 +41,6 @@ const ICON = {
   sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon:'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z', edit:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'
 };
-const ICON_NOMBRE = {mic:'Micrófono',micoff:'Micrófono silenciado',volume:'Volumen',voldown:'Bajar volumen',volup:'Subir volumen',mute:'Silencio',play:'Reproducir',pause:'Pausa',playpause:'Reproducir o pausar',prev:'Anterior',next:'Siguiente',music:'Música',video:'Vídeo',record:'Grabar',camera:'Cámara',crop:'Recorte',monitor:'Pantalla',window:'Ventana',keyboard:'Teclado',mouse:'Ratón',globe:'Web',mail:'Correo',message:'Mensaje',folder:'Carpeta',terminal:'Terminal',code:'Código',game:'Mando',star:'Estrella',heart:'Corazón',bulb:'Bombilla',sun:'Sol',moon:'Luna',power:'Apagar',lock:'Candado',home:'Inicio',search:'Buscar',clock:'Reloj',copy:'Copiar',paste:'Pegar',cut:'Cortar',link:'Enlace',x:'Cerrar',type:'Texto',repeat:'Repetir'};
-const ICONOS_TECLA = ['mic','micoff','volume','voldown','volup','mute','playpause','play','pause','prev','next','music','video','record','camera','crop','monitor','window','keyboard','mouse','globe','mail','message','folder','terminal','code','game','star','heart','bulb','sun','moon','power','lock','home','search','clock','copy','paste','cut','link','type','repeat','x'];
 const MODS = ['Ctrl','Alt','Mayús','Win'];
 const TECLAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({length:24},(_,i)=>'F'+(i+1)),
   'Intro','Esc','Tab','Espacio','Retroceso','Supr','Insert','Inicio','Fin','RePág','AvPág','↑','↓','←','→','ImprPant','Pausa'];
@@ -90,6 +88,129 @@ function lum(hex){
 function textoSobre(hex){ const L = lum(hex); return (1.05 / (L + .05)) >= ((L + .05) / .05) ? '#FFFFFF' : '#000000'; }
 const vertical = () => innerHeight > innerWidth;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+// ================= iconos de las teclas =================
+// Lucide («lucide:mic») y logos de Simple Icons («marca:spotify»), servidos por el PC. Se pintan con
+// una máscara del color del texto de la tecla, así el contraste automático sigue valiendo.
+// ICON (arriba) queda solo para la propia interfaz. Los nombres antiguos (0.5) se traducen.
+const RECIENTES = 'compas-iconos-recientes';
+const ICO = { base:null, legado:{}, indice:null, lucide:[], marcas:[], porNombre:new Map(), cargando:null };
+const sinTildes = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const iconoActual = n => (n && ICO.legado[n]) || n;
+function urlIcono(n){
+  n = iconoActual(n); if (!n || !ICO.base) return '';
+  const [tipo, nom] = n.split(':');
+  return tipo === 'lucide' ? `${ICO.base}/lucide/${nom}.svg` : tipo === 'marca' ? `${ICO.base}/marcas/${nom}.svg` : '';
+}
+const icoTecla = (n, cls = 'ico') => { const u = urlIcono(n); return u ? `<span class="${cls}" style="--icono:url('${u}')" aria-hidden="true"></span>` : ''; };
+function tituloIcono(n){
+  n = iconoActual(n); if (!n) return '';
+  const i = ICO.porNombre.get(n); if (i) return i.titulo;
+  return n.split(':')[1]?.replace(/[-_]/g, ' ') || '';
+}
+async function cargarIconos(base){
+  if (ICO.base === base && ICO.cargando) return ICO.cargando;
+  ICO.base = base;
+  ICO.cargando = (async () => {
+    try { ICO.legado = await fetch('/iconos-legado.json').then(r => r.json()); } catch { /* las teclas antiguas se ven sin icono */ }
+    render();
+    try {
+      const [ind, es] = await Promise.all([fetch(`${base}/indice.json`).then(r => r.json()), fetch('/iconos-es.json').then(r => r.json())]);
+      prepararIndice(ind, es);
+      if (ui.editor) renderEditor();
+    } catch { ICO.cargando = null; }
+  })();
+  return ICO.cargando;
+}
+// Busca en el nombre, las etiquetas en inglés de Lucide y un diccionario español propio.
+function prepararIndice(ind, es){
+  const porTermino = new Map();
+  // término inglés → [[palabra española, posición del término en su lista]]
+  for (const [pal, terminos] of Object.entries(es)) terminos.forEach((t, pos) => {
+    const k = sinTildes(t); if (!porTermino.has(k)) porTermino.set(k, []); porTermino.get(k).push([pal, pos]);
+  });
+  ICO.porNombre.clear();
+  ICO.lucide = ind.lucide.map(([n, et]) => {
+    const tags = et ? et.split('|').map(sinTildes) : [], trozos = n.split('-');
+    // Palabras españolas que llevan a este icono por su nombre (más fuerte) o por sus etiquetas.
+    const porNombre = new Map(), porEtiqueta = new Set(), exacto = porTermino.get(n);
+    for (const t of [n, ...trozos]) for (const [p, pos] of porTermino.get(t) || []) {
+      const k = sinTildes(p), v = pos * 2 + (t === n ? 0 : 1);
+      if (!porNombre.has(k) || porNombre.get(k) > v) porNombre.set(k, v);
+    }
+    for (const t of tags) for (const [p] of porTermino.get(t) || []) porEtiqueta.add(sinTildes(p));
+    const titulo = exacto ? exacto[0][0][0].toUpperCase() + exacto[0][0].slice(1) : n.replace(/-/g, ' ');
+    const i = { k:'lucide:' + n, n, nom:sinTildes(n.replace(/-/g, ' ')), tags, esN:porNombre, es:[...porEtiqueta], titulo };
+    ICO.porNombre.set(i.k, i); return i;
+  });
+  ICO.marcas = ind.marcas.map(([slug, titulo, hex, aka]) => {
+    const i = { k:'marca:' + slug, n:slug, nom:sinTildes(titulo), tags:aka ? aka.split('|').map(sinTildes) : [], esN:new Map(), es:[], titulo, hex:'#' + hex };
+    ICO.porNombre.set(i.k, i); return i;
+  });
+  ICO.indice = ind;
+}
+function puntuar(i, q){
+  let s = 0, v;
+  if (i.n === q || i.nom === q) s = 100;
+  else if ((v = i.esN.get(q)) !== undefined) s = 95 - Math.min(v, 20) / 2;   // en el orden del diccionario
+  else if ([...i.esN.keys()].some(p => p.startsWith(q))) s = 75;
+  else if (i.es.includes(q)) s = 55;
+  else if (i.es.some(p => p.startsWith(q))) s = 45;
+  else if (i.nom.split(' ').includes(q)) s = 65;   // una palabra entera del nombre («obs» → OBS Studio)
+  else if (i.n.startsWith(q) || i.nom.startsWith(q)) s = 60;
+  else if (i.tags.includes(q)) s = 50;
+  else if (i.tags.some(t => t.startsWith(q))) s = 40;
+  else if (i.nom.includes(q) || i.es.some(p => p.includes(q)) || [...i.esN.keys()].some(p => p.includes(q))) s = 20;
+  else if (i.tags.some(t => t.includes(q))) s = 10;
+  return s;
+}
+function buscarIconos(lista, texto){
+  const q = sinTildes(texto); if (!q) return lista;
+  const palabras = q.split(/\s+/);
+  const res = [];
+  for (const i of lista) {
+    // Primero la frase entera («hoja de cálculo»); si no, cada palabra tiene que encajar.
+    let s = puntuar(i, q);
+    if (!s && palabras.length > 1) { s = 0; for (const p of palabras) { const x = puntuar(i, p); if (!x) { s = 0; break; } s += x; } }
+    if (s) res.push([s, i]);
+  }
+  return res.sort((a, b) => b[0] - a[0] || a[1].n.length - b[1].n.length || a[1].n.localeCompare(b[1].n)).map(x => x[1]);
+}
+function recientes(){ try { return JSON.parse(localStorage.getItem(RECIENTES)) || []; } catch { return []; } }
+function anotarReciente(n){
+  if (!n) return;
+  try { localStorage.setItem(RECIENTES, JSON.stringify([n, ...recientes().filter(x => x !== n)].slice(0, 24))); } catch { /* sin almacenamiento */ }
+}
+const TANDA = 120;
+function botonIcono(i, elegido){
+  const marca = i.k.startsWith('marca:');
+  return `<button class="icono-op${marca ? ' marca' : ''}" ${marca ? `style="--kc:${i.hex};--kt:${textoSobre(i.hex)}"` : ''} aria-pressed="${elegido === i.k}" data-act="icono" data-v="${i.k}" aria-label="${esc(i.titulo)}" title="${esc(i.titulo)}">${icoTecla(i.k)}</button>`;
+}
+// Rellena la rejilla del selector por tandas, sin rehacer el resto del editor.
+let observador = null;
+function pintarSelector(){
+  const caja = $('#ic-rejilla'), e = ui.editor; if (!caja || !e) return;
+  observador?.disconnect();
+  if (!ICO.indice) { caja.innerHTML = `<p class="nota">${svg('info')}<span>Cargando iconos…</span></p>`; cargarIconos(ICO.base); return; }
+  const a = aspecto(e.d), marcas = e.img === 'logos', todos = marcas ? ICO.marcas : ICO.lucide;
+  const res = buscarIconos(todos, e.busca || ''), lim = e.limite || TANDA;
+  let html = '';
+  if (!e.busca) {
+    // El icono elegido va siempre delante, aunque esté lejos en el orden alfabético.
+    const elegido = iconoActual(a.icon);
+    const rec = [...new Set([elegido, ...recientes()])].filter(n => n?.startsWith(marcas ? 'marca:' : 'lucide:')).map(n => ICO.porNombre.get(n)).filter(Boolean);
+    if (rec.length) html += `<h4 class="grupo">Recientes</h4><div class="iconos">${rec.map(i => botonIcono(i, elegido)).join('')}</div><h4 class="grupo">Todos</h4>`;
+  }
+  html += res.length ? `<div class="iconos">${res.slice(0, lim).map(i => botonIcono(i, iconoActual(a.icon))).join('')}</div>`
+    : `<p class="nota">${svg('info')}<span>No hay ${marcas ? 'logos' : 'iconos'} con «${esc(e.busca)}». Prueba con otra palabra, en español o en inglés.</span></p>`;
+  if (res.length > lim) html += `<button class="btn fantasma" id="ic-mas" data-act="ic-mas">Ver más (${res.length - lim})</button>`;
+  caja.innerHTML = html;
+  const mas = $('#ic-mas');
+  if (mas && 'IntersectionObserver' in window) {
+    observador = new IntersectionObserver(en => { if (en.some(x => x.isIntersecting)) { e.limite = lim + TANDA; pintarSelector(); } });
+    observador.observe(mas);
+  }
+}
 
 // ================= estado =================
 // Hasta que llega el perfil del PC se muestra una rejilla vacía en gris (ui.cargando).
@@ -499,7 +620,7 @@ function menu(ancla, items){
 // ================= panel =================
 function cara(k, a){
   const lbl = (a.label && k.textPos !== 'hidden') ? `<span class="lbl${a.image ? ' banda' : ''}${k.textPos === 'top' ? ' arriba' : ''}">${esc(a.label)}</span>` : '';
-  const ico = (!a.image && a.icon) ? svg(a.icon, 'ico') : '';
+  const ico = (!a.image && a.icon) ? icoTecla(a.icon) : '';
   const ins = k.pendiente ? `<span class="insignia pendiente">${svg('lock')}</span>`
     : k.type === 'folder' ? `<span class="insignia">${svg('folder')}</span>` : k.type === 'list' ? `<span class="insignia">${svg('link')}</span>` : '';
   return ins + ico + lbl;
@@ -507,7 +628,7 @@ function cara(k, a){
 function estiloTecla(a){ const c = a.color || '#262626'; return `--kc:${c};--kt:${textoSobre(c)};${a.image ? `background-image:url('${a.image}')` : ''}`; }
 function nombreAcc(k){
   const a = look(k);
-  let n = a.label || (a.icon && ICON_NOMBRE[a.icon]) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
+  let n = a.label || (a.icon && tituloIcono(a.icon)) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
   if (k.type === 'folder') n += ', carpeta';
   if (k.pendiente) n += ', importada, pendiente de aprobar en el PC';
   if (k.type === 'list') n += `, ir a la lista ${lista(k.target)?.id === k.target ? lista(k.target).name : 'que ya no existe'}`;
@@ -979,8 +1100,11 @@ function pasoPorId(id){
 }
 function abrirEditor(rc, pi){
   const c = contenedor(), k = c.pages[pi][rc], d = k ? clon(k) : teclaNueva();
+  if (d.icon) d.icon = iconoActual(d.icon);
+  if (d.alt?.icon) d.alt.icon = iconoActual(d.alt.icon);
   ui.editor = { rc, pi, cid:c.id, nueva:!k, d, orig:JSON.stringify(d), pest:'tap', aspecto:0, img:d.image ? 'subir' : 'iconos',
-    abierto:null, errores:{}, recorte:null, grabando:null, nivel:ui.nav.path.length };
+    abierto:null, errores:{}, recorte:null, grabando:null, nivel:ui.nav.path.length, busca:'', limite:0, progRuta:'' };
+  if (d.icon?.startsWith('marca:')) ui.editor.img = 'logos';
   renderEditor(); $('#ed-t')?.focus({ preventScroll:true });
 }
 function renderCapa(){
@@ -994,6 +1118,7 @@ function renderEditor(){
   if (!ui.editor) { capa.innerHTML = ''; return; }
   const sc = $$('.col', capa).map(x => x.scrollTop), scB = $('.editor-cuerpo', capa)?.scrollTop || 0;
   capa.innerHTML = editorHTML();
+  pintarSelector();
   $$('.col', capa).forEach((x, i) => x.scrollTop = sc[i] || 0);
   const b = $('.editor-cuerpo', capa); if (b) b.scrollTop = scB;
   if (ui.editor.recorte) dibujarRecorte();
@@ -1020,9 +1145,14 @@ function editorHTML(){
 
   // ---- columna izquierda: apariencia
   let img = '';
-  if (e.img === 'iconos') {
-    img = `<div class="iconos"><button class="icono-op" aria-pressed="${!a.icon}" data-act="icono" data-v="" aria-label="Sin icono">${svg('x')}</button>${ICONOS_TECLA.map(n => `<button class="icono-op" aria-pressed="${a.icon === n}" data-act="icono" data-v="${n}" aria-label="${ICON_NOMBRE[n] || n}" title="${ICON_NOMBRE[n] || n}">${svg(n)}</button>`).join('')}</div>
-      <p class="nota">${svg('info')}<span>Muestra de iconos. La versión final usa Lucide completo, con buscador.${a.image ? ' Al elegir un icono se quita la imagen.' : ''}</span></p>`;
+  // Iconos y logos: buscador, recientes y rejilla (la rellena pintarSelector por tandas).
+  const buscador = marcas => `<div class="campo"><label for="ic-buscar">Buscar ${marcas ? 'un logo' : 'un icono'}</label><input id="ic-buscar" type="search" autocomplete="off" spellcheck="false" value="${esc(e.busca)}" placeholder="${marcas ? 'Por ejemplo, Spotify, Discord, OBS' : 'Por ejemplo, micrófono, volumen, captura'}"></div>`;
+  if (e.img === 'iconos' || e.img === 'logos') {
+    const marcas = e.img === 'logos', actual = ICO.porNombre.get(iconoActual(a.icon));
+    img = buscador(marcas) + `<div class="fila-botones">${a.icon ? `<button class="btn fantasma" data-act="icono" data-v="">${svg('x')}Quitar el icono</button>` : ''}${marcas && actual?.hex && (a.color || '').toUpperCase() !== actual.hex ? `<button class="btn" data-act="color-marca"><span class="muestra-mini" style="background:${actual.hex}"></span>Usar el color de la marca</button>` : ''}</div>`
+      + '<div id="ic-rejilla" class="sel-iconos"></div>'
+      + (marcas ? `<p class="nota">${svg('info')}<span>Logos de Simple Icons. Cada logo pertenece a su marca.</span></p>` : '')
+      + (a.image ? `<p class="nota">${svg('info')}<span>Al elegir ${marcas ? 'un logo' : 'un icono'} se quita la imagen.</span></p>` : '');
   } else if (e.img === 'subir') {
     const r = e.recorte;
     if (r) img = `<div class="recorte"><canvas id="lienzo" width="480" height="480" aria-label="Arrastra para encuadrar la imagen" style="background:${a.color}"></canvas>
@@ -1033,10 +1163,12 @@ function editorHTML(){
     else if (a.image) img = `<div class="miniatura"><img src="${a.image}" alt="Imagen actual de la tecla"><div class="fila-botones"><button class="btn" data-act="img-elegir">${svg('image')}Cambiar</button><button class="btn peligro" data-act="img-quitar">${svg('trash')}Quitar</button></div></div>`;
     else img = `<div><button class="btn" data-act="img-elegir">${svg('image')}Elegir imagen</button></div><p class="nota">${svg('info')}<span>PNG, JPG, WebP, SVG o GIF de hasta 5 MB. Después podrás recortarla.</span></p>`;
     img += '<input id="f-img" class="oculto" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" tabindex="-1" aria-hidden="true">';
-  } else if (e.img === 'logos') {
-    img = `<p class="nota">${svg('info')}<span>Los logos de Simple Icons llegarán con el servidor del PC. Cada logo pertenece a su marca.</span></p>`;
-  } else {
+  } else if (!servidor.pc) {
     img = `<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC. Allí podrás sacar el icono de cualquier programa (.exe).</p></div>`;
+  } else {
+    img = `<div class="con-boton"><div class="campo"><label for="f-prog">Programa, acceso directo o archivo</label><input id="f-prog" autocomplete="off" spellcheck="false" value="${esc(e.progRuta)}" placeholder="C:\\Windows\\notepad.exe"></div><button class="btn" data-act="prog-examinar">${svg('folder')}Examinar…</button></div>
+      <div><button class="btn primario" data-act="prog-icono" ${e.progRuta ? '' : 'disabled'}>${svg('image')}Usar su icono</button></div>
+      <p class="nota">${svg('info')}<span>Se guarda como imagen de la tecla, a 512 px.</span></p>`;
   }
   const izq = `
     <div class="bloque vista"><div id="vista">${teclaMuestra(d)}</div>
@@ -1408,15 +1540,39 @@ const A = {
     const d = ui.editor.d, t = el.dataset.v; d.type = t;
     if (t === 'toggle') { d.alt ||= altNueva(); if (d.confirm === 'hold') d.confirm = 'none'; ui.editor.pest = 'tap'; }
     else { ui.editor.aspecto = 0; if (ui.editor.pest === 's2') ui.editor.pest = 'tap'; }
-    if (t === 'folder') { d.pages ||= [{}]; if (!d.icon && !d.image) d.icon = 'folder'; }
-    if (t === 'list') { if (!d.target) d.target = S.lists.find(l => l.id !== ui.nav.listId)?.id || null; if (!d.icon && !d.image) d.icon = 'link'; }
+    if (t === 'folder') { d.pages ||= [{}]; if (!d.icon && !d.image) d.icon = 'lucide:folder'; }
+    if (t === 'list') { if (!d.target) d.target = S.lists.find(l => l.id !== ui.nav.listId)?.id || null; if (!d.icon && !d.image) d.icon = 'lucide:link'; }
     renderEditor();
   },
   aspecto:el => { ui.editor.aspecto = +el.dataset.v; renderEditor(); },
   textpos:el => { ui.editor.d.textPos = el.dataset.v; renderEditor(); },
   color:el => { aspecto(ui.editor.d).color = el.dataset.v; renderEditor(); },
-  icono:el => { const a = aspecto(ui.editor.d); a.icon = el.dataset.v || null; if (a.icon) a.image = null; renderEditor(); },
-  'img-tab':el => { ui.editor.img = el.dataset.v; renderEditor(); },
+  icono:el => { const a = aspecto(ui.editor.d); a.icon = el.dataset.v || null; if (a.icon) { a.image = null; anotarReciente(a.icon); } renderEditor(); },
+  'img-tab':el => { ui.editor.img = el.dataset.v; ui.editor.busca = ''; ui.editor.limite = 0; renderEditor(); },
+  'ic-mas':() => { ui.editor.limite = (ui.editor.limite || TANDA) + TANDA; pintarSelector(); },
+  'color-marca':() => { const a = aspecto(ui.editor.d), m = ICO.porNombre.get(a.icon); if (m?.hex) { a.color = m.hex; renderEditor(); } },
+  'prog-examinar':async el => {
+    el.disabled = true;
+    try {
+      const res = await fetch('/api/pc/elegir', { method:'POST', headers:CABECERAS, body:JSON.stringify({ tipo:'programa' }) });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) return aviso('error', r.error || 'No se pudo abrir el cuadro de Windows.');
+      if (!r.ruta || !ui.editor) return;
+      ui.editor.progRuta = r.ruta; renderEditor(); await A['prog-icono']();
+    } finally { el.disabled = false; }
+  },
+  'prog-icono':async () => {
+    const e = ui.editor; if (!e?.progRuta) return;
+    const b = $('[data-act="prog-icono"]'); if (b) { b.disabled = true; b.lastChild.textContent = 'Sacando el icono…'; }
+    try {
+      const res = await fetch('/api/pc/icono-programa', { method:'POST', headers:CABECERAS, body:JSON.stringify({ ruta:e.progRuta }) });
+      const r = await res.json().catch(() => ({}));
+      if (ui.editor !== e) return;
+      if (!res.ok) { aviso('error', r.error || 'No se pudo sacar el icono de ese programa.'); return renderEditor(); }
+      const a = aspecto(e.d); a.image = r.url; a.icon = null; renderEditor();
+      aviso(r.pequeno ? 'aviso' : 'ok', r.pequeno ? 'Ese programa solo trae un icono pequeño (32 px): en la tecla puede verse borroso.' : 'Icono del programa puesto en la tecla.');
+    } catch { aviso('error', 'No se pudo hablar con Compás del PC.'); if (ui.editor === e) renderEditor(); }
+  },
   'img-elegir':() => $('#f-img')?.click(),
   'img-quitar':() => { aspecto(ui.editor.d).image = null; renderEditor(); },
   'rec-ajuste':el => { const r = ui.editor.recorte; r.ajuste = el.dataset.v; r.ox = 0; r.oy = 0; r.zoom = 1; renderEditor(); },
@@ -1484,6 +1640,8 @@ document.addEventListener('input', e => {
   if (t.dataset.f === 'label') { aspecto(ed.d).label = t.value; const c = $('#cuenta-nombre'); if (c) c.textContent = `${t.value.length}/32`; vista(); return; }
   if (t.id === 'f-color-libre') { aspecto(ed.d).color = t.value.toUpperCase(); vista(); return; }
   if (t.id === 'zoom') { ed.recorte.zoom = +t.value; dibujarRecorte(); return; }
+  if (t.id === 'ic-buscar') { ed.busca = t.value; ed.limite = 0; pintarSelector(); return; }
+  if (t.id === 'f-prog') { ed.progRuta = t.value.trim(); const b = $('[data-act="prog-icono"]'); if (b) b.disabled = !ed.progRuta; return; }
   if (t.dataset.sf && t.tagName !== 'SELECT') {
     const s = pasoPorId(t.dataset.sid); if (!s) return;
     s.data[t.dataset.sf] = t.type === 'number' ? (t.value === '' ? NaN : Number(t.value)) : t.value;
@@ -1638,11 +1796,12 @@ async function conectar(){
     if (!e.emparejado) return irAEmparejar();
     servidor.dispositivo = e.dispositivo;
     servidor.pc = !!e.pc;
+    if (e.iconos) cargarIconos(e.iconos);
     document.documentElement.classList.toggle('en-pc', servidor.pc);
   } catch { return reconectarLuego(); }
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   servidor.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.5.0' }));
+  ws.onopen = () => ws.send(JSON.stringify({ type:'hello', version:'0.6.0' }));
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === 'snapshot') {

@@ -1,0 +1,15 @@
+{
+  "play": "lucide:play", "pause": "lucide:pause", "playpause": "lucide:circle-play", "next": "lucide:skip-forward", "prev": "lucide:skip-back",
+  "mic": "lucide:mic", "micoff": "lucide:mic-off", "volume": "lucide:volume-2", "voldown": "lucide:volume-1", "volup": "lucide:volume-2", "mute": "lucide:volume-x",
+  "globe": "lucide:globe", "folder": "lucide:folder", "terminal": "lucide:square-terminal", "keyboard": "lucide:keyboard",
+  "camera": "lucide:camera", "crop": "lucide:crop", "monitor": "lucide:monitor", "mail": "lucide:mail", "star": "lucide:star",
+  "power": "lucide:power", "bulb": "lucide:lightbulb", "code": "lucide:code", "message": "lucide:message-square", "clock": "lucide:clock",
+  "mouse": "lucide:mouse", "type": "lucide:type", "window": "lucide:app-window", "repeat": "lucide:repeat", "game": "lucide:gamepad-2",
+  "lock": "lucide:lock", "image": "lucide:image", "copy": "lucide:copy", "paste": "lucide:clipboard-paste", "cut": "lucide:scissors",
+  "home": "lucide:house", "back": "lucide:arrow-left", "link": "lucide:link", "down": "lucide:arrow-down-to-line", "plus": "lucide:plus",
+  "x": "lucide:x", "more": "lucide:ellipsis", "check": "lucide:check", "undo": "lucide:undo-2", "redo": "lucide:redo-2",
+  "sliders": "lucide:sliders-horizontal", "grip": "lucide:grip-vertical", "trash": "lucide:trash-2", "up": "lucide:chevron-up",
+  "chevdown": "lucide:chevron-down", "stop": "lucide:square", "wifi": "lucide:wifi", "wifioff": "lucide:wifi-off",
+  "alert": "lucide:triangle-alert", "info": "lucide:info", "sidebar": "lucide:panel-left", "heart": "lucide:heart", "music": "lucide:music",
+  "video": "lucide:video", "record": "lucide:circle-dot", "search": "lucide:search", "sun": "lucide:sun", "moon": "lucide:moon", "edit": "lucide:pencil"
+}

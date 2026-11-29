@@ -236,7 +236,11 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 - Recorte cuadrado con zoom, y ajuste «rellenar» o «contener».
 - El PC las convierte a 512 px. Los SVG se rasterizan.
 - Los GIF se animan solo si lo activas; máximo 6 animados visibles.
-- Fuentes alternativas: Simple Icons, Lucide e icono del `.exe`.
+- Iconos de Lucide (unos 2400) con buscador en español e inglés y los 24 últimos usados.
+- Logos de Simple Icons (unos 3400), con un botón para poner a la tecla el color de la marca. Cada logo pertenece a su marca.
+- Desde el PC, el icono de un programa (`.exe`, acceso directo o documento) a 256 px, guardado como imagen de la tecla.
+- Los iconos y logos se pintan con el color del texto de la tecla, así que siempre contrastan con el fondo.
+- La tecla guarda `lucide:<nombre>` o `marca:<slug>`. Los nombres de la 0.5 se siguen leyendo y pasan al nuevo al guardar.
 
 ## 7. Macros
 
@@ -474,6 +478,12 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-18 | Un gesto rápido y corto pasa de página; uno lento de la misma distancia, no |
 | CA-19 | Deslizar mantiene 55 fps o más con la CPU 4 veces más lenta |
 | CA-20 | Con «reducir movimiento» no hay animaciones y todo funciona igual |
+| CA-21 | Buscar «micro» o «mic» muestra el micrófono entre los 6 primeros en menos de 100 ms |
+| CA-22 | Un icono contrasta con cualquier color de tecla, también personalizado |
+| CA-23 | Las teclas con iconos de la 0.5 se ven con su equivalente y siguen guardándose |
+| CA-24 | El icono de un `.exe` se guarda a 512 px y no se ve pixelado |
+| CA-25 | Los iconos funcionan sin internet |
+| CA-26 | El servidor rechaza nombres de icono que no existen o con caracteres raros |
 
 ### Pruebas
 
@@ -504,8 +514,8 @@ Más adelante, si lo echas en falta: cambio de lista según la aplicación activ
 | [anthropics/skills](https://github.com/anthropics/skills) | `frontend-design`, `webapp-testing` y `doc-coauthoring` |
 | [superpowers](https://github.com/obra/superpowers) | Planificación y pruebas |
 | [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) | Revisar la documentación |
-| [Simple Icons](https://github.com/simple-icons/simple-icons) | Logos |
-| [Lucide](https://github.com/lucide-icons/lucide) | Iconos |
+| [Simple Icons](https://github.com/simple-icons/simple-icons) | Logos (`simple-icons` 16.37.0, CC0) |
+| [Lucide](https://github.com/lucide-icons/lucide) | Iconos (`lucide-static` 1.72.0, ISC) |
 | [SortableJS](https://github.com/SortableJS/Sortable) | Arrastrar teclas |
 | [Fontsource](https://github.com/fontsource/fontsource) | Fuentes locales |
 | [AutoHotkey](https://github.com/AutoHotkey/AutoHotkey) | Entrada en Windows |

@@ -1,6 +1,7 @@
 // Perfil: todas las listas con sus páginas, carpetas y teclas. Es el mismo modelo que usa el panel
 // (ver servidor/web/panel.js) y se guarda como un único documento con número de revisión.
 import { z } from 'zod';
+import { existeIcono } from './iconos.ts';
 
 export const MAX_PROFUNDIDAD = 3;       // carpetas dentro de carpetas
 export const REJILLA = { colsMin: 3, colsMax: 8, filasMin: 2, filasMax: 4 } as const;
@@ -13,7 +14,8 @@ const id = z.string().min(1).max(40).regex(/^[\w-]+$/);
 const color = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 // Las imágenes se suben aparte (POST /api/imagenes) y aquí solo va su dirección.
 const imagen = z.string().regex(/^\/api\/imagenes\/[0-9a-f]{64}$/).nullable();
-const icono = z.string().max(40).nullable();
+// «lucide:<nombre>», «marca:<slug>» o un nombre antiguo (0.5). Tiene que existir en los paquetes incluidos.
+const icono = z.string().max(80).refine(existeIcono, 'Ese icono no existe').nullable();
 const nombre = z.string().max(32);
 
 const Paso = z.looseObject({

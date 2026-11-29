@@ -171,6 +171,16 @@ button.hueco:hover{background:var(--superficie)}
 .icono-op{height:48px;border-radius:8px;border:1px solid var(--elevado-2);background:var(--fondo);display:grid;place-items:center;cursor:pointer;padding:0}
 .icono-op svg{width:24px;height:24px}
 .icono-op[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
+/* Iconos de Lucide y logos: una máscara pintada con el color del texto (en las teclas, --kt). */
+span.ico{display:block;flex:none;background:currentColor;-webkit-mask:var(--icono) center/contain no-repeat;mask:var(--icono) center/contain no-repeat}
+.icono-op span.ico{width:24px;height:24px}
+.icono-op.marca{background:var(--kc);color:var(--kt);border-color:transparent}
+.icono-op.marca[aria-pressed="true"]{box-shadow:0 0 0 2px var(--fondo),0 0 0 4px var(--texto)}
+.sel-iconos{display:flex;flex-direction:column;gap:8px}
+.sel-iconos .iconos{content-visibility:auto;contain-intrinsic-size:auto 400px}
+.sel-iconos .grupo{margin:4px 0 0}
+.muestra-mini{width:16px;height:16px;border-radius:4px;border:1px solid var(--borde)}
+#ic-buscar{-webkit-appearance:none;appearance:none}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--elevado-2);overflow-x:auto}
 .tabs button{min-height:48px;padding:0 14px;border:0;background:transparent;color:var(--texto-suave);font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--texto);border-bottom-color:var(--foco)}

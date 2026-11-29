@@ -1,6 +1,6 @@
 # 06. Fluidez del panel
 
-Estado: hecha. Lo pidió el usuario el 2026-11-29, tras probar la fase 2 en la tablet.
+Estado: hecha (0.6.0), falta probarla en la tablet. Lo pidió el usuario el 2026-11-29, tras probar la fase 2 en la tablet.
 
 Para encargarla: «Implementa docs/tareas/06-fluidez.md». La ficha está pensada para hacerse sin preguntar; lo que falte por decidir está en «Riesgos y preguntas».
 
@@ -91,7 +91,7 @@ Fuera del alcance: animar el cambio de lista o las carpetas (se puede hacer desp
 
 ## Al terminar
 
-- [ ] `npm run comprobar` sin errores.
-- [ ] Especificación §4 «Movimiento» al día (deslizar sigue al dedo; arrastre a los 300 ms).
-- [ ] Commit en `main` con la identidad del usuario y el coautor de Claude.
+- [x] `npm run comprobar` sin errores.
+- [x] Especificación §4 «Movimiento» al día (deslizar sigue al dedo; arrastre a los 300 ms).
+- [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
 - [ ] Probar en la tablet: deslizar en uso normal y en edición, arrastrar una tecla a otra página y un deslizamiento rápido.
