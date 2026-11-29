@@ -10,6 +10,22 @@ import { crearApp, type OpcionesApp } from './app.ts';
 
 const datosDir = asegurarCarpeta(carpetaDatos());
 const ajustes = leerAjustes(datosDir);
+
+// Una sola instancia: si ya hay un Compás respondiendo, no se arranca otro en puertos distintos.
+async function yaAbierto(puerto: number): Promise<boolean> {
+  try {
+    const r = await fetch(`http://127.0.0.1:${puerto}/api/pc/estado`, { signal: AbortSignal.timeout(1500) });
+    return r.ok && typeof (await r.json()).version === 'string';
+  } catch { return false; }
+}
+const puertoGuardado = ajustes.puerto ?? PUERTO_INICIAL;
+if (await yaAbierto(puertoGuardado + 1)) {
+  console.log(`
+  Compás ya está abierto. Ventana del PC: http://localhost:${puertoGuardado + 1}
+  Ciérralo antes de abrir otro.
+`);
+  process.exit(0);
+}
 const { ips, dns } = nombresDelPC();
 const certs = prepararCertificados(datosDir, ips, dns);
 const datos = new Datos(join(datosDir, 'compas.db'));
@@ -46,8 +62,9 @@ const dias = Math.round((certs.caduca.getTime() - Date.now()) / 86_400_000);
 console.log(`
   Compás ${VERSION}
 
-  Ventana del PC:   http://localhost:${puertoPC}
-  Desde la tablet:  ${comun.direcciones().join('  ') || '(no se detecta ninguna red local)'}
+  Ventana del PC:   http://localhost:${puertoPC}   (solo en este PC)
+  Desde la tablet:  ${comun.direcciones().filter(d => d.includes('192.168.') || d.includes('://10.')).join('  ') || comun.direcciones().join('  ') || '(no se detecta ninguna red local)'}
+                    En la tablet no sirve «localhost»: usa esta dirección.
 
   Certificado para instalar en la tablet:
     ${certs.rutaAutoridad}

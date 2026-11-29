@@ -8,7 +8,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "inicio": "node servidor/src/principal.ts",
+    "inicio": "node servidor/src/principal.ts --datos datos-dev",
     "prueba": "node --test --test-timeout=30000 --experimental-test-isolation=none \"servidor/test/*.test.ts\"",
     "tipos": "tsc --noEmit -p servidor",
     "doc": "markdownlint-cli2",

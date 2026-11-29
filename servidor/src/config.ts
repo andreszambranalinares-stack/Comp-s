@@ -2,12 +2,16 @@
 // el puerto elegido se guarda en ajustes.json la primera vez que arranca.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, hostname } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export const VERSION = '0.1.0';
 export const PUERTO_INICIAL = 8443;
 
 export function carpetaDatos(): string {
+  // «--datos <carpeta>» tiene prioridad. npm run inicio usa datos-dev/ dentro del repo: las apps
+  // empaquetadas de Windows (como Claude) redirigen en silencio lo que se escribe en AppData.
+  const i = process.argv.indexOf('--datos');
+  if (i > 0 && process.argv[i + 1]) return resolve(process.argv[i + 1]!);
   const propia = process.env.COMPAS_DATOS;
   if (propia) return propia;
   const base = process.env.LOCALAPPDATA ?? join(process.env.HOME ?? '.', '.local', 'share');
