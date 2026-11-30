@@ -4,6 +4,16 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [0.8.2] - 2026-11-30
+
+### Añadido
+
+- La versión de Compás se ve al pie de Ajustes.
+
+### Corregido
+
+- En Ajustes, el texto de cada opción ya no se mete debajo de su interruptor ni de su botón con la tablet en vertical.
+
 ## [0.8.1] - 2026-11-30
 
 ### Cambiado
@@ -109,6 +119,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Emparejamiento con código de 6 cifras (caduca en 2 min, 5 intentos) y revocación desde el PC.
 - Maqueta táctil de la fase 0 y especificación completa.
 
+[0.8.2]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.2
 [0.8.1]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.1
 [0.8.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.0
 [0.7.1]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1

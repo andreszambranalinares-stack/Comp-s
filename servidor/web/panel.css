@@ -275,6 +275,10 @@ span.ico{display:block;flex:none;background:currentColor;-webkit-mask:var(--icon
 .fa-txt{flex:1 1 240px;min-width:0}
 .fa-txt .t{display:block;font-weight:700}
 .fa-txt .s{display:block;color:var(--texto-suave);font-size:.875rem}
+/* El interruptor y los botones cortos se quedan a la derecha del texto; solo bajan de línea los controles anchos (segmentos). */
+.fila-ajuste:has(> .sw, > .btn){flex-wrap:nowrap}
+.fila-ajuste:has(> .sw, > .btn) .fa-txt{flex-basis:0}
+.version-compas{text-align:center;color:var(--texto-suave);font-size:.875rem;margin:0}
 .bloque.maqueta{border:1px dashed var(--borde)}
 .bloque.ajustes .fila-botones{padding-top:12px}
 

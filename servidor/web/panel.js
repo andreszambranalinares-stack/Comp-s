@@ -1633,6 +1633,7 @@ function ajustesHTML(){
       </section>` : `<section class="bloque ajustes"><h3>Esta tablet</h3>
         ${fila('tablet', esc(servidor.dispositivo?.nombre || 'Tablet'), 'Emparejada con este PC. Si la olvidas, tendrás que emparejarla de nuevo con un código.', `<button class="btn peligro" data-act="olvidar-tablet">Olvidar</button>`)}
       </section>`}
+      ${servidor.version ? `<p class="version-compas">Compás ${esc(servidor.version)}</p>` : ''}
     </div></div></div>`;
 }
 let tEmp = null;
@@ -1982,7 +1983,7 @@ async function conectar(){
     const e = await fetch('/api/estado', { cache:'no-store' }).then(x => x.json());
     if (!e.emparejado) return irAEmparejar();
     servidor.dispositivo = e.dispositivo;
-    servidor.pc = !!e.pc;
+    servidor.pc = !!e.pc; servidor.version = e.version || null;
     servidor.enEstePC = !!e.enEstePC; servidor.ventanaPC = e.ventanaPC || null;
     if (e.iconos) cargarIconos(e.iconos);
     document.documentElement.classList.toggle('en-pc', servidor.pc);

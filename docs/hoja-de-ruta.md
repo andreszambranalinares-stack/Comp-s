@@ -1,10 +1,10 @@
-# Hoja de ruta: mejoras 08 a 13
+# Hoja de ruta: mejoras 08 a 15
 
 Propuesta del 2026-11-29, después de la versión 0.6.0. Sale de lo que pediste y de una revisión del código, la documentación, tu perfil real y el registro del Compás instalado. Cada mejora se convertirá en su ficha (`docs/tareas/NN-nombre.md`, con la [plantilla](tareas/plantilla.md)) cuando la apruebes: aquí está qué se hará y por qué, y los detalles técnicos finos irán en la ficha.
 
 ## Resumen
 
-Seis mejoras, ordenadas por lo que más falta hace hoy:
+Ocho mejoras, ordenadas por lo que más falta hace hoy:
 
 | N.º | Mejora | Qué ganas | Esfuerzo |
 | --- | --- | --- | --- |
@@ -13,8 +13,12 @@ Seis mejoras, ordenadas por lo que más falta hace hoy:
 | [10](#10-discord-silenciar-y-ensordecer-con-f13-a-f24) | Discord: silenciar y ensordecer con F13 a F24 | Silenciarte y ensordecerte en Discord desde la tablet, con Discord en segundo plano | Pequeño |
 | [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Medio |
 | [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido | Que todo lo que dice la especificación exista de verdad | Medio |
+| [14](#14-widgets-datos-en-vivo-en-las-teclas) | Widgets: datos en vivo en las teclas | Ver en la tablet la CPU, la gráfica, sus temperaturas y lo que suena o se ve en el PC | Medio |
+| [15](#15-ajustes-más-completos) | Ajustes más completos | Unos Ajustes ordenados, con la versión y lo que falta configurar | Pequeño |
 
-Orden recomendado: 08, 09, 10, 11, 12 y 13. Las tres primeras arreglan cosas que hoy no funcionan, y la 11 se apoya en ellas. Ninguna necesita instalar programas nuevos: se hacen con lo que ya traen Windows, AutoHotkey y Node.
+Orden recomendado: 08, 09, 10, 11, 12 y 13; después, 15 y 14.
+
+**Versiones**: no se pasa a la 0.9 todavía. Cada tanda de mejoras sube solo el último número: 0.8.2, 0.8.3, 0.8.4… Las tres primeras arreglan cosas que hoy no funcionan, y la 11 se apoya en ellas. Ninguna necesita instalar programas nuevos: se hacen con lo que ya traen Windows, AutoHotkey y Node.
 
 Descartado por ahora:
 
@@ -227,11 +231,62 @@ Se da por buena cuando:
 - Ninguna captura contiene datos reales tuyos
 - `npm run capturas` regenera todas las imágenes
 
+## 14. Widgets: datos en vivo en las teclas
+
+Teclas que no solo pulsan: muestran el estado del PC y se actualizan solas.
+
+### Qué se hará
+
+Un tipo de tecla nuevo, «Widget», que se pone en cualquier hueco de la lista:
+
+| Widget | Qué muestra | De dónde sale |
+| --- | --- | --- |
+| Hora | Hora y fecha | La tablet, sin pedir nada al PC |
+| CPU y memoria | Uso en % con una barra o una gráfica corta | Node, con lo que trae Windows |
+| Gráfica | Uso y temperatura de la GPU | `nvidia-smi` si la gráfica es NVIDIA |
+| Temperatura de la CPU | Grados | Ver riesgos |
+| Lo que suena o se ve | Portada, título y artista o serie, de Spotify, Netflix en Brave, YouTube… | Los controles multimedia de Windows (los mismos del volumen de la barra de tareas) |
+
+- El reproductor **solo muestra**: no reproduce nada en la tablet. Puede llevar botones de pausa, anterior y siguiente, que ya existen como pasos.
+- El PC manda los datos por el socket que ya está abierto, cada 2 s como mucho, y solo mientras alguna tecla visible los usa.
+- Un widget puede ocupar una tecla o dos de ancho.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Con Spotify sonando, el widget enseña portada, canción y artista, y cambia al pasar de canción en menos de 3 s
+- Con Netflix en Brave, el widget enseña el título que se está viendo
+- La CPU y la GPU se actualizan con la tablet en reposo sin que el uso de CPU de Compás pase del 1 %
+
+### Riesgos
+
+- Windows no da la temperatura de la CPU sin permisos de administrador ni programas como LibreHardwareMonitor. Se mira primero qué se puede leer en tu PC; si hace falta un programa nuevo, se decide en la ficha.
+- Las webs deciden qué cuentan: algunas no envían portada ni título. Entonces se ve el nombre del navegador.
+
+## 15. Ajustes más completos
+
+Los Ajustes de la tablet crecieron a trozos. Esta mejora los ordena y añade lo que falta.
+
+### Qué se hará
+
+- Versión de Compás al pie de Ajustes (hecho en la 0.8.2) y aviso si el PC tiene otra versión distinta.
+- Secciones claras: Pantalla, Al tocar, Edición, Conexión y Acerca de.
+- **Conexión**: nombre del PC, dirección y si la conexión es buena.
+- **Aspecto**: tamaño de las teclas y si se ven los nombres debajo.
+- **Acerca de**: versión, enlace a la guía y licencia.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Ningún texto se mete debajo de su interruptor, en vertical ni en horizontal (arreglado en la 0.8.2)
+- Cada ajuste nuevo se guarda y se ve igual al volver a abrir el panel
+
 ## Para más adelante
 
 Ideas que salieron en la revisión y aún no tienen ficha:
 
 - Volumen por app, por ejemplo Spotify más bajo que Discord
 - Cambiar de lista según la app que tengas delante
-- Teclas con datos en vivo: hora, uso de CPU o canción que suena
 - Cambiar la salida de sonido entre altavoces y auriculares
