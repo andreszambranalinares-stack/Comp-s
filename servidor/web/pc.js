@@ -81,7 +81,7 @@ $('anular').addEventListener('click', async () => {
 
 // ---------- teclas importadas pendientes de aprobar ----------
 const NOMBRE = { shortcut:'Atajo', hold:'Mantener o soltar', text:'Escribir texto', mouse:'Ratón', media:'Multimedia', volume:'Volumen o micrófono',
-  web:'Abrir web', wait:'Esperar', waitwin:'Esperar ventana', window:'Ventana', repeat:'Repetir', program:'Abrir programa', script:'Ejecutar script' };
+  web:'Abrir web', wait:'Esperar', waitwin:'Esperar ventana', window:'Ventana', repeat:'Repetir', program:'Abrir programa', script:'Ejecutar script', system:'Windows', app:'Abrir app' };
 const corto = (t, n = 60) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 function describir(p){
   const d = p.datos || {};
@@ -97,37 +97,153 @@ function describir(p){
     default: return corto(JSON.stringify(d), 60);
   }
 }
+// Se agrupan por lista. La selección y lo plegado se conservan entre refrescos,
+// y no se repinta si nada ha cambiado (así no salta la página cada 4 s).
+const RIESGO = new Set(['program', 'script']);
+const elegidas = new Set();
+const plegadas = new Set();
+let firma = '';
+let actuales = [];
+
+function nodo(tag, clase, texto) {
+  const n = document.createElement(tag);
+  if (clase) n.className = clase;
+  if (texto != null) n.textContent = texto;
+  return n;
+}
+
+async function aprobarIds(ids, n) {
+  if (!ids.length) return;
+  try {
+    const r = await api('/api/pc/aprobar', { method:'POST', body:JSON.stringify({ ids }) });
+    for (const id of ids) elegidas.delete(id);
+    if (r.aprobadas < n) fallo(new Error(`Solo se aprobaron ${r.aprobadas} de ${n}; alguien cambió las listas a la vez`));
+  } catch (e) { fallo(e); }
+  firma = '';
+  pintarPendientes();
+}
+
+function actualizarSeleccion() {
+  const ids = new Set(actuales.map(k => k.id));
+  for (const id of [...elegidas]) if (!ids.has(id)) elegidas.delete(id);
+  const n = elegidas.size;
+  $('aprobar-sel').disabled = n === 0;
+  $('aprobar-sel').textContent = n ? `Aprobar seleccionadas (${n})` : 'Aprobar seleccionadas';
+  const todas = $('sel-todas');
+  todas.checked = n > 0 && n === actuales.length;
+  todas.indeterminate = n > 0 && n < actuales.length;
+  for (const li of $('pendientes').querySelectorAll('.tecla')) {
+    const si = elegidas.has(li.dataset.id);
+    li.classList.toggle('elegida', si);
+    li.querySelector('input').checked = si;
+  }
+  for (const g of $('pendientes').querySelectorAll('.grupo')) {
+    const ids = [...g.querySelectorAll('.tecla')].map(li => li.dataset.id);
+    const m = ids.filter(id => elegidas.has(id)).length;
+    const c = g.querySelector('summary input');
+    c.checked = m > 0 && m === ids.length;
+    c.indeterminate = m > 0 && m < ids.length;
+  }
+}
+
+function pintarTecla(k) {
+  const li = nodo('li', 'tecla');
+  li.dataset.id = k.id;
+  const riesgo = k.pasos.some(p => RIESGO.has(p.tipo));
+  if (riesgo) li.classList.add('riesgo');
+  const caja = nodo('input');
+  caja.type = 'checkbox';
+  caja.setAttribute('aria-label', `Seleccionar ${k.nombre}`);
+  const info = nodo('div');
+  const pasos = nodo('ol', 'pasos suave');
+  for (const p of k.pasos) pasos.append(nodo('li', RIESGO.has(p.tipo) ? 'peligroso' : '', `${NOMBRE[p.tipo] || p.tipo}: ${describir(p)}`));
+  if (!k.pasos.length) pasos.append(nodo('li', '', 'Sin pasos'));
+  info.append(nodo('strong', '', k.nombre), pasos);
+  const b = nodo('button', 'mini', 'Aprobar');
+  b.type = 'button';
+  b.setAttribute('aria-label', `Aprobar ${k.nombre}`);
+  b.addEventListener('click', e => { e.stopPropagation(); aprobarIds([k.id], 1); });
+  li.addEventListener('click', e => {
+    if (e.target === b) return;
+    if (e.target !== caja) caja.checked = !caja.checked;
+    caja.checked ? elegidas.add(k.id) : elegidas.delete(k.id);
+    actualizarSeleccion();
+  });
+  li.append(caja, info, b);
+  return li;
+}
+
 async function pintarPendientes(){
   let lista;
   try { lista = await api('/api/pc/pendientes'); } catch { return; }
+  const nueva = JSON.stringify(lista);
+  if (nueva === firma) return;
+  firma = nueva;
+  actuales = lista;
   $('caja-pendientes').hidden = lista.length === 0;
-  const ul = $('pendientes');
-  ul.replaceChildren();
+  $('n-pendientes').textContent = lista.length;
+  document.title = lista.length ? `(${lista.length}) Compás en el PC` : 'Compás en el PC';
+
+  const grupos = new Map();
   for (const k of lista) {
-    const li = document.createElement('li');
-    const info = document.createElement('div');
-    const t = document.createElement('strong');
-    t.textContent = `${k.lista} › ${k.nombre}`;
-    const pasos = document.createElement('ol');
-    pasos.className = 'pasos suave';
-    for (const p of k.pasos) {
-      const x = document.createElement('li');
-      x.textContent = `${NOMBRE[p.tipo] || p.tipo}: ${describir(p)}`;
-      if (p.tipo === 'program' || p.tipo === 'script') x.className = 'peligroso';
-      pasos.append(x);
-    }
-    info.append(t, pasos);
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'principal'; b.textContent = 'Aprobar';
-    b.setAttribute('aria-label', `Aprobar ${k.nombre}`);
-    b.addEventListener('click', async () => { try { await api('/api/pc/aprobar', { method:'POST', body:JSON.stringify({ ids:[k.id] }) }); pintarPendientes(); } catch (e) { fallo(e); } });
-    li.append(info, b);
-    ul.append(li);
+    if (!grupos.has(k.lista)) grupos.set(k.lista, []);
+    grupos.get(k.lista).push(k);
   }
+  const cont = $('pendientes');
+  cont.replaceChildren();
+  for (const [nombre, teclas] of grupos) {
+    const det = nodo('details', 'grupo');
+    det.open = !plegadas.has(nombre);
+    det.addEventListener('toggle', () => { det.open ? plegadas.delete(nombre) : plegadas.add(nombre); });
+    const sum = nodo('summary');
+    const caja = nodo('input');
+    caja.type = 'checkbox';
+    caja.setAttribute('aria-label', `Seleccionar todas las de ${nombre}`);
+    caja.addEventListener('click', e => {
+      e.stopPropagation();
+      for (const k of teclas) caja.checked ? elegidas.add(k.id) : elegidas.delete(k.id);
+      actualizarSeleccion();
+    });
+    const riesgo = teclas.filter(k => k.pasos.some(p => RIESGO.has(p.tipo))).length;
+    const ap = nodo('button', 'mini principal', `Aprobar lista (${teclas.length})`);
+    ap.type = 'button';
+    ap.addEventListener('click', e => {
+      e.preventDefault();
+      const aviso = riesgo ? `\n\n${riesgo} de ellas abren programas o scripts.` : '';
+      if (!confirm(`¿Aprobar las ${teclas.length} teclas de «${nombre}»?${aviso}`)) return;
+      aprobarIds(teclas.map(k => k.id), teclas.length);
+    });
+    sum.append(caja, nodo('span', 'nombre', nombre), nodo('span', 'suave', `${teclas.length} ${teclas.length === 1 ? 'tecla' : 'teclas'}`));
+    if (riesgo) sum.append(nodo('span', 'etiqueta aviso', `${riesgo} con programas o scripts`));
+    sum.append(ap);
+    const ul = nodo('ul', 'teclas');
+    for (const k of teclas) ul.append(pintarTecla(k));
+    det.append(sum, ul);
+    cont.append(det);
+  }
+  $('plegar').textContent = plegadas.size >= grupos.size ? 'Desplegar todo' : 'Plegar todo';
+  actualizarSeleccion();
 }
+
+$('sel-todas').addEventListener('change', e => {
+  for (const k of actuales) e.target.checked ? elegidas.add(k.id) : elegidas.delete(k.id);
+  actualizarSeleccion();
+});
+$('aprobar-sel').addEventListener('click', () => {
+  const ids = [...elegidas];
+  const riesgo = actuales.filter(k => elegidas.has(k.id) && k.pasos.some(p => RIESGO.has(p.tipo))).length;
+  if (riesgo && !confirm(`${riesgo} de las ${ids.length} teclas seleccionadas abren programas o scripts. ¿Aprobarlas?`)) return;
+  aprobarIds(ids, ids.length);
+});
+$('plegar').addEventListener('click', () => {
+  const grupos = [...$('pendientes').querySelectorAll('.grupo')];
+  const abrir = grupos.every(g => !g.open);
+  for (const g of grupos) g.open = abrir;
+  $('plegar').textContent = abrir ? 'Plegar todo' : 'Desplegar todo';
+});
 $('aprobar-todas').addEventListener('click', async () => {
-  if (!confirm('¿Aprobar todas las teclas importadas? Revisa antes lo que hace cada una.')) return;
-  try { await api('/api/pc/aprobar', { method:'POST', body:JSON.stringify({ ids:'todas' }) }); pintarPendientes(); } catch (e) { fallo(e); }
+  if (!confirm(`¿Aprobar las ${actuales.length} teclas pendientes de todas las listas? Revisa antes lo que hace cada una.`)) return;
+  try { await api('/api/pc/aprobar', { method:'POST', body:JSON.stringify({ ids:'todas' }) }); elegidas.clear(); firma = ''; pintarPendientes(); } catch (e) { fallo(e); }
 });
 // ---------- copias de seguridad ----------
 const MOTIVO = { diaria:'Diaria', manual:'Manual', 'antes-de-restaurar':'Antes de restaurar', 'antes-de-actualizar':'Antes de actualizar' };

@@ -4,6 +4,12 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Cambiado
+
+- Ventana del PC rehecha para pantalla ancha: dos columnas y las teclas pendientes arriba, agrupadas por lista. Se aprueba una lista entera con un botón, o varias teclas marcadas a la vez. Las que abren programas o scripts se señalan en amarillo y piden confirmación.
+
 ## [0.8.0] - 2026-11-30
 
 ### Añadido

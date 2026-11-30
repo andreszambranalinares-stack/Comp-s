@@ -7,71 +7,89 @@
 <link rel="icon" href="/recursos/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fuentes.css">
 <link rel="stylesheet" href="/estilo.css">
+<link rel="stylesheet" href="/pc.css">
 <script type="module" src="/pc.js"></script>
 </head>
-<body>
+<body class="pc">
 <header class="cabecera">
   <img src="/recursos/logo.svg" alt="">
   <h1>Compás en el PC</h1>
-  <a class="boton principal" href="/panel.html">Editar teclas</a>
   <span class="estado suave" id="version"></span>
+  <a class="boton principal" href="/panel.html">Editar teclas</a>
 </header>
 
-<main class="centro">
-  <div class="tarjeta">
-    <section aria-labelledby="t-emparejar">
-      <h2 id="t-emparejar">Emparejar una tablet</h2>
-      <ol class="pasos">
-        <li>Instala el certificado en la tablet (una sola vez). Mira «Certificado» más abajo.</li>
-        <li>En la tablet, abre en Brave: <strong id="direcciones">…</strong></li>
-        <li>Toca <strong>Mostrar código</strong> y escríbelo en la tablet.</li>
-      </ol>
-    </section>
+<main class="escritorio">
+  <p class="mensaje error" id="error" role="alert" hidden></p>
 
-    <section class="fila" aria-live="polite">
-      <div id="caja-codigo" hidden>
-        <p class="grande" id="codigo"></p>
-        <p class="suave" id="cuenta"></p>
+  <section class="bloque destacado" aria-labelledby="t-pendientes" id="caja-pendientes" hidden>
+    <div class="bloque-cabeza">
+      <div>
+        <h2 id="t-pendientes">Pendientes de aprobar <span class="contador" id="n-pendientes"></span></h2>
+        <p class="suave">Vienen de listas importadas y no se ejecutan hasta que las apruebes. Las marcadas en amarillo abren programas o scripts: revísalas.</p>
       </div>
-      <button class="principal" type="button" id="mostrar">Mostrar código</button>
-      <button type="button" id="anular" hidden>Anular código</button>
-    </section>
+      <div class="fila acciones">
+        <button type="button" id="aprobar-sel" class="principal" disabled>Aprobar seleccionadas</button>
+        <button type="button" id="aprobar-todas">Aprobar todas</button>
+      </div>
+    </div>
+    <div class="fila herramientas">
+      <label class="marca"><input type="checkbox" id="sel-todas"> Seleccionar todas</label>
+      <button type="button" class="enlace" id="plegar">Plegar todo</button>
+    </div>
+    <div id="pendientes" class="grupos"></div>
+  </section>
 
-    <section aria-labelledby="t-pendientes" id="caja-pendientes" hidden>
-      <h2 id="t-pendientes">Pendientes de aprobar</h2>
-      <p class="suave">Estas teclas vienen de una lista importada. No se ejecutan hasta que revises lo que hacen y las apruebes.</p>
-      <ul class="lista" id="pendientes"></ul>
-      <div class="fila"><button type="button" id="aprobar-todas">Aprobar todas</button></div>
-    </section>
+  <div class="columnas">
+    <div class="columna">
+      <section class="bloque" aria-labelledby="t-emparejar">
+        <h2 id="t-emparejar">Emparejar una tablet</h2>
+        <ol class="pasos">
+          <li>Instala el certificado en la tablet (una sola vez). Mira «Certificado».</li>
+          <li>En la tablet, abre en Brave: <strong class="seleccionable" id="direcciones">…</strong></li>
+          <li>Pulsa <strong>Mostrar código</strong> y escríbelo en la tablet.</li>
+        </ol>
+        <div class="codigo-pc" aria-live="polite">
+          <div id="caja-codigo" hidden>
+            <p class="grande" id="codigo"></p>
+            <p class="suave" id="cuenta"></p>
+          </div>
+          <div class="fila">
+            <button class="principal" type="button" id="mostrar">Mostrar código</button>
+            <button type="button" id="anular" hidden>Anular código</button>
+          </div>
+        </div>
+      </section>
 
-    <section aria-labelledby="t-dispositivos">
-      <h2 id="t-dispositivos">Tablets emparejadas</h2>
-      <p class="suave" id="sin-dispositivos">Ninguna todavía.</p>
-      <ul class="lista" id="dispositivos"></ul>
-    </section>
+      <section class="bloque" aria-labelledby="t-dispositivos">
+        <h2 id="t-dispositivos">Tablets emparejadas</h2>
+        <p class="suave" id="sin-dispositivos">Ninguna todavía.</p>
+        <ul class="lista" id="dispositivos"></ul>
+      </section>
+    </div>
 
-    <section aria-labelledby="t-copias">
-      <h2 id="t-copias">Copias de seguridad</h2>
-      <p class="suave">Compás hace una copia cada día y guarda las 7 últimas. Restaurar recupera listas, teclas e imágenes; las tablets siguen emparejadas.</p>
-      <ul class="lista" id="copias"></ul>
-      <div class="fila"><button type="button" id="copia-ahora">Hacer una copia ahora</button></div>
-      <p class="suave huella" id="carpeta-copias"></p>
-    </section>
+    <div class="columna">
+      <section class="bloque" aria-labelledby="t-copias">
+        <div class="bloque-cabeza">
+          <h2 id="t-copias">Copias de seguridad</h2>
+          <button type="button" id="copia-ahora">Hacer copia ahora</button>
+        </div>
+        <p class="suave">Una copia al día; se guardan las 7 últimas. Restaurar recupera listas, teclas e imágenes y las tablets siguen emparejadas.</p>
+        <ul class="lista compacta" id="copias"></ul>
+        <p class="suave huella" id="carpeta-copias"></p>
+      </section>
 
-    <details>
-      <summary>Certificado</summary>
-      <div class="fila">
+      <details class="bloque">
+        <summary>Certificado</summary>
         <p>La tablet necesita confiar en la autoridad local de Compás. Su clave privada no sale de este PC.</p>
-        <a class="boton" href="/compas-autoridad.crt" download>Descargar certificado</a>
-      </div>
-      <ol class="pasos">
-        <li>Pasa <code>compas-autoridad.crt</code> a la tablet por cable USB.</li>
-        <li>En la tablet: Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA. El nombre del menú puede cambiar un poco según la versión.</li>
-        <li>Comprueba que esta huella coincide con la de la tablet, en «Comprobar el certificado».</li>
-      </ol>
-      <p class="huella" id="huella"></p>
-    </details>
-    <p class="mensaje error" id="error" role="alert" hidden></p>
+        <ol class="pasos">
+          <li>Pasa <code>compas-autoridad.crt</code> a la tablet por cable USB.</li>
+          <li>En la tablet: Ajustes › Seguridad › Más ajustes de seguridad › Instalar desde el almacenamiento › Certificado de CA. El nombre del menú puede cambiar un poco según la versión.</li>
+          <li>Comprueba que esta huella coincide con la de la tablet, en «Comprobar el certificado».</li>
+        </ol>
+        <p class="huella" id="huella"></p>
+        <div class="fila"><a class="boton" href="/compas-autoridad.crt" download>Descargar certificado</a></div>
+      </details>
+    </div>
   </div>
 </main>
 </body>

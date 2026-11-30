@@ -1,0 +1,53 @@
+/* Ventana del PC: pantalla ancha, ratón y teclado. Usa los tokens de estilo.css. */
+body.pc { user-select: auto; -webkit-user-select: auto; touch-action: auto; }
+.pc .cabecera { position: sticky; top: 0; z-index: 2; background: var(--fondo); padding: 12px 24px; }
+.pc .cabecera .estado { margin-left: auto; }
+
+.escritorio { width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
+.columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; align-items: start; }
+.columna { display: grid; gap: 24px; }
+
+.bloque { background: var(--superficie); border: 1px solid var(--elevado); border-radius: 16px; padding: 20px 24px; display: grid; gap: 14px; }
+.bloque.destacado { border-color: var(--aviso); }
+.bloque-cabeza { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.bloque-cabeza > div:first-child { flex: 1; min-width: 260px; display: grid; gap: 4px; }
+.acciones { flex-shrink: 0; }
+.contador { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; margin-left: 6px; border-radius: 999px;
+  background: var(--aviso); color: #000; font: 700 .875rem var(--cuerpo); vertical-align: middle; }
+
+.pc button, .pc .boton { min-height: 40px; padding: 0 16px; font-size: .9375rem; }
+.pc button:hover:not(:disabled), .pc .boton:hover { filter: brightness(1.15); }
+button.enlace { background: transparent; border-color: transparent; color: var(--foco); padding: 0 8px; }
+button.mini { min-height: 32px; padding: 0 12px; font-size: .875rem; }
+
+.herramientas { justify-content: space-between; padding: 0 4px; }
+.marca { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+.marca input, .tecla input, .grupo summary input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--foco); cursor: pointer; flex-shrink: 0; }
+
+/* Una caja plegable por lista, con sus teclas dentro. */
+.grupos { display: grid; gap: 10px; }
+.grupo { border: 1px solid var(--elevado); border-radius: 12px; background: var(--fondo); overflow: hidden; }
+.grupo summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 52px; cursor: pointer; background: var(--elevado); }
+.grupo summary::-webkit-details-marker { display: none; }
+.grupo summary::after { content: '▸'; order: -1; color: var(--texto-suave); transition: transform .15s; }
+.grupo[open] summary::after { transform: rotate(90deg); }
+.grupo summary { flex-wrap: wrap; }
+.grupo summary .nombre { flex: 1; font-weight: 700; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etiqueta { font-size: .8125rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.etiqueta.aviso { color: var(--aviso); }
+
+.teclas { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px; }
+.tecla { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+.tecla:hover { background: var(--superficie); }
+.tecla.elegida { border-color: var(--foco); background: color-mix(in srgb, var(--foco) 10%, transparent); }
+.tecla.riesgo { box-shadow: inset 3px 0 0 var(--aviso); }
+.tecla input { margin-top: 3px; }
+.tecla > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.tecla ol.pasos { font-size: .8125rem; gap: 2px; overflow-wrap: anywhere; }
+
+.codigo-pc { display: grid; gap: 12px; padding: 16px; border-radius: 12px; background: var(--fondo); }
+.lista.compacta li { padding: 8px 12px; }
+.seleccionable { user-select: all; -webkit-user-select: all; }
+.pc details.bloque summary { min-height: 0; }
+
+@media (max-width: 520px) { .escritorio { padding: 16px; } .columnas { grid-template-columns: 1fr; } .teclas { grid-template-columns: 1fr; } }
