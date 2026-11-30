@@ -87,6 +87,8 @@ Las capturas salen de un perfil de ejemplo y se regeneran con `npm run capturas`
 - **Cola de hasta 5 macros** y botón **Parar**, que suelta las teclas que se hayan quedado pulsadas.
 - **Aspecto**: color con contraste automático, más de 2.300 iconos de Lucide, más de 3.400 logos de marcas e imágenes propias con recorte.
 - **Edición cómoda**: arrastrar teclas entre páginas y listas, copiar y pegar, deshacer y rehacer (50 cambios) y «Pintar todas las teclas» de un color.
+- **Datos en vivo**: teclas que enseñan la hora, el uso de la CPU y la memoria, la temperatura y el uso de la gráfica NVIDIA, o lo que suena o se ve en el PC con su portada.
+- **Ajustes ordenados** en Pantalla, Aspecto, Al tocar, Edición, Conexión y Acerca de, con la opción de dejar las teclas solo con su icono.
 - **Discord**: plantillas para silenciarte y ensordecerte con F13 y F14, que funcionan con Discord en segundo plano.
 
 ### En el PC
@@ -125,7 +127,7 @@ Las decisiones de diseño están explicadas en [docs/decisiones](docs/decisiones
 
 ## Instalar
 
-Descarga `Compas-x.y.z-windows-x64.zip` de la [última versión](https://github.com/andreszambranalinares-stack/Comp-s/releases/latest), descomprímelo y haz doble clic en `Instalar Compás.cmd`. No necesita permisos de administrador.
+Descarga `Compas-x.y.z-windows-x64.zip` de la [última versión](https://github.com/andreszambranalinares-stack/Compas/releases/latest), descomprímelo y haz doble clic en `Instalar Compás.cmd`. No necesita permisos de administrador.
 
 Para conectar la tablet:
 
@@ -180,16 +182,19 @@ El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](doc
 
 | Versión | Qué trajo |
 | --- | --- |
-| [0.8.1](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.1) | Ventana del PC en dos columnas y aprobar pendientes por lista o en lote |
-| [0.8.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.0) | Abrir apps del menú Inicio, elegir navegador y acciones de Windows |
-| [0.7.1](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1) | Pintar todas las teclas de una lista de un color |
-| [0.7.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.0) | Discord con F13 a F24 y latido de conexión |
-| [0.6.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.6.0) | Iconos de Lucide, logos de marcas y carrusel que sigue al dedo |
-| [0.5.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.5.0) | Editor en el PC con programas y scripts |
-| [0.4.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.4.0) | Instalador, bandeja, importar y exportar y copias de seguridad |
-| [0.3.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.3.0) | Motor de macros con AutoHotkey |
-| [0.2.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.2.0) | Panel real con listas, carpetas y editor |
-| [0.1.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.1.0) | Servidor, certificado y emparejamiento |
+| [0.8.4](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.4) | Datos en vivo en las teclas: hora, CPU, memoria, gráfica y lo que suena en el PC |
+| [0.8.3](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.3) | Ajustes ordenados por secciones, teclas solo con icono y estado de la conexión |
+| [0.8.2](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.2) | Versión de Compás al pie de Ajustes |
+| [0.8.1](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.1) | Ventana del PC en dos columnas y aprobar pendientes por lista o en lote |
+| [0.8.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.0) | Abrir apps del menú Inicio, elegir navegador y acciones de Windows |
+| [0.7.1](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.7.1) | Pintar todas las teclas de una lista de un color |
+| [0.7.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.7.0) | Discord con F13 a F24 y latido de conexión |
+| [0.6.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.6.0) | Iconos de Lucide, logos de marcas y carrusel que sigue al dedo |
+| [0.5.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.5.0) | Editor en el PC con programas y scripts |
+| [0.4.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.4.0) | Instalador, bandeja, importar y exportar y copias de seguridad |
+| [0.3.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.3.0) | Motor de macros con AutoHotkey |
+| [0.2.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.2.0) | Panel real con listas, carpetas y editor |
+| [0.1.0](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.1.0) | Servidor, certificado y emparejamiento |
 
 El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 
@@ -197,8 +202,11 @@ El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 
 - [x] **Abrir apps** de la Microsoft Store (Spotify, Claude…) y elegir navegador para cada web ([ficha 08](docs/tareas/08-abrir-apps.md))
 - [x] **Acciones de Windows**: bloquear, suspender o apagar, y avisar cuando Windows ignora una tecla ([ficha 09](docs/tareas/09-acciones-de-windows.md))
+- [x] **Datos en vivo** en las teclas: hora, CPU, gráfica y canción ([ficha 14](docs/tareas/14-widgets.md))
+- [x] **Ajustes más completos** ([ficha 15](docs/tareas/15-ajustes.md))
 - [ ] Atajos dentro de una app y galería de teclas
-- [ ] Volumen por app y teclas con datos en vivo (hora, CPU, canción)
+- [ ] Deuda: que todo lo que promete la especificación exista de verdad
+- [ ] Volumen por app
 
 La lista completa y el porqué de cada mejora están en la [hoja de ruta](docs/hoja-de-ruta.md).
 
