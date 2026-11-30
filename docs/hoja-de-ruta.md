@@ -13,7 +13,6 @@ Seis mejoras, ordenadas por lo que más falta hace hoy:
 | [10](#10-discord-silenciar-y-ensordecer-con-f13-a-f24) | Discord: silenciar y ensordecer con F13 a F24 | Silenciarte y ensordecerte en Discord desde la tablet, con Discord en segundo plano | Pequeño |
 | [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Medio |
 | [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido | Que todo lo que dice la especificación exista de verdad | Medio |
-| [13](#13-readme-y-presentación-del-proyecto) | README y presentación del proyecto (hecha) | Un README de GitHub cuidado, con capturas de ejemplo | Pequeño |
 
 Orden recomendado: 08, 09, 10, 11, 12 y 13. Las tres primeras arreglan cosas que hoy no funcionan, y la 11 se apoya en ellas. Ninguna necesita instalar programas nuevos: se hacen con lo que ya traen Windows, AutoHotkey y Node.
 
