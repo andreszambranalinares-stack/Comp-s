@@ -228,8 +228,8 @@ function pintarSelector(){
 // Hasta que llega el perfil del PC se muestra una rejilla vacía en gris (ui.cargando).
 function fabrica(){
   return { v:1, lists:[{ id:'l_cargando', name:'Compás', color:'#262626', cols:5, rows:3, pages:[{}] }],
-    settings:{ awake:true, dim:5, vibra:true, sonido:false, ultima:true, nombres:true, pin:null },
-    demo:{ conn:'retry', bloqueado:false, soloPC:false }, last:null };
+    settings:{ awake:true, dim:5, vibra:true, sonido:false, ultima:true, nombres:true, gifs:false, pin:null },
+    conn:'retry', last:null };
 }
 function cargar(){
   const f = fabrica();
@@ -256,7 +256,7 @@ function guardar(){
 }
 // Los nombres ocultos van en <html>: una clase y CSS, sin repintar cada tecla.
 const aplicarNombres = () => document.documentElement.classList.toggle('sin-nombres', !S.settings.nombres);
-const ui = { nav:{ listId:null, path:[], page:{} }, editando:false, plegada:false, editor:null, pantalla:null, emp:null,
+const ui = { gifs:0, nav:{ listId:null, path:[], page:{} }, editando:false, plegada:false, editor:null, pantalla:null, emp:null,
   portapapeles:null, deshacer:[], rehacer:[], cargando:true, anim:'', flash:{}, ignorarClick:0, wakeFallo:false, reintento:{espera:1, quedan:1} };
 ui.nav.listId = (S.settings.ultima && S.last && S.lists.some(l => l.id === S.last)) ? S.last : S.lists[0].id;
 const capas = [];
@@ -452,8 +452,8 @@ const trabajos = new Map();   // req → trabajo
 const estaCorriendo = k => motor.actual?.k.id === k.id || motor.cola.some(t => t.k.id === k.id);
 const trabajoDe = k => motor.actual?.k.id === k.id ? motor.actual : motor.cola.find(t => t.k.id === k.id);
 function encolar(t){
-  if (S.demo.conn !== 'ok' || !servidor.ws || servidor.ws.readyState !== WebSocket.OPEN) {
-    aviso('error', S.demo.conn === 'retry' ? 'Reconectando con el PC. Espera unos segundos y vuelve a tocar.' : 'Sin conexión con el PC. Comprueba que está encendido y en la misma WiFi.');
+  if (S.conn !== 'ok' || !servidor.ws || servidor.ws.readyState !== WebSocket.OPEN) {
+    aviso('error', S.conn === 'retry' ? 'Reconectando con el PC. Espera unos segundos y vuelve a tocar.' : 'Sin conexión con el PC. Comprueba que está encendido y en la misma WiFi.');
     flash(t.k, 'fallo'); return false;
   }
   const plano = aplanar(t.pasos);
@@ -559,7 +559,7 @@ function pulsacionLarga(k){
 // ================= conexión, pantalla, sonido =================
 let tReconexion = null, tCuenta = null;
 function ponerConexion(c){
-  S.demo.conn = c; clearTimeout(tReconexion); clearInterval(tCuenta);
+  S.conn = c; clearTimeout(tReconexion); clearInterval(tCuenta);
   if (c !== 'ok') {
     const n = motor.cola.length; motor.cola = []; motor.actual = null; trabajos.clear();
     if (n) aviso('aviso', `Se perdió la conexión. ${n === 1 ? 'Se descartó 1 macro pendiente' : `Se descartaron ${n} macros pendientes`}; ninguna se enviará sola al volver.`);
@@ -570,7 +570,7 @@ function ponerConexion(c){
 function cuentaReintento(){
   clearInterval(tCuenta);
   tCuenta = setInterval(() => {
-    if (S.demo.conn !== 'off') return clearInterval(tCuenta);
+    if (S.conn !== 'off') return clearInterval(tCuenta);
     const r = ui.reintento; r.quedan--;
     if (r.quedan < 0) r.quedan = 0;
     const el = $('#seg-reintento'); if (el) el.textContent = r.quedan;
@@ -731,7 +731,13 @@ function cara(k, a, ej){
     : k.type === 'folder' ? `<span class="insignia">${svg('folder')}</span>` : k.type === 'list' ? `<span class="insignia">${svg('link')}</span>` : '';
   return ins + ico + lbl;
 }
-function estiloTecla(a){ const c = a.color || '#262626'; return `--kc:${c};--kt:${textoSobre(c)};${a.image ? `background-image:url('${a.image}')` : ''}`; }
+const MAX_GIFS = 6;
+function urlTecla(url, modo){
+  if (!url || !url.endsWith('?anim')) return url;
+  const animar = S.settings.gifs && modo !== 'quieta' && (modo === 'muestra' || ui.gifs++ < MAX_GIFS);
+  return animar ? url : url + '&quieto';
+}
+function estiloTecla(a, modo){ const c = a.color || '#262626'; return `--kc:${c};--kt:${textoSobre(c)};${a.image ? `background-image:url('${urlTecla(a.image, modo)}')` : ''}`; }
 function nombreAcc(k){
   const a = look(k);
   let n = a.label || (esWidget(k) && N_WIDGET[k.widget.tipo]) || (a.icon && tituloIcono(a.icon)) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
@@ -750,7 +756,7 @@ function migas(){
 function celdaTecla(k, rc, vecina){
   const a = look(k);
   // Las páginas vecinas del carrusel solo se ven: sin botones, sin destinos de arrastre.
-  if (vecina) return `<div class="celda"><div class="tecla" style="${estiloTecla(a)}">${cara(k, a)}</div></div>`;
+  if (vecina) return `<div class="celda"><div class="tecla" style="${estiloTecla(a, 'quieta')}">${cara(k, a)}</div></div>`;
   const corr = motor.actual?.k.id === k.id, cola = motor.cola.some(t => t.k.id === k.id), fl = ui.flash[k.id] || '';
   const acc = `${ui.editando ? 'Editar ' : ''}${nombreAcc(k)}${corr ? ', ejecutándose' : ''}${cola ? ', en cola' : ''}`;
   // En las teclas widget, data-acc guarda el nombre para añadirle el dato cada vez que cambia.
@@ -809,9 +815,10 @@ function pintarPista(){
   avisarWidgets();
 }
 function render(){
+  ui.gifs = 0;
   const app = $('#app'), l = lista(), c = contenedor(), pi = paginaActual(c);
   app.className = (ui.plegada ? 'plegada ' : '') + (ui.editando ? 'editando' : '');
-  const conn = S.demo.conn;
+  const conn = S.conn;
   const estado = conn === 'ok' ? `<span class="estado ok">${svg('wifi')}Conectado</span>` : conn === 'retry' ? `<span class="estado aviso">${svg('wifi')}Reconectando…</span>` : `<span class="estado error">${svg('wifioff')}Sin conexión</span>`;
   const n = migas(), ruta = n.slice(0, -1).join(' › ');
   const ocupado = motor.actual || motor.cola.length;
@@ -920,7 +927,7 @@ function tocarTecla(t, teclado){
 }
 function pedirEditar(luego){
   if (ui.cargando || servidor.revision === null) return aviso('info', 'Espera a que el panel termine de cargar desde el PC.');
-  if (S.demo.soloPC) {
+  if (servidor.soloEdicionPC) {
     dialogo({ titulo:'No se puede editar desde la tablet', cuerpo:`<div class="sin-permiso">${svg('lock')}<p>Esto solo se puede editar desde el PC. Está activado «Toda edición solo desde el PC». Puedes seguir usando las teclas con normalidad.</p></div>`, botones:[{ txt:'Entendido', cls:'primario' }] });
     return;
   }
@@ -1269,7 +1276,7 @@ function renderEditor(){
 }
 function teclaMuestra(d){
   const a = aspecto(d);
-  return `<div class="tecla muestra" style="${estiloTecla(a)}" role="img" aria-label="Vista previa: ${esc(a.label || (esWidget(d) && N_WIDGET[d.widget.tipo]) || 'sin nombre')}">${cara(d, a, true)}</div>`;
+  return `<div class="tecla muestra" style="${estiloTecla(a, 'muestra')}" role="img" aria-label="Vista previa: ${esc(a.label || (esWidget(d) && N_WIDGET[d.widget.tipo]) || 'sin nombre')}">${cara(d, a, true)}</div>`;
 }
 function vista(){ const v = $('#vista'); if (v) v.innerHTML = teclaMuestra(ui.editor.d); }
 function editorHTML(){
@@ -1302,7 +1309,7 @@ function editorHTML(){
     if (r) img = `<div class="recorte"><canvas id="lienzo" width="480" height="480" aria-label="Arrastra para encuadrar la imagen" style="background:${a.color}"></canvas>
         <div class="campo"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step="0.01" value="${r.zoom}"></div>
         <div class="seg" role="group" aria-label="Ajuste">${[['cover','Rellenar'],['contain','Contener']].map(([v, t]) => `<button aria-pressed="${r.ajuste === v}" data-act="rec-ajuste" data-v="${v}">${t}</button>`).join('')}</div>
-        ${r.gif ? `<p class="nota">${svg('info')}<span>En la maqueta los GIF se quedan quietos. En la versión final se animan si lo activas.</span></p>` : ''}
+        ${r.gif ? `<p class="nota">${svg('info')}<span>Los GIF se ajustan al centro y se animan si activas «Animar los GIF» en Ajustes. El zoom no se aplica.</span></p>` : ''}
         <div class="fila-botones"><button class="btn" data-act="rec-cancelar">Cancelar</button><button class="btn primario" data-act="rec-usar">${svg('check')}Usar imagen</button></div></div>`;
     else if (a.image) img = `<div class="miniatura"><img src="${a.image}" alt="Imagen actual de la tecla"><div class="fila-botones"><button class="btn" data-act="img-elegir">${svg('image')}Cambiar</button><button class="btn peligro" data-act="img-quitar">${svg('trash')}Quitar</button></div></div>`;
     else img = `<div><button class="btn" data-act="img-elegir">${svg('image')}Elegir imagen</button></div><p class="nota">${svg('info')}<span>PNG, JPG, WebP, SVG o GIF de hasta 5 MB. Después podrás recortarla.</span></p>`;
@@ -1546,8 +1553,7 @@ function probar(pasos, texto){
   const errs = revisar(pasos.length === 1 ? [] : pasos);
   if (Object.keys(errs).length) { ui.editor.errores = errs; renderEditor(); return aviso('error', 'Completa los pasos marcados en rojo antes de probar.'); }
   if (pasos.length === 1) { const er = validar(pasos[0], pasos, 0); if (er && pasos[0].type !== 'repeat') { ui.editor.errores[pasos[0].id] = er; renderEditor(); return aviso('error', er); } }
-  if (S.demo.conn !== 'ok') return aviso('error', 'Sin conexión con el PC. No se puede probar ahora.');
-  if (S.demo.bloqueado) return aviso('error', 'El PC está bloqueado. Desbloquea el PC y vuelve a intentarlo.');
+  if (S.conn !== 'ok') return aviso('error', 'Sin conexión con el PC. No se puede probar ahora.');
   const n = aplanar(pasos).length;
   if (!n) return aviso('info', 'No hay pasos activos que probar.');
   cuentaAtras(() => encolar({ k:d, pasos, onError:m.onError, nombre:'Prueba', prueba:true,
@@ -1640,7 +1646,7 @@ function cargarImagen(file){
   fr.onerror = () => aviso('error', 'No se pudo leer el archivo. Prueba con otro.');
   fr.onload = () => {
     const img = new Image();
-    img.onload = () => { if (!ui.editor) return; ui.editor.recorte = { img, w:img.naturalWidth || 512, h:img.naturalHeight || 512, zoom:1, ajuste:'cover', ox:0, oy:0, gif:file.type === 'image/gif', jpeg:file.type === 'image/jpeg' }; renderEditor(); };
+    img.onload = () => { if (!ui.editor) return; ui.editor.recorte = { img, w:img.naturalWidth || 512, h:img.naturalHeight || 512, zoom:1, ajuste:'cover', ox:0, oy:0, gif:file.type === 'image/gif', src:fr.result, jpeg:file.type === 'image/jpeg' }; renderEditor(); };
     img.onerror = () => aviso('error', 'No se pudo leer la imagen. Prueba con otro archivo.');
     img.src = fr.result;
   };
@@ -1689,7 +1695,7 @@ document.addEventListener('fullscreenchange', () => { const b = $('#b-completa')
 // Mantener pulsado abre el menú del navegador (guardar imagen, copiar…) y choca con la pulsación larga de las teclas.
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
 function ajustesHTML(){
-  const st = S.settings, dm = S.demo;
+  const st = S.settings;
   const sw = (id, on, act = 'ajuste') => `<button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="aj-${id}" data-act="${act}" data-k="${id}"><span class="pista"></span></button>`;
   const fila = (id, t, s, ctrl) => `<div class="fila-ajuste"><div class="fa-txt"><span class="t" id="aj-${id}">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</div>${ctrl}</div>`;
   const segm = (id, act, ops, val) => `<div class="seg compacto" role="group" aria-labelledby="aj-${id}">${ops.map(([v, t]) => `<button aria-pressed="${val === v}" data-act="${act}" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -1704,6 +1710,7 @@ function ajustesHTML(){
       </section>
       <section class="bloque ajustes"><h3>Aspecto</h3>
         ${fila('nombres', 'Mostrar los nombres de las teclas', 'Al apagarlo, las teclas con icono o imagen se quedan solo con el icono.', sw('nombres', st.nombres))}
+        ${fila('gifs', 'Animar los GIF', `Como mucho ${MAX_GIFS} a la vez en la página. El resto se queda quieto para no gastar batería.`, sw('gifs', st.gifs))}
       </section>
       <section class="bloque ajustes"><h3>Al tocar</h3>
         ${fila('vibra', 'Vibración', 'vibrate' in navigator ? '' : 'Esta tablet o este navegador no admite vibración.', sw('vibra', st.vibra))}
@@ -1716,7 +1723,7 @@ function ajustesHTML(){
       ${servidor.pc ? `<section class="bloque ajustes"><h3>Este PC</h3>
         ${fila('pc', 'Editando desde el PC', 'Los cambios llegan al momento a todas las tablets. Aquí también puedes crear pasos que abren programas y scripts.', `<a class="btn" href="/">Ventana del PC</a>`)}
       </section>` : `<section class="bloque ajustes"><h3>Conexión</h3>
-        ${fila('conn', { ok:'Conectado', retry:'Reconectando…', off:'Sin conexión' }[dm.conn] || 'Sin conexión', [servidor.nombrePC, location.host].filter(Boolean).map(esc).join(' · '))}
+        ${fila('conn', { ok:'Conectado', retry:'Reconectando…', off:'Sin conexión' }[S.conn] || 'Sin conexión', [servidor.nombrePC, location.host].filter(Boolean).map(esc).join(' · '))}
         ${fila('tablet', esc(servidor.dispositivo?.nombre || 'Tablet'), 'Emparejada con este PC. Si la olvidas, tendrás que emparejarla de nuevo con un código.', `<button class="btn peligro" data-act="olvidar-tablet">Olvidar</button>`)}
       </section>`}
       <section class="bloque ajustes"><h3>Acerca de</h3>
@@ -1851,7 +1858,9 @@ const A = {
   'rec-ajuste':el => { const r = ui.editor.recorte; r.ajuste = el.dataset.v; r.ox = 0; r.oy = 0; r.zoom = 1; renderEditor(); },
   'rec-cancelar':() => { ui.editor.recorte = null; renderEditor(); },
   'rec-usar':() => {
-    const r = ui.editor.recorte, cv = document.createElement('canvas'); cv.width = cv.height = 512; pintar(cv.getContext('2d'), 512, r);
+    const r = ui.editor.recorte;
+    if (r.gif) { aspecto(ui.editor.d).image = r.src; ui.editor.recorte = null; renderEditor(); return; }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; pintar(cv.getContext('2d'), 512, r);
     let url; try { url = cv.toDataURL(r.jpeg && r.ajuste === 'cover' ? 'image/jpeg' : 'image/png', .86); } catch { return aviso('error', 'No se pudo preparar la imagen. Prueba con otro archivo.'); }
     aspecto(ui.editor.d).image = url; ui.editor.recorte = null; renderEditor();
   },
@@ -1892,6 +1901,7 @@ const A = {
     const k = el.dataset.k; if (k === 'pin') return cambiarPin();
     S.settings[k] = !S.settings[k]; guardar();
     if (k === 'nombres') aplicarNombres();
+    if (k === 'gifs') render();
     renderCapa();
     if (k === 'awake') pedirPantalla().then(renderCapa);
   },
@@ -2067,17 +2077,33 @@ async function sincronizar(){
       aviso('aviso', 'Las listas se cambiaron desde otro dispositivo. Se ha cargado la versión más reciente; repite tu último cambio si hace falta.', { ms:9000 });
       return;
     }
+    if (res.status === 403) {
+      // Edición bloqueada en el PC: se descartan los cambios locales y se vuelve a lo guardado.
+      const p = await fetch('/api/perfil', { cache:'no-store' }).then(x => x.json()).catch(() => null);
+      if (p) aplicarRemoto(p.revision, p.listas);
+      ponerSoloEdicion(true);
+      aviso('error', r.error || 'Está activado «Toda edición solo desde el PC».', { ms:9000 });
+      return;
+    }
     if (!res.ok) { aviso('error', r.error || 'El PC no pudo guardar los cambios.', { accion:'Reintentar', fn:sincronizar }); return; }
     servidor.revision = r.revision;
     servidor.sincronizado = enviadas;
   } catch {
-    if (S.demo.conn === 'ok') aviso('error', 'No se pudieron guardar los cambios en el PC. Se guardarán al reconectar.');
+    if (S.conn === 'ok') aviso('error', 'No se pudieron guardar los cambios en el PC. Se guardarán al reconectar.');
   } finally {
     servidor.enCurso = false;
     if (servidor.otraVez) { servidor.otraVez = false; programarSync(); }
   }
 }
 
+// «Toda edición solo desde el PC» lo decide el PC. Si se activa mientras se edita, se sale de editar.
+function ponerSoloEdicion(activo){
+  const antes = servidor.soloEdicionPC; servidor.soloEdicionPC = activo && !servidor.pc;
+  if (servidor.soloEdicionPC && !antes && ui.editando) {
+    ui.editor = null; ui.editando = false; renderEditor(); render();
+    aviso('info', 'El PC activó «Toda edición solo desde el PC». Ya no se puede editar desde la tablet.');
+  }
+}
 async function conectar(){
   clearTimeout(servidor.tRec);
   try {
@@ -2086,6 +2112,7 @@ async function conectar(){
     servidor.dispositivo = e.dispositivo;
     servidor.pc = !!e.pc; servidor.version = e.version || null;
     servidor.nombrePC = e.nombrePC || null;
+    ponerSoloEdicion(!!e.soloEdicionPC);
     servidor.enEstePC = !!e.enEstePC; servidor.ventanaPC = e.ventanaPC || null;
     if (e.iconos) cargarIconos(e.iconos);
     document.documentElement.classList.toggle('en-pc', servidor.pc);
@@ -2099,9 +2126,10 @@ async function conectar(){
   ws.onmessage = ev => {
     if (servidor.ws !== ws) return;   // un socket que ya se dio por muerto
     let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.type === 'ajustes') { ponerSoloEdicion(!!m.soloEdicionPC); return; }
     if (m.type === 'pong') { clearTimeout(servidor.tPong); servidor.tPong = null; return; }
     if (m.type === 'snapshot') {
-      const habiaPerdido = S.demo.conn !== 'ok' && servidor.revision !== null;
+      const habiaPerdido = S.conn !== 'ok' && servidor.revision !== null;
       servidor.espera = 1;
       // Si había cambios sin guardar y el PC sigue en la misma revisión, se envían; si no, manda el PC.
       if (hayCambiosLocales() && m.revision === servidor.revision) { ui.cargando = false; programarSync(); }

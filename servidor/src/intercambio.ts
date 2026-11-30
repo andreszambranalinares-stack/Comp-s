@@ -4,14 +4,14 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { VERSION } from './config.ts';
 import type { Datos } from './datos.ts';
-import { procesarBuffer } from './imagenes.ts';
+import { procesarBuffer, urlImagen, RE_URL_IMAGEN } from './imagenes.ts';
 import { Lista, revisar, type Pagina, type Tecla } from './perfil.ts';
 
 export const FORMATO = 1;
 export const MAX_ZIP = 30 * 1024 * 1024;   // lo que se acepta subir
 const MAX_DESCOMPRIMIDO = 60 * 1024 * 1024;
 const MAX_ARCHIVOS = 600;
-const RE_IMG = /^\/api\/imagenes\/([0-9a-f]{64})$/;
+const RE_IMG = RE_URL_IMAGEN;
 
 const Archivo = z.object({ formato: z.literal(FORMATO), version: z.string().max(20), lista: Lista });
 
@@ -76,9 +76,9 @@ export async function leerImportacion(datos: Datos, zip: Buffer): Promise<Result
     const bin = archivos[`imagenes/${m[1]}.webp`];
     if (bin) {
       const img = await procesarBuffer(Buffer.from(bin));
-      if (img.ok) url = `/api/imagenes/${datos.guardarImagen(img.datos, img.tipo)}`;
+      if (img.ok) url = urlImagen(datos.guardarImagen(img.datos, img.tipo), img.animada);
     } else if (datos.imagen(m[1]!)) {
-      url = `/api/imagenes/${m[1]}`;   // ya estaba en este PC
+      url = urlImagen(m[1]!, !!m[2]);   // ya estaba en este PC
     }
     mapa.set(m[1]!, url);
     return url;

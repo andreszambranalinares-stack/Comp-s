@@ -31,6 +31,11 @@ const MIGRACIONES: string[] = [
      datos BLOB NOT NULL,
      creado TEXT NOT NULL
    );`,
+  // Ficha 12: ajustes que solo cambia el PC, como «Toda edición solo desde el PC».
+  `CREATE TABLE ajustes (
+     clave TEXT PRIMARY KEY,
+     valor TEXT NOT NULL
+   );`,
 ];
 
 export type ResultadoGuardar = { ok: true; revision: number } | { ok: false; revision: number; listas: Lista[] };
@@ -59,6 +64,16 @@ export class Datos {
         throw e;
       }
     }
+  }
+
+  /** «Toda edición solo desde el PC»: la tablet usa teclas, pero no cambia listas ni imágenes. */
+  soloEdicionPC(): boolean {
+    const f = this.db.prepare("SELECT valor FROM ajustes WHERE clave = 'soloEdicionPC'").get() as { valor: string } | undefined;
+    return f?.valor === '1';
+  }
+
+  ponerSoloEdicionPC(activo: boolean): void {
+    this.db.prepare("INSERT INTO ajustes (clave, valor) VALUES ('soloEdicionPC', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").run(activo ? '1' : '0');
   }
 
   /** Registra una tablet y devuelve su token. El token solo se guarda como hash. */

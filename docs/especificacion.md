@@ -422,7 +422,7 @@ Compás puede escribir y abrir programas en tu PC. Se trata como una herramienta
 | Abrir programas desde la tablet | Las rutas y los argumentos solo se editan en el PC. La tablet solo elige apps y navegadores de las listas del PC, que los comprueba al guardar y al ejecutar |
 | Texto sensible | No se registra. No guardes contraseñas en macros |
 
-Un atajo como `Win+R` seguido de texto puede abrir programas. Por eso **un dispositivo emparejado equivale a tener acceso al teclado**. Se puede activar «Toda edición solo desde el PC», recomendado si compartes la tablet.
+Un atajo como `Win+R` seguido de texto puede abrir programas. Por eso **un dispositivo emparejado equivale a tener acceso al teclado**. Se puede activar «Toda edición solo desde el PC» en la ventana del PC, recomendado si compartes la tablet: la tablet sigue usando teclas, pero el servidor rechaza sus cambios de listas, teclas, imágenes e importaciones.
 
 Además: autoridad local propia, creada por Compás (la clave no sale del PC; ver [decisión 0001](decisiones/0001-autoridad-local-propia.md)); ventana del PC solo en `127.0.0.1` ([decisión 0002](decisiones/0002-ventana-del-pc-en-bucle-local.md)); token de cada tablet en una galleta `HttpOnly` y guardado como hash; puerto abierto solo en red privada, sin redirección en el router y sin ejecutar como administrador.
 
@@ -569,6 +569,6 @@ Antes de incorporar cualquiera se revisan su licencia, su mantenimiento y su có
 
 - [x] Versión y navegador de la tablet: TCL UI 9.0 con Brave.
 - [x] Salida de `winver` en el PC: Windows 10 Pro 22H2, compilación 19045.6466.
-- [ ] Aprobar la maqueta en la tablet. Vista en el móvil y aprobada a falta de probarla en la tablet.
-- [ ] Decidir si la tablet puede editar o solo el PC. Mientras tanto, la tablet edita todo salvo programas y scripts, y el ajuste «Toda edición solo desde el PC» queda disponible.
+- [x] Aprobar la maqueta en la tablet: superada por el panel real, que se usa a diario en la tablet desde la 0.7.
+- [x] Quién edita: la tablet edita todo salvo programas y scripts. Si se activa «Toda edición solo desde el PC» en la ventana del PC (0.8.5), la tablet solo usa teclas y el servidor rechaza sus cambios.
 - [x] Dónde irá el código: repositorio público `Comp-s` en GitHub, rama `main`.

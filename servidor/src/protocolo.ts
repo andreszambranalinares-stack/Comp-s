@@ -32,6 +32,7 @@ export type MensajePC =
   | { type: 'snapshot'; revision: number; listas: unknown[]; dispositivo: { id: string; nombre: string } }
   | { type: 'changed'; revision: number; autor: string }
   | { type: 'pong' }
+  | { type: 'ajustes'; soloEdicionPC: boolean }
   | import('./motor.ts').Estado
   | { type: 'sensores'; datos: Lecturas }
   | { type: 'error'; mensaje: string };

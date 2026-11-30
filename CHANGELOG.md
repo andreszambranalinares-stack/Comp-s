@@ -4,6 +4,18 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [0.8.5] - 2026-12-01
+
+### Añadido
+
+- «Toda edición solo desde el PC», en la ventana del PC. Activado, la tablet sigue usando las teclas, pero no puede cambiar listas, teclas ni imágenes: el PC rechaza esos cambios. Si la tablet estaba editando, sale de editar.
+- GIF animados en las teclas. Se activan en Ajustes › Aspecto › «Animar los GIF», con un máximo de 6 animados por página; el resto se queda quieto para no gastar batería.
+
+### Cambiado
+
+- Limpieza de restos de la maqueta en el panel.
+- Especificación al día: decisiones pendientes marcadas como tomadas.
+
 ## [0.8.4] - 2026-11-30
 
 ### Añadido
@@ -139,6 +151,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Emparejamiento con código de 6 cifras (caduca en 2 min, 5 intentos) y revocación desde el PC.
 - Maqueta táctil de la fase 0 y especificación completa.
 
+[0.8.5]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.5
 [0.8.4]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.4
 [0.8.3]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.3
 [0.8.2]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.2

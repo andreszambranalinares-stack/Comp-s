@@ -21,7 +21,7 @@ import type { Lista } from './perfil.ts';
 import type { Copias } from './copias.ts';
 import { elegirArchivo, type Ayudante, type TipoElegir } from './ayudante.ts';
 import type { Paso } from './pasos.ts';
-import { procesarBuffer, procesarImagen } from './imagenes.ts';
+import { procesarBuffer, procesarImagen, primerFotograma, urlImagen } from './imagenes.ts';
 import { archivoIcono, iconos } from './iconos.ts';
 import { iconoDePrograma, type IconoPrograma } from './icono-programa.ts';
 import { readFile } from 'node:fs/promises';
@@ -124,6 +124,8 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   }) as unknown as FastifyInstance;
 
   const sockets = o.sockets;
+  // Primer fotograma de las imágenes animadas ya pedidas (pocas, en memoria).
+  const quietas = new Map<string, Buffer>();
   const reparto = repartoPara(o.sensores ?? sinSensores, o.intervaloSensores);
 
   app.decorateRequest('dispositivo', null);
@@ -193,6 +195,11 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
       req.dispositivo = DISPOSITIVO_PC;
     }
     : soloTablet;
+  // «Toda edición solo desde el PC» (especificación §11): la tablet usa teclas, pero no cambia nada.
+  const puedeEditar = async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!esPC && o.datos.soloEdicionPC()) return reply.code(403).send({ error: 'Está activado «Toda edición solo desde el PC». Edita desde la ventana del PC o desactívalo allí.' });
+  };
+  const editar = [autenticar, puedeEditar];
 
   const enviarA = (dispositivo: string, m: MensajePC) => {
     const texto = JSON.stringify(m);
@@ -220,7 +227,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     dispositivo: req.dispositivo ? { id: req.dispositivo.id, nombre: req.dispositivo.nombre } : null,
     huella: o.autoridad.huella,
     // Sin emparejar no se da ningún dato del PC (CA-04).
-    ...(req.dispositivo ? { nombrePC: hostname() } : {}),
+    ...(req.dispositivo ? { nombrePC: hostname(), soloEdicionPC: o.datos.soloEdicionPC() } : {}),
     // Solo un aviso para el panel abierto en el propio PC por :8443. No da ningún permiso: la IP no prueba nada.
     ...(req.dispositivo && (esBucle(req.socket.remoteAddress) || ipsLocales().includes(String(req.socket.remoteAddress).replace(/^::ffff:/, '')))
       ? { enEstePC: true, ventanaPC: o.ventanaPC?.() ?? null } : {}),
@@ -343,7 +350,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     }
   });
   // Pone el icono grande de una app como imagen de la tecla.
-  app.post('/api/apps/imagen', { preHandler: autenticar }, async (req, reply) => {
+  app.post('/api/apps/imagen', { preHandler: editar }, async (req, reply) => {
     const p = z.object({ app: z.string().min(1).max(300) }).safeParse(req.body);
     const l = o.apps?.lista();
     if (!p.success || !l?.apps.some(a => a.id === p.data.app)) return reply.code(400).send({ error: 'Esa app no está en el menú Inicio del PC.' });
@@ -353,10 +360,10 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     }
     const img = await procesarBuffer(r.png);
     if (!img.ok) return reply.code(422).send({ error: 'El icono de esa app no se pudo convertir. Elige uno de la galería.' });
-    return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}` };
+    return { url: urlImagen(o.datos.guardarImagen(img.datos, img.tipo), img.animada) };
   });
 
-  app.put('/api/perfil', { preHandler: autenticar, bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
+  app.put('/api/perfil', { preHandler: editar, bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
     const p = PeticionGuardar.safeParse(req.body);
     if (!p.success) {
       app.log.warn({ problemas: p.error.issues.slice(0, 3).map(i => `${i.path.join('.')}: ${i.message}`) }, 'perfil rechazado');
@@ -371,18 +378,28 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     return { revision: r.revision };
   });
 
-  app.post('/api/imagenes', { preHandler: autenticar, bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
+  app.post('/api/imagenes', { preHandler: editar, bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const p = z.object({ dataUrl: z.string().max(8 * 1024 * 1024) }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Falta la imagen.' });
     const img = await procesarImagen(p.data.dataUrl);
     if (!img.ok) return reply.code(400).send({ error: img.error });
-    return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}` };
+    return { url: urlImagen(o.datos.guardarImagen(img.datos, img.tipo), img.animada) };
   });
 
   app.get<{ Params: { id: string } }>('/api/imagenes/:id', { preHandler: autenticar }, async (req, reply) => {
     if (!/^[0-9a-f]{64}$/.test(req.params.id)) return reply.code(404).send({ error: 'No existe esa imagen' });
     const img = o.datos.imagen(req.params.id);
     if (!img) return reply.code(404).send({ error: 'No existe esa imagen' });
+    // ?quieto: primer fotograma, para las teclas animadas que pasan del máximo visible.
+    if ('quieto' in (req.query as object)) {
+      let q = quietas.get(req.params.id);
+      if (!q) {
+        try { q = await primerFotograma(img.datos); } catch { q = img.datos; }
+        if (quietas.size >= 50) quietas.delete(quietas.keys().next().value!);
+        quietas.set(req.params.id, q);
+      }
+      return reply.type('image/webp').header('Cache-Control', 'private, max-age=31536000, immutable').send(q);
+    }
     // El id es el hash del contenido: nunca cambia, así que se puede guardar en caché para siempre.
     return reply.type(img.tipo).header('Cache-Control', 'private, max-age=31536000, immutable').send(img.datos);
   });
@@ -398,7 +415,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   });
 
   if (!app.hasContentTypeParser('application/zip')) app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: MAX_ZIP }, (_req, cuerpo, hecho) => hecho(null, cuerpo));
-  app.post('/api/importar', { preHandler: autenticar, bodyLimit: MAX_ZIP }, async (req, reply) => {
+  app.post('/api/importar', { preHandler: editar, bodyLimit: MAX_ZIP }, async (req, reply) => {
     if (!Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'Elige un archivo .zip exportado desde Compás.' });
     const r = await leerImportacion(o.datos, req.body);
     if (!r.ok) return reply.code(400).send({ error: r.error });
@@ -422,6 +439,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   app.get('/api/pc/estado', { preHandler: soloPC }, async () => ({
     version: VERSION,
     pausado: o.motor?.pausado ?? false,
+    soloEdicionPC: o.datos.soloEdicionPC(),
     codigo: o.emparejamiento.estado(),
     direcciones: o.direcciones(),
     huella: o.autoridad.huella,
@@ -454,10 +472,18 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     }
     const img = await procesarBuffer(r.png);
     if (!img.ok) return reply.code(422).send({ error: 'El icono de ese programa no se pudo convertir. Prueba con otro archivo.' });
-    return { url: `/api/imagenes/${o.datos.guardarImagen(img.datos, img.tipo)}`, pequeno: r.pequeno };
+    return { url: urlImagen(o.datos.guardarImagen(img.datos, img.tipo), img.animada), pequeno: r.pequeno };
   });
 
   // Para el icono de la bandeja.
+  app.post('/api/pc/solo-edicion', { preHandler: soloPC }, async (req, reply) => {
+    const p = z.object({ activo: z.boolean() }).safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'Falta si se activa o no.' });
+    o.datos.ponerSoloEdicionPC(p.data.activo);
+    const msg = JSON.stringify({ type: 'ajustes', soloEdicionPC: p.data.activo } satisfies MensajePC);
+    for (const lista of sockets.values()) for (const s of lista) if (s.readyState === s.OPEN) s.send(msg);
+    return { soloEdicionPC: p.data.activo };
+  });
   app.post('/api/pc/parar', { preHandler: soloPC }, async () => { o.motor?.cancelar('pc', 'todas'); return { ok: true }; });
   app.post('/api/pc/pausa', { preHandler: soloPC }, async (req, reply) => {
     const p = z.object({ pausado: z.boolean() }).safeParse(req.body);

@@ -20,6 +20,7 @@ function pintar(e) {
   $('version').textContent = `Versión ${e.version}`;
   $('direcciones').textContent = e.direcciones.join('  o  ') || 'no se detecta ninguna red local';
   $('huella').textContent = `Huella SHA-256: ${e.huella}`;
+  $('solo-edicion').checked = !!e.soloEdicionPC;
 
   caduca = e.codigo.activo ? e.codigo.caduca : 0;
   $('caja-codigo').hidden = !e.codigo.activo;
@@ -67,6 +68,13 @@ function cuenta() {
 async function refrescar() {
   try { pintar(await api('/api/pc/estado')); fallo(null); } catch (e) { fallo(e); }
 }
+
+$('solo-edicion').addEventListener('change', async e => {
+  const caja = e.target; caja.disabled = true;
+  try { await api('/api/pc/solo-edicion', { method: 'POST', body: JSON.stringify({ activo: caja.checked }) }); fallo(null); }
+  catch (err) { caja.checked = !caja.checked; fallo(err); }
+  finally { caja.disabled = false; }
+});
 
 $('mostrar').addEventListener('click', async () => {
   try {

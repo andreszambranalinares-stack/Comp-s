@@ -117,6 +117,20 @@ test('las imágenes se convierten a 512 px WebP y solo las ve una tablet emparej
   assert.equal(malo.statusCode, 400);
 });
 
+test('un GIF animado se guarda como WebP animado y ?quieto da solo el primer fotograma (ficha 12)', async () => {
+  const cuadro = (c: string) => sharp({ create: { width: 64, height: 64, channels: 3, background: c } }).png().toBuffer();
+  const gif = await sharp([await cuadro('#B91C1C'), await cuadro('#15803D'), await cuadro('#1D4ED8')], { join: { animated: true } }).gif().toBuffer();
+  const r = await tablet.inject({ method: 'POST', url: '/api/imagenes', headers: cab(), payload: { dataUrl: `data:image/gif;base64,${gif.toString('base64')}` } });
+  assert.equal(r.statusCode, 200, r.body);
+  const url = r.json().url as string;
+  assert.match(url, /\?anim$/);
+  const animada = await sharp((await tablet.inject({ url, headers: cab() })).rawPayload, { animated: true }).metadata();
+  assert.equal(animada.pages, 3);
+  const quieta = await tablet.inject({ url: url + '&quieto', headers: cab() });
+  assert.equal(quieta.headers['content-type'], 'image/webp');
+  assert.equal((await sharp(quieta.rawPayload, { animated: true }).metadata()).pages ?? 1, 1);
+});
+
 // ---------- navegador ----------
 async function abrirPanel(): Promise<Page> {
   const ctx = await navegador.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1200, height: 780 }, hasTouch: true });
@@ -131,6 +145,30 @@ async function abrirPanel(): Promise<Page> {
   await page.locator('.estado.ok').waitFor({ timeout: 10_000 });
   return page;
 }
+
+test('con «Animar los GIF», solo 6 teclas animadas se mueven y la séptima se queda quieta (ficha 12)', { timeout: 60_000 }, async () => {
+  const cuadro = (c: string) => sharp({ create: { width: 32, height: 32, channels: 3, background: c } }).png().toBuffer();
+  const gif = await sharp([await cuadro('#B91C1C'), await cuadro('#15803D')], { join: { animated: true } }).gif().toBuffer();
+  const url = (await tablet.inject({ method: 'POST', url: '/api/imagenes', headers: cab(), payload: { dataUrl: `data:image/gif;base64,${gif.toString('base64')}` } })).json().url as string;
+  const pagina: Record<string, unknown> = {};
+  for (let i = 0; i < 7; i++) {
+    pagina[`${Math.floor(i / 5)}-${i % 5}`] ={ id: `k_gif${i}`, type: 'macro', label: `G${i}`, textPos: 'bottom', color: '#262626', icon: null, image: url, confirm: 'none',
+      macros: { tap: { onError: 'stop', steps: [] }, longPress: null }, alt: null, state: 0, source: 'last', target: null, pages: null, revision: 1 };
+  }
+  const { revision } = await leer();
+  assert.equal((await guardar(revision, [{ id: 'l_gif', name: 'GIF', color: '#1D4ED8', cols: 5, rows: 3, pages: [pagina] }])).statusCode, 200);
+  const page = await abrirPanel();
+  const fondos = () => page.locator('button.tecla[data-k^="k_gif"]').evaluateAll(els => els.map(e => (e as HTMLElement).style.backgroundImage));
+  await page.locator('button.tecla[data-k="k_gif6"]').waitFor();
+  assert.ok((await fondos()).every(f => f.includes('quieto')), 'sin el ajuste, ninguna se anima');
+  await page.evaluate(() => { const c = 'compas-panel-v1'; const s = JSON.parse(localStorage.getItem(c) || '{}'); s.settings = { ...s.settings, gifs: true }; localStorage.setItem(c, JSON.stringify(s)); });
+  await page.reload();
+  await page.locator('button.tecla[data-k="k_gif6"]').waitFor();
+  const f = await fondos();
+  assert.equal(f.length, 7);
+  assert.equal(f.filter(x => !x.includes('quieto')).length, 6);
+  await page.context().close();
+});
 
 test('CA-02 y CA-03: se crea una tecla con imagen y macro desde el panel, y sigue ahí tras reiniciar', { timeout: 60_000 }, async () => {
   // Empezamos de fábrica para que el recorrido sea el de una instalación nueva.

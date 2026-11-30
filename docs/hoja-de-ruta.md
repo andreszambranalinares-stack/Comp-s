@@ -11,12 +11,20 @@ Ocho mejoras, ordenadas por lo que más falta hace hoy:
 | [08](#08-abrir-apps-y-elegir-navegador) | Abrir apps y elegir navegador | Abrir Claude, Spotify o cualquier app instalada, y cada web en el navegador que quieras | Medio |
 | [09](#09-acciones-de-windows-y-fallos-que-no-avisan) | Acciones de Windows y fallos que no avisan | Bloquear el PC de verdad, suspender o apagar, y que Compás avise cuando Windows ignora una tecla | Medio |
 | [10](#10-discord-silenciar-y-ensordecer-con-f13-a-f24) | Discord: silenciar y ensordecer con F13 a F24 | Silenciarte y ensordecerte en Discord desde la tablet, con Discord en segundo plano | Pequeño |
-| [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Medio |
-| [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido | Que todo lo que dice la especificación exista de verdad | Medio |
+| [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas (0.8.6 galería, 0.8.7 atajo en app) | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Medio |
+| [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido (hecha, 0.8.5) | Que todo lo que dice la especificación exista de verdad | Medio |
 | [14](#14-widgets-datos-en-vivo-en-las-teclas) | Widgets: datos en vivo en las teclas (hecha) | Ver en la tablet la CPU, la gráfica, sus temperaturas y lo que suena o se ve en el PC | Medio |
 | [15](#15-ajustes-más-completos) | Ajustes más completos (hecha) | Unos Ajustes ordenados, con la versión y lo que falta configurar | Pequeño |
 
 Orden recomendado: 08, 09, 10, 11, 12 y 13; después, 15 y 14.
+
+Lo que queda, ordenado por peso (de lo más ligero a lo más pesado), una versión cada uno:
+
+| Versión | Qué | Ficha |
+| --- | --- | --- |
+| 0.8.5 | Deuda: «Toda edición solo desde el PC», GIF animados y restos de la maqueta (hecha) | [12](tareas/12-deuda.md) |
+| 0.8.6 | Galería «Añadir tecla desde plantilla»: teclas y páginas listas para retocar | [11](tareas/11-galeria-y-atajo-en-app.md) |
+| 0.8.7 | Paso «Atajo en una app»: poner la app delante, pulsar y volver | [11](tareas/11-galeria-y-atajo-en-app.md) |
 
 **Versiones**: no se pasa a la 0.9 todavía. Cada tanda de mejoras sube solo el último número: 0.8.2, 0.8.3, 0.8.4… Las tres primeras arreglan cosas que hoy no funcionan, y la 11 se apoya en ellas. Ninguna necesita instalar programas nuevos: se hacen con lo que ya traen Windows, AutoHotkey y Node.
 

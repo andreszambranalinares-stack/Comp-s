@@ -120,6 +120,7 @@ flowchart LR
 - **Certificado propio**: Compás crea su propia autoridad local y la tablet confía en ella una sola vez. Así la conexión va cifrada sin depender de Internet.
 - **Emparejamiento**: un código de 6 cifras que caduca en 2 minutos y admite 5 intentos. Cada tablet recibe un token en una cookie `HttpOnly`, que el PC guarda solo como hash y puede revocar al momento.
 - **Programas y scripts solo desde el PC**: la tablet puede usarlos, pero no crearlos ni cambiarlos.
+- **Toda edición solo desde el PC**: un ajuste de la ventana del PC deja la tablet solo para usar teclas, útil si la compartes.
 - **Validación con Zod** de todo lo que entra por la red, y cabeceras `Origin` y `X-Compas` en cada petición que cambia algo.
 - **Registro sin datos sensibles**: no se guardan tokens, códigos ni el texto de las macros.
 
@@ -204,8 +205,8 @@ El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 - [x] **Acciones de Windows**: bloquear, suspender o apagar, y avisar cuando Windows ignora una tecla ([ficha 09](docs/tareas/09-acciones-de-windows.md))
 - [x] **Datos en vivo** en las teclas: hora, CPU, gráfica y canción ([ficha 14](docs/tareas/14-widgets.md))
 - [x] **Ajustes más completos** ([ficha 15](docs/tareas/15-ajustes.md))
-- [ ] Atajos dentro de una app y galería de teclas
-- [ ] Deuda: que todo lo que promete la especificación exista de verdad
+- [x] **Deuda**: «Toda edición solo desde el PC» y GIF animados ([ficha 12](docs/tareas/12-deuda.md))
+- [ ] Galería de teclas desde plantilla (0.8.6) y atajos dentro de una app (0.8.7)
 - [ ] Volumen por app
 
 La lista completa y el porqué de cada mejora están en la [hoja de ruta](docs/hoja-de-ruta.md).
