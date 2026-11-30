@@ -38,18 +38,21 @@ docs/                Especificación, tareas y decisiones
 
 `COMPAS_DATOS=<carpeta>` cambia la carpeta de datos (por defecto `%LOCALAPPDATA%\Compás`).
 
-## Agentes
+## Skills y agentes
 
-En [.claude/agents](.claude/agents/) hay cuatro agentes del proyecto:
+El proceso de cada tarea vive en una skill de [.claude/skills](.claude/skills/). Se usa en la propia conversación (más barato) con `/nombre`, o se delega en el agente de [.claude/agents](.claude/agents/) que la carga.
 
-| Agente | Para qué |
-| --- | --- |
-| `mejoras` | Analiza ideas y propuestas contra la especificación y el código: a favor, en contra, esfuerzo y veredicto. Puede redactar fichas. No toca código |
-| `implementador` | Implementa una ficha de `docs/tareas/` por pasos pequeños, con pruebas y la especificación al día |
-| `bugs` | Encuentra la causa raíz de un fallo, lo corrige con el cambio mínimo, añade la prueba y pasa `npm run comprobar` |
-| `probador` | Verifica un cambio en un Chromium real a tamaño de tablet antes de darlo por bueno o pedir al usuario que pruebe |
+| Skill | Agente | Para qué |
+| --- | --- | --- |
+| `hoja-de-ruta` | `mejoras` | Lee el estado real y propone N actualizaciones escalonadas (una versión 0.8.x cada una) con sus fichas |
+| `siguiente-ficha` | `implementador` | Lleva la siguiente ficha de principio a fin: plan, pasos pequeños con pruebas, verificación |
+| `errores` | `bugs` | Arreglar un fallo (causa raíz, arreglo mínimo, prueba de regresión) o revisar una zona y listar fallos |
+| `seguridad` | `seguridad` | Audita reglas del proyecto, OWASP, dependencias y lo que no debe salir en un repositorio público |
+| `verificar` | `probador` | `npm run comprobar` y recorrido en Chromium real a tamaño de tablet antes de decir «listo» |
+| `readme` | `documentador` | README, CHANGELOG y esta tabla al día frente al código |
+| `publicar-version` | — | Sube el parche, CHANGELOG, commit en `main`, etiqueta, zip público y release (con confirmación del usuario) |
 
-Flujo habitual: `mejoras` (ficha) → `implementador` → `probador`; o `bugs` → `probador`.
+Ciclo de una versión: `hoja-de-ruta` → `siguiente-ficha` (→ `seguridad` si toca red o el ayudante → `verificar`) → `publicar-version`. Un fallo: `errores` → `verificar`.
 
 ## Reglas que no se rompen
 
