@@ -83,6 +83,9 @@ p{margin:0}
 .tecla .lbl.arriba{order:-1}
 .tecla .lbl.banda{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;background:var(--velo);color:var(--texto)}
 .tecla .lbl.banda.arriba{top:0;bottom:auto}
+/* «Mostrar los nombres» apagado: el nombre solo se oculta en las teclas con icono o imagen, para no dejarlas en blanco. */
+html.sin-nombres .tecla:has(.ico) .lbl,
+html.sin-nombres .tecla .lbl.banda{display:none}
 .tecla.abajo{transform:scale(.94);transition-duration:60ms}
 .tecla::after{content:"";position:absolute;inset:0;background:var(--kt,var(--texto));opacity:.22;transform:scaleY(0);transform-origin:bottom;pointer-events:none}
 .tecla.sosteniendo::after{transform:scaleY(1);transition:transform 1000ms linear}
@@ -145,7 +148,8 @@ button.hueco:hover{background:var(--superficie)}
 .chip{min-height:48px;min-width:64px;padding:0 14px;border-radius:8px;border:1px solid var(--borde);background:transparent;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
 .sw{width:64px;height:48px;border:0;background:transparent;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
-.sw .pista{position:relative;width:52px;height:32px;border-radius:16px;border:2px solid var(--borde);background:var(--fondo)}
+/* .pista también es el carrusel de páginas (absoluto y desplazado -100 %): aquí se anula para que el interruptor no se monte sobre el texto. */
+.sw .pista{position:relative;inset:auto;display:block;transform:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--borde);background:var(--fondo)}
 .sw .pista::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--texto-suave);transition:transform 120ms}
 .sw[aria-checked="true"] .pista{background:var(--foco);border-color:var(--foco)}
 .sw[aria-checked="true"] .pista::after{transform:translateX(20px);background:var(--sobre-color)}
@@ -278,7 +282,6 @@ span.ico{display:block;flex:none;background:currentColor;-webkit-mask:var(--icon
 /* El interruptor y los botones cortos se quedan a la derecha del texto; solo bajan de línea los controles anchos (segmentos). */
 .fila-ajuste:has(> .sw, > .btn){flex-wrap:nowrap}
 .fila-ajuste:has(> .sw, > .btn) .fa-txt{flex-basis:0}
-.version-compas{text-align:center;color:var(--texto-suave);font-size:.875rem;margin:0}
 .bloque.maqueta{border:1px dashed var(--borde)}
 .bloque.ajustes .fila-botones{padding-top:12px}
 

@@ -228,7 +228,7 @@ function pintarSelector(){
 // Hasta que llega el perfil del PC se muestra una rejilla vacía en gris (ui.cargando).
 function fabrica(){
   return { v:1, lists:[{ id:'l_cargando', name:'Compás', color:'#262626', cols:5, rows:3, pages:[{}] }],
-    settings:{ awake:true, dim:5, vibra:true, sonido:false, ultima:true, pin:null },
+    settings:{ awake:true, dim:5, vibra:true, sonido:false, ultima:true, nombres:true, pin:null },
     demo:{ conn:'retry', bloqueado:false, soloPC:false }, last:null };
 }
 function cargar(){
@@ -254,6 +254,8 @@ function guardar(){
       : 'Este navegador no deja guardar los ajustes del panel. Las listas y teclas sí se guardan en el PC.');
   }
 }
+// Los nombres ocultos van en <html>: una clase y CSS, sin repintar cada tecla.
+const aplicarNombres = () => document.documentElement.classList.toggle('sin-nombres', !S.settings.nombres);
 const ui = { nav:{ listId:null, path:[], page:{} }, editando:false, plegada:false, editor:null, pantalla:null, emp:null,
   portapapeles:null, deshacer:[], rehacer:[], cargando:true, anim:'', flash:{}, ignorarClick:0, wakeFallo:false, reintento:{espera:1, quedan:1} };
 ui.nav.listId = (S.settings.ultima && S.last && S.lists.some(l => l.id === S.last)) ? S.last : S.lists[0].id;
@@ -1620,6 +1622,9 @@ function ajustesHTML(){
         ${fila('dim', 'Atenuar tras un rato sin usar', 'Al atenuar, el primer toque solo despierta el panel.', segm('dim', 'atenuar', [[0, 'Nunca'], [1, '1 min'], [5, '5 min'], [10, '10 min']], st.dim))}
         ${fila('ultima', 'Abrir la última lista usada', '', sw('ultima', st.ultima))}
       </section>
+      <section class="bloque ajustes"><h3>Aspecto</h3>
+        ${fila('nombres', 'Mostrar los nombres de las teclas', 'Al apagarlo, las teclas con icono o imagen se quedan solo con el icono.', sw('nombres', st.nombres))}
+      </section>
       <section class="bloque ajustes"><h3>Al tocar</h3>
         ${fila('vibra', 'Vibración', 'vibrate' in navigator ? '' : 'Esta tablet o este navegador no admite vibración.', sw('vibra', st.vibra))}
         ${fila('sonido', 'Sonido', '', sw('sonido', st.sonido))}
@@ -1630,10 +1635,13 @@ function ajustesHTML(){
       </section>
       ${servidor.pc ? `<section class="bloque ajustes"><h3>Este PC</h3>
         ${fila('pc', 'Editando desde el PC', 'Los cambios llegan al momento a todas las tablets. Aquí también puedes crear pasos que abren programas y scripts.', `<a class="btn" href="/">Ventana del PC</a>`)}
-      </section>` : `<section class="bloque ajustes"><h3>Esta tablet</h3>
+      </section>` : `<section class="bloque ajustes"><h3>Conexión</h3>
+        ${fila('conn', { ok:'Conectado', retry:'Reconectando…', off:'Sin conexión' }[dm.conn] || 'Sin conexión', [servidor.nombrePC, location.host].filter(Boolean).map(esc).join(' · '))}
         ${fila('tablet', esc(servidor.dispositivo?.nombre || 'Tablet'), 'Emparejada con este PC. Si la olvidas, tendrás que emparejarla de nuevo con un código.', `<button class="btn peligro" data-act="olvidar-tablet">Olvidar</button>`)}
       </section>`}
-      ${servidor.version ? `<p class="version-compas">Compás ${esc(servidor.version)}</p>` : ''}
+      <section class="bloque ajustes"><h3>Acerca de</h3>
+        ${fila('acerca', servidor.version ? `Compás ${esc(servidor.version)}` : 'Compás', 'Licencia MIT')}
+      </section>
     </div></div></div>`;
 }
 let tEmp = null;
@@ -1791,7 +1799,9 @@ const A = {
   'cerrar-pantalla':() => { ui.pantalla = null; clearInterval(tEmp); renderCapa(); render(); },
   ajuste:el => {
     const k = el.dataset.k; if (k === 'pin') return cambiarPin();
-    S.settings[k] = !S.settings[k]; guardar(); renderCapa();
+    S.settings[k] = !S.settings[k]; guardar();
+    if (k === 'nombres') aplicarNombres();
+    renderCapa();
     if (k === 'awake') pedirPantalla().then(renderCapa);
   },
   atenuar:el => { S.settings.dim = +el.dataset.v; guardar(); reiniciarAtenuar(); renderCapa(); },
@@ -1880,7 +1890,7 @@ addEventListener('resize', () => { clearTimeout(tRes); tRes = setTimeout(render,
 // ================= PC: perfil, sincronización y tiempo real =================
 const CABECERAS = { 'Content-Type':'application/json', 'X-Compas':'1' };
 // revision: la última que confirmó el PC. sincronizado: el JSON de S.lists que tiene el PC.
-const servidor = { revision:null, sincronizado:null, enCurso:false, otraVez:false, t:null, ws:null, espera:1, tRec:null, tPong:null, dispositivo:null };
+const servidor = { revision:null, sincronizado:null, enCurso:false, otraVez:false, t:null, ws:null, espera:1, tRec:null, tPong:null, dispositivo:null, nombrePC:null };
 
 function irAEmparejar(){ location.replace('/'); }
 
@@ -1984,6 +1994,7 @@ async function conectar(){
     if (!e.emparejado) return irAEmparejar();
     servidor.dispositivo = e.dispositivo;
     servidor.pc = !!e.pc; servidor.version = e.version || null;
+    servidor.nombrePC = e.nombrePC || null;
     servidor.enEstePC = !!e.enEstePC; servidor.ventanaPC = e.ventanaPC || null;
     if (e.iconos) cargarIconos(e.iconos);
     document.documentElement.classList.toggle('en-pc', servidor.pc);
@@ -2059,6 +2070,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ================= arranque =================
+aplicarNombres();
 render();
 conectar();
 pedirPantalla(); reiniciarAtenuar();

@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const VERSION = '0.8.1';
+// La versión sale de package.json (también va en el paquete instalable) para no tener dos copias que se desincronicen.
+export const VERSION: string = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 export const PUERTO_INICIAL = 8443;
 
 export function carpetaDatos(): string {

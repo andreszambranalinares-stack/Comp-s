@@ -14,7 +14,7 @@ Ocho mejoras, ordenadas por lo que más falta hace hoy:
 | [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Medio |
 | [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido | Que todo lo que dice la especificación exista de verdad | Medio |
 | [14](#14-widgets-datos-en-vivo-en-las-teclas) | Widgets: datos en vivo en las teclas | Ver en la tablet la CPU, la gráfica, sus temperaturas y lo que suena o se ve en el PC | Medio |
-| [15](#15-ajustes-más-completos) | Ajustes más completos | Unos Ajustes ordenados, con la versión y lo que falta configurar | Pequeño |
+| [15](#15-ajustes-más-completos) | Ajustes más completos (hecha) | Unos Ajustes ordenados, con la versión y lo que falta configurar | Pequeño |
 
 Orden recomendado: 08, 09, 10, 11, 12 y 13; después, 15 y 14.
 

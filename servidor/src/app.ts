@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import type { WebSocket } from 'ws';
 import { createRequire } from 'node:module';
+import { hostname } from 'node:os';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -211,6 +212,8 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
     emparejado: !!req.dispositivo,
     dispositivo: req.dispositivo ? { id: req.dispositivo.id, nombre: req.dispositivo.nombre } : null,
     huella: o.autoridad.huella,
+    // Sin emparejar no se da ningún dato del PC (CA-04).
+    ...(req.dispositivo ? { nombrePC: hostname() } : {}),
     // Solo un aviso para el panel abierto en el propio PC por :8443. No da ningún permiso: la IP no prueba nada.
     ...(req.dispositivo && (esBucle(req.socket.remoteAddress) || ipsLocales().includes(String(req.socket.remoteAddress).replace(/^::ffff:/, '')))
       ? { enEstePC: true, ventanaPC: o.ventanaPC?.() ?? null } : {}),
@@ -416,7 +419,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   app.post('/api/pc/codigo', { preHandler: soloPC }, async () => o.emparejamiento.nuevo());
 
   // El panel abierto en el PC: siempre «emparejado» y con permiso para pasos de programas y scripts.
-  app.get('/api/estado', { preHandler: autenticar }, async () => ({ version: VERSION, iconos: base, emparejado: true, pc: true, dispositivo: { id: 'pc', nombre: 'Este PC' } }));
+  app.get('/api/estado', { preHandler: autenticar }, async () => ({ version: VERSION, iconos: base, emparejado: true, pc: true, nombrePC: hostname(), dispositivo: { id: 'pc', nombre: 'Este PC' } }));
 
   // Abre el cuadro «Abrir» de Windows en el PC y devuelve la ruta elegida ('' si se cancela).
   app.post('/api/pc/elegir', { preHandler: soloPC }, async (req, reply) => {

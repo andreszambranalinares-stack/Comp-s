@@ -92,7 +92,7 @@ test('separar argumentos respeta las comillas', () => {
 
 test('el panel en el PC no necesita emparejar y sabe que está en el PC', async () => {
   const e = await pc.inject({ url: '/api/estado', headers: { host: HOSTPC() }, remoteAddress: '127.0.0.1' });
-  assert.deepEqual({ ...(e.json() as object), version: 'x', iconos: 'x' }, { version: 'x', iconos: 'x', emparejado: true, pc: true, dispositivo: { id: 'pc', nombre: 'Este PC' } });
+  assert.deepEqual({ ...(e.json() as object), version: 'x', iconos: 'x', nombrePC: 'x' }, { version: 'x', iconos: 'x', nombrePC: 'x', emparejado: true, pc: true, dispositivo: { id: 'pc', nombre: 'Este PC' } });
   const fuera = await pc.inject({ url: '/api/perfil', headers: { host: HOSTPC() }, remoteAddress: '192.168.1.50' });
   assert.equal(fuera.statusCode, 403);
 });

@@ -327,6 +327,7 @@ Ajustes del panel:
 | Vibración al tocar | Activada, si la tablet la admite |
 | Sonido al tocar | Desactivado |
 | Abrir última lista | Activado |
+| Mostrar los nombres de las teclas | Activado |
 
 Al atenuar, el primer toque solo despierta el panel.
 
