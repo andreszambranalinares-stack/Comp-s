@@ -222,6 +222,7 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 | Fondo | Color o imagen |
 | Pulsación larga | Segunda macro opcional (600 ms) |
 | Confirmación | Mantener pulsado 1 s o diálogo |
+| Datos en vivo | Solo macros: ninguno, hora, CPU, memoria, gráfica o música. La tecla enseña el dato en lugar del icono y se actualiza sola; al tocarla hace sus pasos. Campo `widget: { tipo }` ([ficha 14](tareas/14-widgets.md)) |
 
 ### Edición
 
@@ -397,11 +398,14 @@ erDiagram
 | `cancel` | Tablet a PC | ID de ejecución o todas |
 | `run.status` | PC a tablet | Estado, paso y error |
 | `changed` | PC a todos | Elemento y revisión |
+| `widgets` | Tablet a PC | Datos en vivo que esa pestaña ve ahora (`cpu`, `ram`, `gpu`, `musica`; 0 a 4). Lista vacía: ninguno |
+| `sensores` | PC a tablet | Solo lo pedido, nada más suscribirse y cada 2 s. La portada solo cuando cambia la canción |
 | `ping` y `pong` | Tablet a PC y vuelta | Latido cada 20 s y al volver a la pantalla. Sin `pong` en 5 s, la tablet reconecta |
 
 - El PC ignora números de petición repetidos.
 - Cada edición envía la revisión conocida del perfil (todas las listas). Si ha cambiado, se avisa, se carga la versión del PC y no se sobrescribe nada ([decisión 0004](decisiones/0004-perfil-con-una-revision.md)).
 - Los cambios de contenido van por HTTPS con el mismo token.
+- Los datos en vivo no se guardan ni se registran. La hora la pone la tablet; CPU y memoria salen de Node, la gráfica de `nvidia-smi` y la música de los controles multimedia de Windows (un PowerShell que vive mientras alguien mira un widget de música).
 
 ## 11. Seguridad
 

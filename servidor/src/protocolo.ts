@@ -1,5 +1,6 @@
 // Esquemas compartidos de los mensajes. Todo lo que entra se valida aquí antes de usarlo.
 import { z } from 'zod';
+import { TIPOS_WIDGET, type Lecturas } from './sensores-tipos.ts';
 
 export const PeticionEmparejar = z.object({
   codigo: z.string().regex(/^\d{6}$/, 'El código tiene 6 cifras'),
@@ -23,6 +24,8 @@ export const MensajeTablet = z.discriminatedUnion('type', [
   // Probar en el editor los pasos aún sin guardar.
   z.object({ type: z.literal('probar'), req: idCorto, pasos: z.array(PasoBruto).min(1).max(200), onError: z.enum(['stop', 'continue']) }),
   z.object({ type: z.literal('cancel'), run: z.union([idCorto, z.literal('todas')]) }),
+  // Widgets visibles ahora en esta pestaña (ficha 14). Lista vacía: no mira ninguno.
+  z.object({ type: z.literal('widgets'), tipos: z.array(z.enum(TIPOS_WIDGET).exclude(['hora'])).max(4) }),
 ]);
 
 export type MensajePC =
@@ -30,4 +33,5 @@ export type MensajePC =
   | { type: 'changed'; revision: number; autor: string }
   | { type: 'pong' }
   | import('./motor.ts').Estado
+  | { type: 'sensores'; datos: Lecturas }
   | { type: 'error'; mensaje: string };

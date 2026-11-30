@@ -4,6 +4,13 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [0.8.4] - 2026-11-30
+
+### Añadido
+
+- Datos en vivo en las teclas: hora, uso de la CPU, memoria, gráfica NVIDIA (temperatura y uso) y lo que suena o se ve en el PC (Spotify, Netflix, YouTube…), con portada, título y artista. Se elige en «Datos en vivo» al editar una tecla macro.
+- Una tecla de música sin pasos se queda con «Reproducir o pausar» al tocarla.
+
 ## [0.8.3] - 2026-11-30
 
 ### Añadido
@@ -132,6 +139,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Emparejamiento con código de 6 cifras (caduca en 2 min, 5 intentos) y revocación desde el PC.
 - Maqueta táctil de la fase 0 y especificación completa.
 
+[0.8.4]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.4
 [0.8.3]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.3
 [0.8.2]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.2
 [0.8.1]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.1

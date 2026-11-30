@@ -12,6 +12,7 @@ import { AyudanteAHK } from './ayudante.ts';
 import { Copias } from './copias.ts';
 import { Motor } from './motor.ts';
 import { lanzadorWindows } from './lanzador.ts';
+import { SensoresWindows } from './sensores.ts';
 import { writeFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 
@@ -99,8 +100,11 @@ const motor = new Motor({
   registro: (msg, datosReg) => console.log(JSON.stringify({ msg, ...datosReg })),
 });
 
+// Datos en vivo de los widgets: una sola fuente para las dos apps, como el motor.
+const sensores = new SensoresWindows();
+
 const comun: Omit<OpcionesApp, 'hosts'> = {
-  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias, motor, apps,
+  datos, emparejamiento, sockets, registro: true, ayudante, abrirWeb, copias, motor, apps, sensores,
   ventanaPC: () => `http://localhost:${puertoPC}`,
   autoridad: { pem: certs.autoridad, huella: certs.huella },
   direcciones: () => nombresDelPC().ips.filter(ip => ip !== '127.0.0.1').map(ip => `https://${ip}:${puertoTablet}`),
@@ -151,7 +155,7 @@ writeFileSync(rutaMarcha, JSON.stringify({ pid: process.pid, puertoPC, puertoTab
 
 const cerrar = async () => {
   try { rmSync(rutaMarcha, { force: true }); } catch { /* da igual */ }
-  ayudante.cerrar(); await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0);
+  ayudante.cerrar(); sensores.parar(); await tablet.close(); await pc.close(); datos.cerrar(); process.exit(0);
 };
 process.on('SIGINT', cerrar);
 process.on('SIGBREAK', cerrar);

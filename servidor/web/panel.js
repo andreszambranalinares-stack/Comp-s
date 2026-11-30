@@ -653,8 +653,78 @@ function menu(ancla, items){
   m.querySelector('button:not([disabled])')?.focus({ preventScroll:true });
 }
 
+// ================= widgets: datos en vivo (ficha 14) =================
+// El PC manda «sensores» cada 2 s con lo que esta pestaña pidió en «widgets». Al llegar solo se reescribe
+// el interior de las teclas widget ([data-widget]); nunca render(), que cortaría arrastres y animaciones.
+const N_WIDGET = { hora:'Hora', cpu:'CPU', ram:'Memoria', gpu:'Gráfica', musica:'Música' };
+const vivo = { portada:null };   // última lectura por tipo; undefined = aún no ha llegado
+const EJEMPLO = { cpu:{ uso:37 }, ram:{ uso:52, usadaGB:8.2, totalGB:16 }, gpu:{ uso:12, temp:43 },
+  musica:{ app:'Spotify', titulo:'Canción de ejemplo', artista:'Artista', estado:'sonando' } };
+const decimal = n => Number(n).toLocaleString('es-ES', { maximumFractionDigits:1 });
+const esWidget = k => k.type === 'macro' && !!N_WIDGET[k.widget?.tipo];
+function datoWidget(tipo, ej){
+  if (tipo === 'hora') {
+    const d = new Date(), g = d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+    return { g, p:d.toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' }).replace(/[.,]/g, ''), texto:`Hora, ${g}` };
+  }
+  const v = ej ? EJEMPLO[tipo] : vivo[tipo];
+  if (v === undefined) return tipo === 'musica' ? { titulo:'—', p:'', texto:'Música, sin datos todavía' } : { g:'—', p:N_WIDGET[tipo], texto:`${N_WIDGET[tipo]}, sin datos todavía` };
+  switch (tipo) {
+    case 'cpu': return { g:`${v.uso}\u00a0%`, p:'CPU', barra:v.uso, texto:`CPU, ${v.uso} %` };
+    case 'ram': return { g:`${v.uso}\u00a0%`, p:`${decimal(v.usadaGB)} de ${decimal(v.totalGB)} GB`, barra:v.uso, texto:`Memoria, ${v.uso} %, ${decimal(v.usadaGB)} de ${decimal(v.totalGB)} GB` };
+    case 'gpu': return v ? { g:`${v.temp}\u00a0°C`, p:`GPU ${v.uso}\u00a0%`, texto:`Gráfica, ${v.temp} grados, ${v.uso} % de uso` } : { g:'—', p:'Sin gráfica NVIDIA', texto:'Sin gráfica NVIDIA' };
+    case 'musica': return v
+      ? { titulo:v.titulo || 'Sin título', p:v.artista || v.app, portada:ej ? null : vivo.portada, pausa:v.estado === 'pausa',
+          texto:`${v.estado === 'pausa' ? 'En pausa' : 'Sonando'}: ${v.titulo}${v.artista ? `, de ${v.artista}` : ''}, en ${v.app}` }
+      : { titulo:'Nada sonando', p:'', texto:'Nada sonando' };
+  }
+}
+function interiorWidget(tipo, ej){
+  const d = datoWidget(tipo, ej);
+  if (tipo === 'musica') return `${d.portada ? `<span class="w-portada" style="background-image:url('${d.portada}')"></span>` : ''}<span class="w-musica${d.portada ? ' banda' : ''}"><span class="w-titulo">${d.pausa ? svg('pause', 'w-pausa') : ''}${esc(d.titulo)}</span>${d.p ? `<span class="w-sub">${esc(d.p)}</span>` : ''}</span>`;
+  return `<span class="w-grande">${d.g}</span>${d.barra != null ? `<span class="w-barra"><span style="width:${Math.max(0, Math.min(100, d.barra))}%"></span></span>` : ''}<span class="w-sub">${esc(d.p)}</span>`;
+}
+function caraWidget(k, a, ej){
+  const t = k.widget.tipo, rot = (a.label && k.textPos !== 'hidden' && t !== 'musica') ? `<span class="w-rotulo${k.textPos === 'top' ? ' arriba' : ''}">${esc(a.label)}</span>` : '';
+  return `<span class="widget w-${t}" data-widget="${t}"${ej ? ' data-ej' : ''}>${interiorWidget(t, ej)}</span>${rot}`;
+}
+/** Reescribe las teclas widget con lo último que se sabe. Con tipo, solo las de ese tipo (la hora). */
+function refrescarWidgets(tipo){
+  for (const w of document.querySelectorAll(tipo ? `[data-widget="${tipo}"]:not([data-ej])` : '[data-widget]:not([data-ej])')) {
+    const t = w.dataset.widget, html = interiorWidget(t);
+    if (w._html === html) continue;
+    w.innerHTML = html; w._html = html;
+    const b = w.closest('button.tecla');
+    if (b?.dataset.acc) b.setAttribute('aria-label', `${b.dataset.acc}, ${datoWidget(t).texto}`);
+  }
+}
+function recibirSensores(datos){
+  for (const [t, v] of Object.entries(datos || {})) {
+    if (!N_WIDGET[t]) continue;
+    // La portada solo viene cuando cambia la canción: si falta la clave, se queda la que había.
+    if (t === 'musica') { if (!v) vivo.portada = null; else if ('portada' in v) vivo.portada = v.portada; }
+    vivo[t] = v;
+  }
+  refrescarWidgets();
+}
+// Qué widgets ve esta pestaña ahora mismo. Se avisa al PC solo si cambia; con la pestaña oculta, ninguno.
+let widgetsPedidos = null;
+function avisarWidgets(){
+  const ws = servidor.ws;
+  const tipos = document.visibilityState !== 'visible' ? []
+    : [...new Set([...document.querySelectorAll('.hoja.actual [data-widget]')].map(w => w.dataset.widget))].filter(t => t !== 'hora').sort();
+  const clave = tipos.join(',');
+  if (clave === widgetsPedidos || !ws || ws.readyState !== WebSocket.OPEN) return;
+  widgetsPedidos = clave;
+  try { ws.send(JSON.stringify({ type:'widgets', tipos })); } catch {}
+}
+document.addEventListener('visibilitychange', () => { avisarWidgets(); if (document.visibilityState === 'visible') refrescarWidgets(); });
+// La hora la pone la tablet: se refresca al cambiar de minuto.
+(function tictac(){ refrescarWidgets('hora'); setTimeout(tictac, 60000 - Date.now() % 60000 + 50); })();
+
 // ================= panel =================
-function cara(k, a){
+function cara(k, a, ej){
+  if (esWidget(k)) return caraWidget(k, a, ej);
   const lbl = (a.label && k.textPos !== 'hidden') ? `<span class="lbl${a.image ? ' banda' : ''}${k.textPos === 'top' ? ' arriba' : ''}">${esc(a.label)}</span>` : '';
   const ico = (!a.image && a.icon) ? icoTecla(a.icon) : '';
   const ins = k.pendiente ? `<span class="insignia pendiente">${svg('lock')}</span>`
@@ -664,7 +734,7 @@ function cara(k, a){
 function estiloTecla(a){ const c = a.color || '#262626'; return `--kc:${c};--kt:${textoSobre(c)};${a.image ? `background-image:url('${a.image}')` : ''}`; }
 function nombreAcc(k){
   const a = look(k);
-  let n = a.label || (a.icon && tituloIcono(a.icon)) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
+  let n = a.label || (esWidget(k) && N_WIDGET[k.widget.tipo]) || (a.icon && tituloIcono(a.icon)) || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
   if (k.type === 'folder') n += ', carpeta';
   if (k.pendiente) n += ', importada, pendiente de aprobar en el PC';
   if (k.type === 'list') n += `, ir a la lista ${lista(k.target)?.id === k.target ? lista(k.target).name : 'que ya no existe'}`;
@@ -682,8 +752,11 @@ function celdaTecla(k, rc, vecina){
   // Las páginas vecinas del carrusel solo se ven: sin botones, sin destinos de arrastre.
   if (vecina) return `<div class="celda"><div class="tecla" style="${estiloTecla(a)}">${cara(k, a)}</div></div>`;
   const corr = motor.actual?.k.id === k.id, cola = motor.cola.some(t => t.k.id === k.id), fl = ui.flash[k.id] || '';
+  const acc = `${ui.editando ? 'Editar ' : ''}${nombreAcc(k)}${corr ? ', ejecutándose' : ''}${cola ? ', en cola' : ''}`;
+  // En las teclas widget, data-acc guarda el nombre para añadirle el dato cada vez que cambia.
+  const accW = esWidget(k) ? ` data-acc="${esc(acc)}" aria-label="${esc(acc)}, ${esc(datoWidget(k.widget.tipo).texto)}"` : ` aria-label="${esc(acc)}"`;
   return `<div class="celda${ui.arrastre?.kid === k.id ? ' origen' : ''}" data-rc="${rc}" ${ui.editando ? 'data-drop="hueco"' : ''}>
-    <button class="tecla${corr ? ' corriendo' : ''}${fl ? ' ' + fl : ''}" data-k="${k.id}" style="${estiloTecla(a)}" aria-label="${ui.editando ? 'Editar ' : ''}${esc(nombreAcc(k))}${corr ? ', ejecutándose' : ''}${cola ? ', en cola' : ''}">${cara(k, a)}${corr ? '<span class="prog"></span>' : ''}${cola ? '<span class="en-cola">En cola</span>' : ''}</button>
+    <button class="tecla${corr ? ' corriendo' : ''}${fl ? ' ' + fl : ''}" data-k="${k.id}" style="${estiloTecla(a)}"${accW}>${cara(k, a)}${corr ? '<span class="prog"></span>' : ''}${cola ? '<span class="en-cola">En cola</span>' : ''}</button>
     ${ui.editando ? `<button class="kmenu" data-act="kmenu" data-rc="${rc}" aria-label="Opciones de ${esc(nombre(k))}"><span>${svg('more')}</span></button>` : ''}
   </div>`;
 }
@@ -733,6 +806,7 @@ function pintarPista(){
   p.innerHTML = pistaHTML(c, pi);
   if (pts) pts.innerHTML = puntosHTML(c, pi);
   ui.anim = '';
+  avisarWidgets();
 }
 function render(){
   const app = $('#app'), l = lista(), c = contenedor(), pi = paginaActual(c);
@@ -781,6 +855,7 @@ function render(){
   </main>`;
   ui.anim = '';
   maquetar();
+  avisarWidgets();
 }
 // El tamaño de tecla va en #ventana para que lo hereden las tres páginas de la pista.
 function maquetar(){
@@ -1194,7 +1269,7 @@ function renderEditor(){
 }
 function teclaMuestra(d){
   const a = aspecto(d);
-  return `<div class="tecla muestra" style="${estiloTecla(a)}" role="img" aria-label="Vista previa: ${esc(a.label || 'sin nombre')}">${cara(d, a)}</div>`;
+  return `<div class="tecla muestra" style="${estiloTecla(a)}" role="img" aria-label="Vista previa: ${esc(a.label || (esWidget(d) && N_WIDGET[d.widget.tipo]) || 'sin nombre')}">${cara(d, a, true)}</div>`;
 }
 function vista(){ const v = $('#vista'); if (v) v.innerHTML = teclaMuestra(ui.editor.d); }
 function editorHTML(){
@@ -1254,6 +1329,11 @@ function editorHTML(){
         <div class="seg" role="group" aria-labelledby="et-texto">${[['top','Arriba'],['bottom','Abajo'],['hidden','Oculto']].map(([v, t]) => `<button aria-pressed="${d.textPos === v}" data-act="textpos" data-v="${v}">${t}</button>`).join('')}</div>
         ${d.textPos === 'hidden' ? '<p class="nota">El nombre no se ve, pero los lectores de pantalla lo siguen leyendo.</p>' : ''}</div>
     </div>
+    ${d.type === 'macro' ? `<div class="bloque">
+      <h3 id="h-widget">Datos en vivo</h3>
+      <div class="seg" role="group" aria-labelledby="h-widget">${[['', 'Ninguno'], ...Object.entries(N_WIDGET)].map(([v, t]) => `<button aria-pressed="${(d.widget?.tipo || '') === v}" data-act="widget" data-v="${v}">${t}</button>`).join('')}</div>
+      <p class="nota">${d.widget ? 'La tecla enseña el dato en lugar del icono y se actualiza sola. Al tocarla hace sus pasos, como siempre.' : 'Enseña en la tecla la hora, el uso de la CPU, la memoria, la gráfica o lo que suena en el PC.'}</p>
+    </div>` : ''}
     <div class="bloque">
       <h3 id="h-color">Color${d.type === 'toggle' ? ` del estado ${e.aspecto + 1}` : ''}</h3>
       <div class="muestras" role="group" aria-labelledby="h-color">${COLORES.map(([n, v]) => { const on = (a.color || '').toUpperCase() === v; return `<button class="muestra-color" style="background:${v};color:${textoSobre(v)}" aria-pressed="${on}" aria-label="${n}" data-act="color" data-v="${v}">${on ? svg('check') : ''}</button>`; }).join('')}
@@ -1704,6 +1784,7 @@ const A = {
   'ed-probar':() => probar(),
   tipo:el => {
     const d = ui.editor.d, t = el.dataset.v; d.type = t;
+    if (t !== 'macro') d.widget = null;
     if (t === 'toggle') { d.alt ||= altNueva(); if (d.confirm === 'hold') d.confirm = 'none'; ui.editor.pest = 'tap'; }
     else { ui.editor.aspecto = 0; if (ui.editor.pest === 's2') ui.editor.pest = 'tap'; }
     if (t === 'folder') { d.pages ||= [{}]; if (!d.icon && !d.image) d.icon = 'lucide:folder'; }
@@ -1712,6 +1793,16 @@ const A = {
   },
   aspecto:el => { ui.editor.aspecto = +el.dataset.v; renderEditor(); },
   textpos:el => { ui.editor.d.textPos = el.dataset.v; renderEditor(); },
+  widget:el => {
+    const d = ui.editor.d, v = el.dataset.v;
+    d.widget = v ? { tipo:v } : null;
+    // Una tecla de música sin pasos pausa al tocarla.
+    if (v === 'musica' && !d.macros.tap.steps.length) {
+      d.macros.tap.steps.push({ id:uid('s'), type:'media', enabled:true, data:{ action:'playpause' } });
+      aviso('ok', 'Añadido el paso «Reproducir o pausar» al tocar.');
+    }
+    renderEditor();
+  },
   color:el => { aspecto(ui.editor.d).color = el.dataset.v; renderEditor(); },
   icono:el => { const a = aspecto(ui.editor.d); a.icon = el.dataset.v || null; if (a.icon) { a.image = null; anotarReciente(a.icon); } renderEditor(); },
   'img-tab':el => { ui.editor.img = el.dataset.v; ui.editor.busca = ''; ui.editor.limite = 0; renderEditor(); },
@@ -2019,9 +2110,11 @@ async function conectar(){
         aplicarRemoto(m.revision, m.listas);
       }
       ponerConexion('ok');
+      widgetsPedidos = null; avisarWidgets();   // socket nuevo: hay que volver a pedir
       if (habiaPerdido) aviso('ok', 'Conectado de nuevo con el PC.');
     }
     // Se decide por la revisión, no por quién lo cambió: así también se entera otra pestaña de la misma tablet.
+    if (m.type === 'sensores') { recibirSensores(m.datos); return; }
     if (m.type === 'run.status') { alEstado(m); return; }
     if (m.type === 'changed' && m.revision > servidor.revision) {
       fetch('/api/perfil', { cache:'no-store' }).then(x => x.json()).then(p => {

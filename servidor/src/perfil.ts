@@ -2,6 +2,7 @@
 // (ver servidor/web/panel.js) y se guarda como un único documento con número de revisión.
 import { z } from 'zod';
 import { existeIcono } from './iconos.ts';
+import { TIPOS_WIDGET } from './sensores-tipos.ts';
 import { esPeligroso } from './pasos.ts';
 import type { FuenteApps } from './apps.ts';
 
@@ -56,6 +57,8 @@ const Tecla: z.ZodType<Tecla> = z.lazy(() => z.looseObject({
   state: z.union([z.literal(0), z.literal(1)]).optional(),
   target: id.nullable().optional(),
   pages: z.array(Pagina).max(100).nullable().optional(),
+  // Datos en vivo en lugar del icono (ficha 14). Solo en teclas macro.
+  widget: z.strictObject({ tipo: z.enum(TIPOS_WIDGET) }).nullable().optional(),
   // Importada y aún sin aprobar en el PC: no se ejecuta (CA-11).
   pendiente: z.literal(true).optional(),
 })) as unknown as z.ZodType<Tecla>;

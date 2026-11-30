@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { VERSION } from './config.ts';
 import type { Datos, Dispositivo } from './datos.ts';
 import type { Emparejamiento } from './emparejamiento.ts';
+import type { FuenteSensores } from './sensores-tipos.ts';
+import { repartoPara, sinSensores } from './widgets.ts';
 import { MensajeTablet, PeticionEmparejar, type MensajePC } from './protocolo.ts';
 import { PeticionGuardar, buscarTecla, faltaConfirmacion, MENSAJE_CONFIRMACION, pasosSoloPCConocidos, revisar } from './perfil.ts';
 import { Motor } from './motor.ts';
@@ -50,6 +52,10 @@ export interface OpcionesApp {
   motor?: Motor;
   /** Copias de seguridad (la ventana del PC las lista, crea y restaura). */
   copias?: Copias;
+  /** Datos en vivo de los widgets (ficha 14). Compartida por las dos apps. Si falta, todo llega null. */
+  sensores?: FuenteSensores;
+  /** Solo para pruebas: cada cuánto se reparten los datos de los widgets. */
+  intervaloSensores?: number;
   /** Conexiones abiertas por tablet. Se comparte entre las dos apps para poder revocar desde el PC. */
   sockets: Map<string, Set<WebSocket>>;
   registro?: boolean;
@@ -118,6 +124,7 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
   }) as unknown as FastifyInstance;
 
   const sockets = o.sockets;
+  const reparto = repartoPara(o.sensores ?? sinSensores, o.intervaloSensores);
 
   app.decorateRequest('dispositivo', null);
 
@@ -292,12 +299,17 @@ export async function crearApp(o: OpcionesApp, modo: Modo): Promise<FastifyInsta
         return;
       }
       if (m.data.type === 'cancel') { motor.cancelar(d.id, m.data.run); return; }
+      if (m.data.type === 'widgets') {
+        reparto.suscribir(socket, m.data.tipos, datos => { if (socket.readyState === socket.OPEN) enviar({ type: 'sensores', datos }); });
+        return;
+      }
       if (m.data.type === 'hello') {
         const p = o.datos.leerPerfil();
         return enviar({ type: 'snapshot', revision: p.revision, listas: p.listas, dispositivo: { id: d.id, nombre: d.nombre } });
       }
     });
     socket.on('close', () => {
+      reparto.quitar(socket);
       lista!.delete(socket);
       if (!lista!.size) motor.desconectado(d.id);
     });
