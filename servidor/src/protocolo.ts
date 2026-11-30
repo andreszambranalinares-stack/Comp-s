@@ -10,7 +10,7 @@ export const PeticionEmparejar = z.object({
 const idCorto = z.string().min(1).max(64).regex(/^[\w-]+$/);
 const PasoBruto = z.object({
   id: idCorto,
-  type: z.enum(['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system', 'app']),
+  type: z.enum(['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system', 'app', 'appkey']),
   enabled: z.boolean(),
   data: z.record(z.string(), z.unknown()),
 });

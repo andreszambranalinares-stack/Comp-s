@@ -263,6 +263,22 @@ export class Motor {
         if (!await this.buscar(l => l.apps.find(a => a.id === d.app))) throw new ErrorAyudante('app-no-existe');
         await this.orden(t, 'abrir-app', [d.app]);
         return;
+      case 'appkey': {
+        if (await this.orden(t, 'existe', [d.program]) !== '1') {
+          if (!d.open) throw new ErrorAyudante('sin-ventana');
+          if (!await this.buscar(l => l.apps.find(a => a.id === d.open))) throw new ErrorAyudante('app-no-existe');
+          await this.orden(t, 'abrir-app', [d.open]);
+          const fin = Date.now() + 15_000;
+          while (await this.orden(t, 'existe', [d.program]) !== '1') {
+            if (t.cancelado) return;
+            if (Date.now() >= fin) throw new ErrorAyudante('ventana-no-aparece');
+            await this.esperar(t, 200);
+          }
+          await this.esperar(t, 800);   // recién abierta, la ventana tarda en aceptar teclas
+        }
+        await this.orden(t, 'atajo-en', [d.program, (d.mods as string[]).map(teclaMod).join(','), teclaAhk(d.key)!]);
+        return;
+      }
       case 'wait':
         await this.esperar(t, msEspera(d as unknown as Parameters<typeof msEspera>[0]));
         return;

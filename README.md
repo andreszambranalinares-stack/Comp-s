@@ -78,17 +78,18 @@ Las capturas salen de un perfil de ejemplo y se regeneran con `npm run capturas`
 
 - **Listas, páginas y carpetas**: rejilla de 3 × 2 a 8 × 4, deslizar entre páginas y carpetas de hasta 3 niveles.
 - **Cuatro tipos de tecla**: macro, interruptor de dos estados, carpeta e ir a otra lista.
-- **15 tipos de paso**: atajo, mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir app, abrir web, esperar un tiempo o una ventana, enfocar o cerrar ventana, repetir, acciones de Windows, abrir programa y ejecutar script.
+- **16 tipos de paso**: atajo, atajo en una app (la pone delante, pulsa y vuelve), mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir app, abrir web, esperar un tiempo o una ventana, enfocar o cerrar ventana, repetir, acciones de Windows, abrir programa y ejecutar script.
 - **Abrir apps**: cualquier app del menú Inicio, también las de la Microsoft Store (Spotify, Claude…), elegida de una rejilla con iconos y buscador. La tecla toma su nombre y su icono.
 - **Cada web en su navegador**: el predeterminado u otro instalado (Brave, Chrome, Opera GX…), en ventana nueva o en privado.
 - **Acciones de Windows**: bloquear, apagar la pantalla, suspender, reiniciar y apagar. Las delicadas piden confirmación, y reiniciar y apagar esperan 10 s con **Parar** a mano. Win+L funciona como «Bloquear el PC».
 - **Nada silencioso**: si la ventana de delante está abierta como administrador y Windows tira las teclas, la tecla avisa en vez de decir «ok».
 - **Pulsación larga** con su propia macro y **confirmación** (mantener 1 s o preguntar) para teclas delicadas como «Apagar PC».
 - **Cola de hasta 5 macros** y botón **Parar**, que suelta las teclas que se hayan quedado pulsadas.
-- **Aspecto**: color con contraste automático, más de 2.300 iconos de Lucide, más de 3.400 logos de marcas e imágenes propias con recorte.
+- **Aspecto**: color con contraste automático, más de 2.300 iconos de Lucide, más de 3.400 logos de marcas e imágenes propias con recorte. Los GIF se animan si lo activas (hasta 6 por página).
 - **Edición cómoda**: arrastrar teclas entre páginas y listas, copiar y pegar, deshacer y rehacer (50 cambios) y «Pintar todas las teclas» de un color.
 - **Datos en vivo**: teclas que enseñan la hora, el uso de la CPU y la memoria, la temperatura y el uso de la gráfica NVIDIA, o lo que suena o se ve en el PC con su portada.
 - **Ajustes ordenados** en Pantalla, Aspecto, Al tocar, Edición, Conexión y Acerca de, con la opción de dejar las teclas solo con su icono.
+- **Galería de plantillas**: teclas listas para retocar (apps, multimedia, Windows, navegador, productividad y Discord), una a una o una página entera en 4 toques.
 - **Discord**: plantillas para silenciarte y ensordecerte con F13 y F14, que funcionan con Discord en segundo plano.
 
 ### En el PC
@@ -206,7 +207,7 @@ El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 - [x] **Datos en vivo** en las teclas: hora, CPU, gráfica y canción ([ficha 14](docs/tareas/14-widgets.md))
 - [x] **Ajustes más completos** ([ficha 15](docs/tareas/15-ajustes.md))
 - [x] **Deuda**: «Toda edición solo desde el PC» y GIF animados ([ficha 12](docs/tareas/12-deuda.md))
-- [ ] Galería de teclas desde plantilla (0.8.6) y atajos dentro de una app (0.8.7)
+- [x] **Galería de plantillas** y **atajo en una app** ([ficha 11](docs/tareas/11-galeria-y-atajo-en-app.md))
 - [ ] Volumen por app
 
 La lista completa y el porqué de cada mejora están en la [hoja de ruta](docs/hoja-de-ruta.md).

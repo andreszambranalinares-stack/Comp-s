@@ -63,6 +63,7 @@ const APPS = { datos:null, error:null, cargando:null, t:null };
 const N_SISTEMA = {lock:'Bloquear el PC', screenoff:'Apagar la pantalla', sleep:'Suspender', restart:'Reiniciar', shutdown:'Apagar'};
 // Suspender, reiniciar y apagar solo van en la pulsación larga o en una tecla con confirmación.
 const PELIGROSAS = new Set(['sleep','restart','shutdown']);
+const PROGRAMAS_COMUNES = ['chrome.exe', 'brave.exe', 'opera.exe', 'msedge.exe', 'firefox.exe', 'Spotify.exe', 'Discord.exe', 'claude.exe'];
 const PASOS = {
   shortcut:{name:'Atajo', icon:'keyboard', def:()=>({mods:[], key:''})},
   hold:{name:'Mantener o soltar tecla', icon:'down', def:()=>({action:'down', key:'Mayús'})},
@@ -77,6 +78,7 @@ const PASOS = {
   repeat:{name:'Repetir', icon:'repeat', def:()=>({times:2, count:1})},
   system:{name:'Windows', icon:'power', def:()=>({action:'lock'})},
   app:{name:'Abrir app', icon:'app', def:()=>({app:'', name:''})},
+  appkey:{name:'Atajo en una app', icon:'keyboard', def:()=>({program:'', mods:['Ctrl'], key:'', open:''})},
   program:{name:'Abrir programa, archivo o carpeta', icon:'folder', pcOnly:true, def:()=>({path:'', args:''})},
   script:{name:'Ejecutar script', icon:'terminal', pcOnly:true, def:()=>({lang:'PowerShell', path:''})}
 };
@@ -266,15 +268,51 @@ function teclaNueva(){
     macros:{ tap:{ onError:'stop', steps:[] }, longPress:null }, alt:null, state:0, source:'last', target:null, pages:null, revision:1 };
 }
 const altNueva = () => ({ label:'', color:'#B91C1C', icon:null, image:null, onError:'stop', steps:[] });
-// Plantillas: teclas listas para rellenar el editor. La ficha 11 las convertirá en una galería.
+// Plantillas (ficha 11): teclas listas para retocar, por grupos. Cada grupo cabe en una página (6 como mucho).
 const pasoAtajo = (key, mods = []) => ({ id:uid('s'), type:'shortcut', enabled:true, data:{ mods:[...mods], key } });
 const interruptor = (key, [l1, i1], [l2, i2]) => ({ ...teclaNueva(), type:'toggle', label:l1, icon:i1,
   macros:{ tap:{ onError:'stop', steps:[pasoAtajo(key)] }, longPress:null },
   alt:{ ...altNueva(), label:l2, icon:i2, steps:[pasoAtajo(key)] } });
+const paso = (type, data) => ({ id:uid('s'), type, enabled:true, data });
+const teclaCon = (label, icon, steps) => ({ ...teclaNueva(), label, icon, macros:{ tap:{ onError:'stop', steps }, longPress:null } });
+const pl = (grupo, id, nombre, icon, pasos) => ({ grupo, id, nombre, icon, tecla:() => teclaCon(nombre, icon, pasos()) });
+const plApp = (id, nombre, icon, busca) => ({ grupo:'Apps', id, nombre:`Abrir ${nombre}`, icon, app:busca, nombreApp:nombre });
 const PLANTILLAS = [
-  { id:'discord-silenciar', nombre:'Silenciar en Discord', icon:'lucide:mic', tecla:() => interruptor('F13', ['Silenciar', 'lucide:mic'], ['Activar micro', 'lucide:mic-off']) },
-  { id:'discord-ensordecer', nombre:'Ensordecer en Discord', icon:'lucide:headphones', tecla:() => interruptor('F14', ['Ensordecer', 'lucide:headphones'], ['Activar sonido', 'lucide:headphone-off']) }
+  plApp('app-spotify', 'Spotify', 'marca:spotify', /spotify/i),
+  plApp('app-claude', 'Claude', 'marca:claude', /^claude$/i),
+  plApp('app-discord', 'Discord', 'marca:discord', /^discord$/i),
+  plApp('app-steam', 'Steam', 'marca:steam', /^steam$/i),
+  plApp('app-explorador', 'Explorador', 'lucide:folder-open', /explorador de archivos|file explorer/i),
+  pl('Multimedia', 'media-play', 'Reproducir o pausar', 'lucide:play', () => [paso('media', { action:'playpause' })]),
+  pl('Multimedia', 'media-prev', 'Anterior', 'lucide:skip-back', () => [paso('media', { action:'prev' })]),
+  pl('Multimedia', 'media-next', 'Siguiente', 'lucide:skip-forward', () => [paso('media', { action:'next' })]),
+  pl('Multimedia', 'vol-down', 'Bajar volumen', 'lucide:volume-1', () => [paso('volume', { target:'vol', action:'down', value:5 })]),
+  pl('Multimedia', 'vol-up', 'Subir volumen', 'lucide:volume-2', () => [paso('volume', { target:'vol', action:'up', value:5 })]),
+  pl('Multimedia', 'vol-mute', 'Silenciar el PC', 'lucide:volume-x', () => [paso('volume', { target:'vol', action:'toggle', value:5 })]),
+  { grupo:'Discord', id:'discord-silenciar', nombre:'Silenciar en Discord', icon:'lucide:mic', discord:true, tecla:() => interruptor('F13', ['Silenciar', 'lucide:mic'], ['Activar micro', 'lucide:mic-off']) },
+  { grupo:'Discord', id:'discord-ensordecer', nombre:'Ensordecer en Discord', icon:'lucide:headphones', discord:true, tecla:() => interruptor('F14', ['Ensordecer', 'lucide:headphones'], ['Activar sonido', 'lucide:headphone-off']) },
+  pl('Windows', 'win-bloquear', 'Bloquear', 'lucide:lock', () => [paso('system', { action:'lock' })]),
+  pl('Windows', 'win-escritorio', 'Escritorio', 'lucide:monitor', () => [pasoAtajo('D', ['Win'])]),
+  pl('Windows', 'win-captura', 'Captura', 'lucide:scissors', () => [pasoAtajo('S', ['Mayús', 'Win'])]),
+  pl('Windows', 'win-suspender', 'Suspender', 'lucide:moon', () => [paso('system', { action:'sleep' })]),
+  pl('Navegador', 'nav-nueva', 'Nueva pestaña', 'lucide:square-plus', () => [pasoAtajo('T', ['Ctrl'])]),
+  pl('Navegador', 'nav-cerrar', 'Cerrar pestaña', 'lucide:x', () => [pasoAtajo('W', ['Ctrl'])]),
+  pl('Navegador', 'nav-reabrir', 'Reabrir pestaña', 'lucide:rotate-ccw', () => [pasoAtajo('T', ['Ctrl', 'Mayús'])]),
+  pl('Navegador', 'nav-web', 'Abrir una web', 'lucide:globe', () => [paso('web', { url:'https://' })]),
+  pl('Productividad', 'pro-copiar', 'Copiar', 'lucide:copy', () => [pasoAtajo('C', ['Ctrl'])]),
+  pl('Productividad', 'pro-pegar', 'Pegar', 'lucide:clipboard-paste', () => [pasoAtajo('V', ['Ctrl'])]),
+  pl('Productividad', 'pro-deshacer', 'Deshacer', 'lucide:undo-2', () => [pasoAtajo('Z', ['Ctrl'])]),
+  pl('Productividad', 'pro-ventana', 'Cambiar de ventana', 'lucide:arrow-left-right', () => [pasoAtajo('Tab', ['Alt'])]),
 ];
+const GRUPOS_PL = [...new Set(PLANTILLAS.map(p => p.grupo))];
+const ICO_GRUPO = { Apps:'app', Multimedia:'playpause', Discord:'mic', Windows:'window', Navegador:'globe', Productividad:'copy' };
+// Las de apps se resuelven con la lista de apps del PC: si la app no está instalada, no hay tecla.
+async function teclaDePlantilla(p){
+  if (!p.app) return p.tecla();
+  if (!APPS.datos) await cargarApps();
+  const a = APPS.datos?.apps?.find(x => p.app.test(x.nombre));
+  return a ? teclaCon(p.nombreApp, p.icon, [paso('app', { app:a.id, name:a.nombre })]) : null;
+}
 const look = k => (k.type === 'toggle' && k.state === 1 && k.alt) ? k.alt : k;
 const nombre = k => look(k).label || (k.type === 'folder' ? 'Carpeta' : 'Tecla sin nombre');
 
@@ -377,6 +415,7 @@ function resumen(s){
       return `${d.url || 'Sin dirección'} · ${n}${d.mode && d.mode !== 'normal' ? ' · ' + N_MODO[d.mode].toLowerCase() : ''}`;
     }
     case 'app': return d.app ? (d.name || d.app) : 'Sin app elegida';
+    case 'appkey': return d.program && d.key ? `${[...d.mods, d.key].join(' + ')} en ${d.program}` : 'Sin programa o sin tecla';
     case 'wait': return `${num(d.amount)} ${d.unit}`;
     case 'waitwin': return d.program ? `Hasta que aparezca ${d.program} · máx. ${num(d.timeout)} s` : 'Sin programa';
     case 'window': return d.program ? `${d.action === 'focus' ? 'Enfocar' : 'Cerrar'} ${d.program}` : 'Sin programa';
@@ -399,6 +438,7 @@ function validar(s, pasos, i){
     case 'waitwin': if (!d.program?.trim()) return 'Escribe el programa, por ejemplo notepad.exe.'; return (d.timeout >= 1 && d.timeout <= 600) ? null : 'El tiempo máximo va de 1 a 600 s.';
     case 'window': return d.program?.trim() ? null : 'Escribe el programa, por ejemplo notepad.exe.';
     case 'app': return d.app ? null : 'Elige una app de la lista.';
+    case 'appkey': return !d.program?.trim() ? 'Escribe el programa, por ejemplo chrome.exe.' : !d.key ? 'Elige la tecla del atajo.' : null;
     case 'program':
       // Con un documento o acceso directo, Windows no pasa los argumentos.
       if (/^([A-Za-z]:\\|\\\\)/.test(d.path || '') && d.args?.trim() && !/\.(exe|com)$/i.test(d.path.trim())) return 'Los argumentos solo funcionan con un programa .exe. Quítalos o elige el .exe del programa.';
@@ -946,6 +986,29 @@ function pedirEditar(luego){
   }
   entrar();
 }
+function nuevaPagina(teclas = []){
+  // En una carpeta, el primer hueco es «Volver».
+  const c = contenedor(), l = lista(), p = {}, desde = esCarpeta(c) ? 1 : 0;
+  teclas.forEach((k, i) => { p[posARc(i + desde, l)] = k; });
+  pushHistorial(); c.pages.push(p); guardar(); pintarPista(); irAPagina(c.pages.length - 1);
+}
+// Galería (ficha 11): un grupo de plantillas se añade como página nueva. Editar › + › Página desde plantilla › grupo.
+function dialogoGaleria(){
+  const capa = dialogo({ titulo:'Página desde plantilla',
+    cuerpo:`<div class="tipos">${GRUPOS_PL.map(g => { const ps = PLANTILLAS.filter(p => p.grupo === g);
+      return `<button class="tipo-paso" data-g="${g}">${svg(ICO_GRUPO[g] || 'star')}<span>${g} · ${ps.length} teclas</span></button>`; }).join('')}</div>
+      <p class="nota">${svg('info')}<span>Se añade una página nueva con esas teclas, listas para retocar.</span></p>`,
+    botones:[{ txt:'Cancelar' }],
+    alClic:async e => {
+      const b = e.target.closest('[data-g]'); if (!b) return;
+      const g = b.dataset.g, ps = PLANTILLAS.filter(p => p.grupo === g); capa.cerrar();
+      const l = lista(), teclas = (await Promise.all(ps.map(teclaDePlantilla))).filter(Boolean).slice(0, l.cols * l.rows - (esCarpeta(contenedor()) ? 1 : 0));
+      if (!teclas.length) return aviso('error', 'No encuentro ninguna de esas apps en el menú Inicio del PC.');
+      nuevaPagina(teclas);
+      const faltan = ps.length - teclas.length;
+      aviso('ok', `Página «${g}» añadida.${faltan ? ` ${faltan === 1 ? 'Falta 1 app' : `Faltan ${faltan} apps`} que no están en este PC.` : ''}${ps.some(p => p.discord) ? ' Enlaza cada tecla con Discord desde su paso antes de usarla.' : ''}`, { accion:'Deshacer', fn:deshacer, ms:9000 });
+    } });
+}
 function tocarHueco(rc, el){
   const pi = paginaActual();
   if (ui.portapapeles) menu(el, [{ txt:'Nueva tecla', icon:'plus', fn:() => abrirEditor(rc, pi) }, { txt:`Pegar «${esc(recorta(nombre(ui.portapapeles), 20))}»`, icon:'paste', fn:() => pegar(rc) }]);
@@ -1357,7 +1420,7 @@ function editorHTML(){
   let der = '';
   const sinTocar = !d.label && !d.alt?.label && ![d.macros.tap, d.macros.longPress, d.alt].some(m => m?.steps.length);
   if (e.nueva && sinTocar && (d.type === 'macro' || d.type === 'toggle')) der += `<div class="bloque"><h3 id="h-plantilla">Empezar con una plantilla</h3>
-    <div class="fila-botones plantillas" role="group" aria-labelledby="h-plantilla">${PLANTILLAS.map(p => `<button class="btn" data-act="plantilla" data-v="${p.id}">${icoTecla(p.icon)}${esc(p.nombre)}</button>`).join('')}</div>
+    ${GRUPOS_PL.map(g => `<h4 class="grupo">${g}</h4><div class="fila-botones plantillas" role="group" aria-label="${g}">${PLANTILLAS.filter(p => p.grupo === g).map(p => `<button class="btn" data-act="plantilla" data-v="${p.id}">${icoTecla(p.icon)}${esc(p.nombre)}</button>`).join('')}</div>`).join('')}
     <p class="nota">Rellena la tecla; no se guarda nada hasta tocar «Guardar».</p></div>`;
   if (esMacro) {
     const tabs = d.type === 'toggle' ? [['tap','Estado 1'],['s2','Estado 2']] : [['tap','Al tocar'],['long','Pulsación larga']];
@@ -1462,6 +1525,18 @@ function formPaso(s){
     case 'app': return `<div class="campo"><label for="p-${id}-buscar">Buscar app</label><input id="p-${id}-buscar" data-apps="${id}" type="search" autocomplete="off" spellcheck="false" placeholder="Spotify, Claude, Discord…" value="${esc(ui.editor.buscaApp || '')}"></div>
       <div class="sel-apps" data-rejilla="${id}" role="listbox" aria-label="Apps del PC">${rejillaApps(s)}</div>
       <p class="nota">Apps del menú Inicio del PC, también las de la Microsoft Store. Se abren como desde Inicio, sin argumentos.</p>`;
+    case 'appkey': {
+      if (!APPS.datos && !APPS.cargando) cargarApps();
+      const apps = [...(APPS.datos?.apps || [])].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      const ops = [['', 'No: si no está abierta, el paso falla'], ...apps.map(a => [a.id, a.nombre])];
+      if (d.open && !apps.some(a => a.id === d.open) && APPS.datos) ops.push([d.open, 'Esa app ya no está en este PC']);
+      return `${inp('program', 'Programa de la ventana', 'autocomplete="off" spellcheck="false" placeholder="chrome.exe"')}
+        <div class="chips">${PROGRAMAS_COMUNES.map(p => `<button type="button" class="chip" aria-pressed="${d.program === p}" data-act="set" data-sid="${id}" data-sf="program" data-v="${p}">${p}</button>`).join('')}</div>
+        <div class="campo"><span class="etq">Modificadores</span><div class="chips">${MODS.map(x => `<button type="button" class="chip" aria-pressed="${d.mods.includes(x)}" data-act="mod" data-sid="${id}" data-v="${x}">${x}</button>`).join('')}</div></div>
+        ${selTecla(TECLAS)}
+        ${sel('open', ops, 'Si no está abierta, abrir')}
+        <p class="nota">${svg('info')}<span>Pone delante la ventana, pulsa el atajo y vuelve a la ventana donde estabas.</span></p>`;
+    }
     case 'wait': return `<div class="dos">${numero('amount', 'Cantidad', 0, 600000)}${seg('unit', [['ms','ms'],['s','s'],['min','min']], 'Unidad')}</div><p class="nota">De 10 ms a 10 min.</p>`;
     case 'waitwin': return `${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}${numero('timeout', 'Tiempo máximo (s)', 1, 600)}<p class="nota">Si la ventana no aparece a tiempo, el paso falla.</p>`;
     case 'window': return `${seg('action', [['focus','Enfocar'],['close','Cerrar']], 'Acción')}${inp('program', 'Programa', 'autocomplete="off" placeholder="notepad.exe"')}`;
@@ -1570,7 +1645,7 @@ function cuentaAtras(fn, texto = 'Pon delante la ventana donde quieres probar la
   document.body.append(el); el.querySelector('button').focus();
 }
 function dialogoAnadirPaso(){
-  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Apps, ventanas y web', ['app','web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Windows', ['system']], ['Solo desde el PC', ['program','script']]];
+  const grupos = [['Teclado', ['shortcut','hold','text']], ['Ratón, sonido y multimedia', ['mouse','media','volume']], ['Apps, ventanas y web', ['app','appkey','web','waitwin','window']], ['Tiempo y repetición', ['wait','repeat']], ['Windows', ['system']], ['Solo desde el PC', ['program','script']]];
   const capa = dialogo({ titulo:'Añadir paso',
     cuerpo:grupos.map(([n, ts]) => `<h3 class="grupo">${n}</h3><div class="tipos">${ts.map(t => { const P = PASOS[t]; return `<button class="tipo-paso" data-d="${t}" ${bloqueadoPC(t) ? 'disabled' : ''}>${svg(P.icon)}<span>${P.name}</span>${P.pcOnly ? svg('lock', 'candado') : ''}</button>`; }).join('')}</div>`).join('') +
       (servidor.pc ? '' : `<p class="nota">${svg('lock')}<span>Esto solo se puede editar desde el PC. Así, quien tenga la tablet no puede crear órdenes nuevas que abran programas en tu ordenador.</span></p>`),
@@ -1782,7 +1857,10 @@ const A = {
   hueco:el => tocarHueco(el.dataset.rc, el),
   kmenu:el => menuTecla(el.dataset.rc, el),
   pagina:el => irAPagina(+el.dataset.i),
-  'nueva-pagina':() => { const c = contenedor(); pushHistorial(); c.pages.push({}); guardar(); pintarPista(); irAPagina(c.pages.length - 1); },
+  'nueva-pagina':el => menu(el, [
+    { txt:'Página vacía', icon:'plus', fn:() => nuevaPagina() },
+    { txt:'Página desde plantilla…', icon:'star', fn:dialogoGaleria },
+  ]),
   'quitar-pagina':() => { const c = contenedor(), pi = paginaActual(c); if (c.pages.length < 2 || Object.keys(c.pages[pi]).length) return; pushHistorial(); c.pages.splice(pi, 1); ui.nav.page[c.id] = Math.max(0, pi - 1); guardar(); pintarPista(); },
   primera:() => pedirEditar(() => { const c = contenedor(), pos = primerLibre(c, paginaActual(c)); ui.nav.page[c.id] = pos.pi; render(); abrirEditor(pos.rc, pos.pi); }),
   reintentar:() => { if (servidor.ws) return; servidor.espera = 1; conectar(); },
@@ -1878,11 +1956,13 @@ const A = {
   'paso-activo':el => { const s = pasoPorId(el.dataset.sid); s.enabled = !s.enabled; renderEditor(); },
   'paso-menu':el => menuPaso(el.dataset.sid, el),
   'anadir-paso':() => dialogoAnadirPaso(),
-  plantilla:el => {
+  plantilla:async el => {
     const p = PLANTILLAS.find(x => x.id === el.dataset.v), e = ui.editor; if (!p || !e) return;
-    e.d = p.tecla(); e.aspecto = 0; e.pest = 'tap'; e.errores = {}; e.abierto = e.d.macros.tap.steps[0]?.id || null; e.img = 'iconos';
+    const t = await teclaDePlantilla(p); if (ui.editor !== e) return;
+    if (!t) return aviso('error', `No encuentro ${p.nombreApp} en el menú Inicio del PC. Instálala o elige otra app con el paso «Abrir app».`);
+    e.d = t; e.aspecto = 0; e.pest = 'tap'; e.errores = {}; e.abierto = e.d.macros.tap.steps[0]?.id || null; e.img = 'iconos';
     renderEditor();
-    aviso('info', 'Antes de usarla, enlaza la tecla en Discord: toca «Enlazar con Discord…» en el paso.');
+    if (p.discord) aviso('info', 'Antes de usarla, enlaza la tecla en Discord: toca «Enlazar con Discord…» en el paso.');
   },
   discord:el => asistenteDiscord(el.dataset.sid),
   mod:el => {

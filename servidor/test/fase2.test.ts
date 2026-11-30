@@ -170,6 +170,24 @@ test('con «Animar los GIF», solo 6 teclas animadas se mueven y la séptima se 
   await page.context().close();
 });
 
+test('una página de plantillas se añade en 4 toques: Editar, +, Página desde plantilla y el grupo (ficha 11)', { timeout: 60_000 }, async () => {
+  const { revision } = await leer();
+  assert.equal((await guardar(revision, perfilDeFabrica())).statusCode, 200);
+  const page = await abrirPanel();
+  await page.locator('[data-act="editar"]').click();
+  await page.locator('[data-act="nueva-pagina"]').click();
+  await page.getByRole('menuitem', { name: 'Página desde plantilla…' }).click();
+  await page.locator('[data-g="Multimedia"]').click();
+  await page.getByText('Página «Multimedia» añadida.').waitFor();
+  let p = await leer();
+  for (let i = 0; i < 40 && p.listas[0]!.pages.length < 2; i++) { await new Promise(r => setTimeout(r, 100)); p = await leer(); }
+  const teclas = Object.values(p.listas[0]!.pages.at(-1)!) as unknown as { label: string; macros: { tap: { steps: { type: string }[] } } }[];
+  assert.deepEqual(teclas.map(k => k.label), ['Reproducir o pausar', 'Anterior', 'Siguiente', 'Bajar volumen', 'Subir volumen', 'Silenciar el PC']);
+  assert.equal(teclas[0]!.macros.tap.steps[0]!.type, 'media');
+  assert.deepEqual((page as Page & { errores: string[] }).errores, []);
+  await page.context().close();
+});
+
 test('CA-02 y CA-03: se crea una tecla con imagen y macro desde el panel, y sigue ahí tras reiniciar', { timeout: 60_000 }, async () => {
   // Empezamos de fábrica para que el recorrido sea el de una instalación nueva.
   const { revision } = await leer();

@@ -4,6 +4,13 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [0.8.6] - 2026-12-01
+
+### Añadido
+
+- Galería de plantillas: teclas listas para retocar en Apps (Spotify, Claude, Discord, Steam, Explorador), Multimedia, Discord, Windows, Navegador y Productividad. Una tecla nueva puede empezar desde una, y el **+** de las páginas añade una página entera de un grupo en 4 toques.
+- Paso «Atajo en una app»: pone delante la ventana de un programa (o abre la app si no está abierta), pulsa el atajo y vuelve a la ventana donde estabas. Por ejemplo, Ctrl+T en Opera GX aunque esté detrás.
+
 ## [0.8.5] - 2026-12-01
 
 ### Añadido
@@ -151,6 +158,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Emparejamiento con código de 6 cifras (caduca en 2 min, 5 intentos) y revocación desde el PC.
 - Maqueta táctil de la fase 0 y especificación completa.
 
+[0.8.6]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.6
 [0.8.5]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.5
 [0.8.4]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.4
 [0.8.3]: https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.3

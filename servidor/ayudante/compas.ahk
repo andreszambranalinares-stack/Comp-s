@@ -96,6 +96,19 @@ VentanaElevada() {
     }
 }
 
+; Todo en un solo Send: si se manda «Win abajo» en otro Send, AutoHotkey lo suelta antes de la D.
+; {Blind} respeta las teclas que haya dejado pulsadas un paso «Mantener».
+EnviarAtajo(listaMods, principal) {
+    mods := listaMods = "" ? [] : StrSplit(listaMods, ",")
+    s := "{Blind}"
+    for m in mods
+        s .= "{" Tecla(m) " down}"
+    s .= "{" Tecla(principal) "}"
+    Loop mods.Length
+        s .= "{" mods[mods.Length - A_Index + 1] " up}"
+    Send s
+}
+
 ComprobarDelante() {
     if VentanaElevada()
         throw Error("ventana-elevada")
@@ -147,16 +160,21 @@ Ejecutar(orden, a) {
             ; F13 a F24 sin modificadores van a atajos globales (Discord), no a la ventana de delante.
             if !(a[1] = "" && RegExMatch(a[2], "^F(1[3-9]|2[0-4])$"))
                 ComprobarDelante()
-            ; Todo en un solo Send: si se manda «Win abajo» en otro Send, AutoHotkey lo suelta antes de la D.
-            ; {Blind} respeta las teclas que haya dejado pulsadas un paso «Mantener».
-            mods := a[1] = "" ? [] : StrSplit(a[1], ",")
-            s := "{Blind}"
-            for m in mods
-                s .= "{" Tecla(m) " down}"
-            s .= "{" Tecla(a[2]) "}"
-            Loop mods.Length
-                s .= "{" mods[mods.Length - A_Index + 1] " up}"
-            Send s
+            EnviarAtajo(a[1], a[2])
+        case "atajo-en":
+            ; Ficha 11: pone delante la ventana del programa, pulsa el atajo y vuelve a la que estaba delante.
+            t := Exe(a[1])
+            if !WinExist(t)
+                throw Error("sin-ventana")
+            antes := WinExist("A")
+            WinActivate t
+            if !WinWaitActive(t, , 2)
+                throw Error("no-se-pudo-enfocar")
+            ComprobarDelante()
+            EnviarAtajo(a[2], a[3])
+            Sleep 60
+            if (antes && WinExist("ahk_id " antes))
+                try WinActivate "ahk_id " antes
         case "abajo":
             ComprobarDelante()
             Send "{Blind}{" Tecla(a[1]) " down}"

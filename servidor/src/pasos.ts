@@ -34,6 +34,13 @@ export const DatosPaso = {
   }),
   // App del menú Inicio, elegida de la lista del PC. Sin argumentos.
   app: z.object({ app: z.string().regex(ID_APP, 'Elige una app de la lista.'), name: z.string().max(60) }),
+  // Ficha 11: pone delante la ventana del programa (o abre la app si no está), pulsa el atajo y vuelve.
+  appkey: z.object({
+    program: programa,
+    mods: z.array(z.enum(['Ctrl', 'Alt', 'Mayús', 'Win'])).max(4),
+    key: tecla,
+    open: z.union([z.literal(''), z.string().regex(ID_APP)]).optional(),
+  }),
   wait: z.object({ amount: num(0, 600000), unit: z.enum(['ms', 's', 'min']) }),
   waitwin: z.object({ program: programa, timeout: num(1, 600) }),
   window: z.object({ action: z.enum(['focus', 'close']), program: programa }),
@@ -52,7 +59,7 @@ export const NOMBRE_PASO: Record<TipoPaso, string> = {
   shortcut: 'Atajo', hold: 'Mantener o soltar tecla', text: 'Escribir texto', mouse: 'Ratón', media: 'Multimedia',
   volume: 'Volumen y micrófono', web: 'Abrir web', wait: 'Esperar tiempo', waitwin: 'Esperar ventana',
   window: 'Enfocar o cerrar ventana', repeat: 'Repetir', program: 'Abrir programa', script: 'Ejecutar script',
-  system: 'Windows', app: 'Abrir app',
+  system: 'Windows', app: 'Abrir app', appkey: 'Atajo en una app',
 };
 
 /** Acciones de Windows que solo pueden ir en la pulsación larga o en una tecla con confirmación. */

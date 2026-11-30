@@ -75,6 +75,37 @@ test('CA-29: una app que no está en la lista falla con aviso, tras leer la list
   assert.ok(!b.ayudante.acciones().some(a => a.startsWith('abrir-app')));
 });
 
+// Ficha 11: «Atajo en una app».
+test('CA-51: «Atajo en una app» manda el atajo a la ventana del programa aunque esté detrás', async () => {
+  const b = banco();
+  b.ayudante.ventanas.add('opera.exe');
+  b.motor.pedir('t', 'r', null, [paso('appkey', { program: 'opera.exe', mods: ['Ctrl'], key: 'T', open: '' })], 'stop');
+  assert.equal((await b.final('r')).estado, 'ok');
+  const a = b.ayudante.acciones();
+  assert.equal(a.length, 2);
+  assert.match(a[0]!, /^atajo-en opera\.exe \S+ t$/i);
+});
+
+test('CA-52: sin ventana abierta, «Atajo en una app» abre la app elegida, espera su ventana y pulsa', async () => {
+  const b = banco();
+  b.apps.datos = { apps: muchas(), navegadores: [] };
+  setTimeout(() => b.ayudante.ventanas.add('Spotify.exe'), 300);
+  b.motor.pedir('t', 'r', null, [paso('appkey', { program: 'Spotify.exe', mods: [], key: 'Espacio', open: SPOTIFY })], 'stop');
+  assert.equal((await b.final('r')).estado, 'ok');
+  const a = b.ayudante.acciones();
+  assert.equal(a[0], `abrir-app ${SPOTIFY}`);
+  assert.match(a[1]!, /^atajo-en Spotify\.exe/);
+});
+
+test('sin ventana y sin app que abrir, «Atajo en una app» falla con aviso y no pulsa nada', async () => {
+  const b = banco();
+  b.motor.pedir('t', 'r', null, [paso('appkey', { program: 'opera.exe', mods: ['Ctrl'], key: 'T', open: '' })], 'stop');
+  const e = await b.final('r');
+  assert.equal(e.estado, 'fallo');
+  assert.match(e.error!, /No hay ninguna ventana de opera\.exe/);
+  assert.ok(!b.ayudante.acciones().some(x => x.startsWith('atajo-en')));
+});
+
 test('CA-31: una web se abre en el navegador elegido, con sus opciones y la dirección normalizada', async () => {
   const b = banco();
   b.apps.datos = { apps: [], navegadores: [OPERA, BRAVE] };

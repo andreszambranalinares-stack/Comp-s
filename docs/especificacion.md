@@ -262,6 +262,7 @@ Horizontal como principal: barra lateral de 200 px, plegable. En vertical las li
 | Esperar tiempo | De 10 ms a 10 min | Tablet y PC |
 | Esperar ventana | Programa (`.exe`) y tiempo máximo | Tablet y PC |
 | Enfocar o cerrar ventana | Programa | Tablet y PC |
+| Atajo en una app | Programa de la ventana, atajo y, si no está abierta, qué app del menú Inicio abrir. Pone la ventana delante, pulsa y vuelve a la de antes | Tablet y PC |
 | Abrir programa, archivo o carpeta | Ruta (con «Examinar…») y argumentos | Solo PC (editor en el navegador del PC) |
 | Ejecutar script | Archivo `.ps1` (PowerShell) o `.ahk` (AutoHotkey); la macro espera a que termine | Solo PC (editor en el navegador del PC) |
 | Windows | Bloquear, apagar la pantalla, suspender, reiniciar o apagar | Tablet y PC |
@@ -273,6 +274,8 @@ Windows se reserva Win+L y Ctrl+Alt+Supr. Compás ejecuta Win+L como «Bloquear 
 La tablet no puede capturar atajos que Android se queda para sí. Por eso también se pueden componer marcando `Ctrl`, `Alt`, `Mayús`, `Win` y una tecla.
 
 F13 a F24 no existen en el teclado físico. Sirven para atajos globales de otros programas, por ejemplo silenciarte en Discord con Discord detrás. El editor las agrupa como «Teclas libres para atajos globales». Una tecla nueva y vacía puede empezar con las plantillas «Silenciar en Discord» (interruptor con F13) y «Ensordecer en Discord» (F14). Un paso «Atajo» con F13 a F24 ofrece **Enlazar con Discord…**: un asistente que pulsa la tecla en el PC tras la cuenta de 3 s mientras Discord graba el atajo, con Ctrl+Mayús delante como plan B.
+
+**Galería de plantillas** (0.8.6): una tecla nueva puede empezar desde una plantilla, agrupadas en Apps, Multimedia, Discord, Windows, Navegador y Productividad. En modo edición, el **+** de las páginas ofrece «Página vacía» o «Página desde plantilla…», que añade una página con todas las teclas de un grupo (4 toques: Editar, +, Página desde plantilla, grupo). Las plantillas de apps se buscan en el menú Inicio del PC; si la app no está instalada, esa tecla no se añade y se avisa.
 
 ### Control de flujo
 
@@ -521,6 +524,11 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-44 | **Enviar F13 ahora** pulsa F13 en el PC tras 3 s |
 | CA-45 | Con Discord minimizado, la tecla te silencia y te quita el silencio |
 | CA-46 | El asistente consigue que Discord grabe F13 sin teclado físico |
+| CA-48 | Con «Toda edición solo desde el PC», la tablet no puede editar y el servidor rechaza sus cambios |
+| CA-49 | Con «Animar los GIF», se animan 6 teclas con GIF y la séptima visible se queda quieta |
+| CA-50 | Una página de plantillas se añade a una lista en menos de 5 toques |
+| CA-51 | «Atajo en una app» manda el atajo a la ventana del programa aunque esté detrás |
+| CA-52 | Sin ventana abierta, «Atajo en una app» abre la app elegida, espera su ventana y pulsa |
 
 ### Pruebas
 

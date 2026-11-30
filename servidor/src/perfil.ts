@@ -11,7 +11,7 @@ export const REJILLA = { colsMin: 3, colsMax: 8, filasMin: 2, filasMax: 4 } as c
 
 // Pasos que la tablet nunca puede crear ni cambiar (CA-10). Solo se editan en el PC.
 export const PASOS_SOLO_PC = new Set(['program', 'script']);
-const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system', 'app'] as const;
+const TIPOS_PASO = ['shortcut', 'hold', 'text', 'mouse', 'media', 'volume', 'web', 'wait', 'waitwin', 'window', 'repeat', 'program', 'script', 'system', 'app', 'appkey'] as const;
 
 const id = z.string().min(1).max(40).regex(/^[\w-]+$/);
 const color = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
