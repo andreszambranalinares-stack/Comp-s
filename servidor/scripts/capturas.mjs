@@ -12,6 +12,7 @@ const { Emparejamiento } = await import('../src/emparejamiento.ts');
 const { crearApp } = await import('../src/app.ts');
 const { existeIcono } = await import('../src/iconos.ts');
 const { AyudanteFalso } = await import('../test/ayudante-falso.ts');
+const { AppsWindows } = await import('../src/apps.ts');
 
 const SALIDA = resolve('docs/capturas');
 mkdirSync(SALIDA, { recursive: true });
@@ -69,12 +70,15 @@ const trabajo = {
   '1-0': tecla('Pegar', '#1D4ED8', 'lucide:clipboard-paste', [atajo('V', ['Ctrl'])]),
   '2-0': tecla('Deshacer', '#1D4ED8', 'lucide:undo-2', [atajo('Z', ['Ctrl'])]),
   '3-0': tecla('Escritorio', '#334155', 'lucide:layout-dashboard', [atajo('D', ['Win'])]),
-  '4-0': tecla('Bloquear PC', '#7F1D1D', 'lucide:lock', [atajo('L', ['Win'])], { confirm: 'hold' }),
+  '4-0': tecla('Bloquear PC', '#7F1D1D', 'lucide:lock', [paso('system', { action: 'lock' })]),
   '0-1': tecla('Firma', '#0F766E', 'lucide:pen-line', [paso('text', { text: 'Un saludo.', speed: 'instant' })]),
   '1-1': tecla('Correo', '#EA4335', 'marca:gmail', [paso('web', { url: 'https://mail.google.com' })]),
   '2-1': tecla('GitHub', '#181717', 'marca:github', [paso('web', { url: 'https://github.com' })]),
   '3-1': tecla('Terminal', '#262626', 'lucide:square-terminal', [atajo('Intro', ['Ctrl', 'Alt'])]),
   '4-1': tecla('Explorador', '#B45309', 'lucide:folder-open', [atajo('E', ['Win'])]),
+  '0-2': tecla('Spotify', '#1DB954', 'marca:spotify', [paso('app', { app: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', name: 'Spotify' })]),
+  '1-2': tecla('Docs privado', '#4285F4', 'marca:googledocs', [paso('web', { url: 'https://docs.google.com', browser: 'Brave', mode: 'private' })]),
+  '4-2': tecla('Apagar PC', '#7F1D1D', 'lucide:power', [paso('system', { action: 'shutdown' })], { confirm: 'hold' }),
 };
 const listas = [
   { id: 'l_stream', name: 'Streaming', color: '#7C3AED', cols: 5, rows: 3, pages: [girar(streaming), girar(streaming2)] },
@@ -90,7 +94,14 @@ const r0 = datos.guardarPerfil(0, listas);
 if (!r0.ok) throw new Error('No se pudo guardar el perfil de ejemplo');
 const emp = new Emparejamiento();
 let pt = 0, pp = 0;
-const comun = { datos, emparejamiento: emp, sockets: new Map(), ayudante: new AyudanteFalso(), abrirWeb: () => {},
+// Apps reales del PC (con sus iconos), pero solo unas conocidas: la captura no enseña todo lo instalado.
+const MOSTRAR = /^(Spotify|Discord|Steam|Claude|Google Chrome|Brave|Opera GX.*|Bloc de notas|Calculadora|Configuración|Explorador de archivos|Paint|Visual Studio Code|OBS Studio|Microsoft Edge|Correo|Fotos|Reloj|Recortes|Terminal|Símbolo del sistema|Administrador de tareas|Xbox|WhatsApp|Telegram.*)$/;
+const reales = new AppsWindows(dir);
+await reales.leer();
+const filtradas = () => { const l = reales.lista(); return l && { apps: l.apps.filter(a => MOSTRAR.test(a.nombre)), navegadores: l.navegadores }; };
+const apps = { lista: filtradas, leer: f => reales.leer(f), carpetaIconos: () => reales.carpetaIconos(), iconos: () => reales.iconos() };
+reales.iconos();
+const comun = { datos, emparejamiento: emp, sockets: new Map(), ayudante: new AyudanteFalso(), abrirWeb: () => {}, apps,
   autoridad: { pem: certs.autoridad, huella: certs.huella }, direcciones: () => ['https://192.168.1.131:8443'] };
 const tablet = await crearApp({ ...comun, hosts: () => [`localhost:${pt}`] }, { tipo: 'tablet', https: { key: certs.clave, cert: certs.certificado } });
 await tablet.listen({ host: '127.0.0.1', port: 0 }); pt = tablet.server.address().port;
@@ -142,7 +153,34 @@ await p.waitForTimeout(800);
 await foto(p, 'editor-logos');
 await p.locator('[data-act="ed-cancelar"]').click().catch(() => {});
 await p.waitForTimeout(300);
+// 6b. Paso «Windows»: apagar con confirmación y cuenta atrás
 await p.locator('[data-act="terminar"]').click();
+await p.locator('.pestana', { hasText: 'Trabajo' }).click();
+await p.locator('[data-act="editar"]').click();
+await p.locator('button.tecla', { hasText: 'Apagar PC' }).click();
+await p.waitForTimeout(400);
+await p.locator('.paso-txt').first().click();
+await foto(p, 'editor-windows');
+await p.locator('[data-act="ed-cancelar"]').click().catch(() => {});
+await p.waitForTimeout(300);
+// 6c. «Abrir app»: rejilla con las apps del menú Inicio
+await p.locator('[data-act="terminar"]').click();
+await p.locator('.pestana', { hasText: 'Juegos' }).click();
+await p.locator('[data-act="editar"]').click();
+await p.locator('[data-act="hueco"]').first().click();
+await p.locator('[data-act="anadir-paso"]').click();
+await p.locator('.tipo-paso[data-d="app"]').click();
+await p.locator('.app-op').first().waitFor({ timeout: 30_000 });
+for (let i = 0; i < 30 && await p.locator('.app-op img').count() < await p.locator('.app-op').count(); i++) await p.waitForTimeout(1000);
+await p.locator('.app-op', { hasText: 'Spotify' }).click();
+await p.waitForTimeout(1500);
+await p.locator('.sel-apps').evaluate(el => el.closest('.paso').scrollIntoView({ block: 'start' }));
+await foto(p, 'editor-apps');
+await p.locator('[data-act="ed-cancelar"]').click().catch(() => {});
+await p.waitForTimeout(300);
+await p.locator('[data-act="dl-descartar"], .dialogo .btn.peligro').first().click({ timeout: 2000 }).catch(() => {});
+await p.locator('[data-act="terminar"]').click();
+await p.locator('.pestana', { hasText: 'Streaming' }).click();
 // 7. Ajustes
 await p.locator('[data-act="ajustes"]').click();
 await foto(p, 'ajustes');

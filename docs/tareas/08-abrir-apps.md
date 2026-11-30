@@ -1,6 +1,6 @@
 # 08. Abrir apps y elegir navegador
 
-Estado: hecha el 2026-11-30 (pendiente del recorrido manual en el PC). Sale de la [hoja de ruta](../hoja-de-ruta.md#08-abrir-apps-y-elegir-navegador), revisada por el agente `mejoras`. Decisión: [0008](../decisiones/0008-abrir-apps-y-navegadores.md), aceptada.
+Estado: hecha el 2026-11-30 (probada por el usuario en el PC y la tablet). Sale de la [hoja de ruta](../hoja-de-ruta.md#08-abrir-apps-y-elegir-navegador), revisada por el agente `mejoras`. Decisión: [0008](../decisiones/0008-abrir-apps-y-navegadores.md), aceptada.
 
 Para encargarla, cuando la decisión esté confirmada: «Implementa docs/tareas/08-abrir-apps.md».
 
@@ -173,4 +173,4 @@ Recorrido manual en el PC:
 - [x] Especificación y decisiones al día.
 - [x] No se sube la versión de `package.json` ni se genera el paquete.
 - [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [ ] Qué tiene que probar el usuario: recargar el panel, crear desde la tablet las teclas de Spotify y Claude, y una web en Opera GX.
+- [x] Qué tiene que probar el usuario: recargar el panel, crear desde la tablet las teclas de Spotify y Claude, y una web en Opera GX.

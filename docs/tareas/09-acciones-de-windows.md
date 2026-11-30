@@ -1,6 +1,6 @@
 # 09. Acciones de Windows y fallos que no avisan
 
-Estado: hecha el 2026-11-30 (pendiente del recorrido manual en el PC). Sale de la [hoja de ruta](../hoja-de-ruta.md#09-acciones-de-windows-y-fallos-que-no-avisan), revisada por el agente `mejoras`. Decisión: [0009](../decisiones/0009-acciones-de-windows-y-ventanas-elevadas.md).
+Estado: hecha el 2026-11-30 (probada por el usuario en el PC y la tablet). Sale de la [hoja de ruta](../hoja-de-ruta.md#09-acciones-de-windows-y-fallos-que-no-avisan), revisada por el agente `mejoras`. Decisión: [0009](../decisiones/0009-acciones-de-windows-y-ventanas-elevadas.md).
 
 Para encargarla: «Implementa docs/tareas/09-acciones-de-windows.md». La ficha está pensada para hacerse sin preguntar.
 
@@ -151,4 +151,4 @@ Recorrido manual en el PC, con permiso del usuario y sin trabajo abierto:
 - [x] Especificación y decisiones al día.
 - [x] No se sube la versión de `package.json` ni se genera el paquete: el usuario lo hará cuando haya probado 08, 09 y 10.
 - [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [ ] Qué tiene que probar el usuario: recargar el panel en la tablet, la tecla «Bloqueo», un atajo con el Administrador de tareas delante y reiniciar con **Parar** a mitad.
+- [x] Qué tiene que probar el usuario: recargar el panel en la tablet, la tecla «Bloqueo», un atajo con el Administrador de tareas delante y reiniciar con **Parar** a mitad.

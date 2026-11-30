@@ -51,8 +51,12 @@ Compás es una alternativa casera a un Stream Deck. Nació para darle uso a una 
     <td><img src="docs/capturas/editor-logos.png" alt="Selector de logos de marcas con buscador"><br><sub><b>Iconos y logos.</b> Más de 5.800, con buscador en español.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/capturas/lista-trabajo.png" alt="Lista Trabajo con copiar, pegar, deshacer, escritorio, bloquear PC, firma, correo, GitHub, terminal y explorador"><br><sub><b>Varias listas.</b> Una para streaming, otra para trabajar…</sub></td>
+    <td><img src="docs/capturas/lista-trabajo.png" alt="Lista Trabajo con copiar, pegar, deshacer, escritorio, bloquear PC, firma, correo, GitHub, terminal, explorador, Spotify, Docs en privado y apagar PC"><br><sub><b>Varias listas.</b> Una para streaming, otra para trabajar…</sub></td>
     <td><img src="docs/capturas/carpeta.png" alt="Carpeta Escenas abierta con la tecla Volver"><br><sub><b>Carpetas.</b> Hasta 3 niveles, con tecla Volver fija.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/editor-apps.png" alt="Paso Abrir app con una rejilla de apps del menú Inicio: Spotify, Discord, Steam, Claude, Chrome y otras, con sus iconos"><br><sub><b>Abrir app.</b> Cualquier app del menú Inicio, también de la Store, con su icono.</sub></td>
+    <td><img src="docs/capturas/editor-windows.png" alt="Paso Windows con la acción Apagar, la nota de la cuenta atrás de 10 s y la confirmación Mantener 1 s"><br><sub><b>Acciones de Windows.</b> Bloquear, suspender o apagar, con confirmación y cuenta atrás.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/capturas/ventana-pc.png" alt="Ventana de Compás en el PC con el código de emparejamiento, tablets emparejadas y copias de seguridad"><br><sub><b>Ventana del PC.</b> Emparejar, revocar tablets y copias de seguridad.</sub></td>
@@ -74,8 +78,12 @@ Las capturas salen de un perfil de ejemplo y se regeneran con `npm run capturas`
 
 - **Listas, páginas y carpetas**: rejilla de 3 × 2 a 8 × 4, deslizar entre páginas y carpetas de hasta 3 niveles.
 - **Cuatro tipos de tecla**: macro, interruptor de dos estados, carpeta e ir a otra lista.
-- **13 tipos de paso**: atajo, mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir web, esperar un tiempo o una ventana, enfocar o cerrar ventana, repetir, abrir programa y ejecutar script.
-- **Pulsación larga** con su propia macro y **confirmación** (mantener 1 s o preguntar) para teclas delicadas como «Bloquear PC».
+- **15 tipos de paso**: atajo, mantener o soltar tecla, escribir texto, ratón, multimedia, volumen y micrófono, abrir app, abrir web, esperar un tiempo o una ventana, enfocar o cerrar ventana, repetir, acciones de Windows, abrir programa y ejecutar script.
+- **Abrir apps**: cualquier app del menú Inicio, también las de la Microsoft Store (Spotify, Claude…), elegida de una rejilla con iconos y buscador. La tecla toma su nombre y su icono.
+- **Cada web en su navegador**: el predeterminado u otro instalado (Brave, Chrome, Opera GX…), en ventana nueva o en privado.
+- **Acciones de Windows**: bloquear, apagar la pantalla, suspender, reiniciar y apagar. Las delicadas piden confirmación, y reiniciar y apagar esperan 10 s con **Parar** a mano. Win+L funciona como «Bloquear el PC».
+- **Nada silencioso**: si la ventana de delante está abierta como administrador y Windows tira las teclas, la tecla avisa en vez de decir «ok».
+- **Pulsación larga** con su propia macro y **confirmación** (mantener 1 s o preguntar) para teclas delicadas como «Apagar PC».
 - **Cola de hasta 5 macros** y botón **Parar**, que suelta las teclas que se hayan quedado pulsadas.
 - **Aspecto**: color con contraste automático, más de 2.300 iconos de Lucide, más de 3.400 logos de marcas e imágenes propias con recorte.
 - **Edición cómoda**: arrastrar teclas entre páginas y listas, copiar y pegar, deshacer y rehacer (50 cambios) y «Pintar todas las teclas» de un color.
@@ -172,6 +180,7 @@ El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](doc
 
 | Versión | Qué trajo |
 | --- | --- |
+| [0.8.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.0) | Abrir apps del menú Inicio, elegir navegador y acciones de Windows |
 | [0.7.1](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1) | Pintar todas las teclas de una lista de un color |
 | [0.7.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.0) | Discord con F13 a F24 y latido de conexión |
 | [0.6.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.6.0) | Iconos de Lucide, logos de marcas y carrusel que sigue al dedo |
@@ -185,8 +194,8 @@ El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 
 ## Hoja de ruta
 
-- [ ] **Abrir apps** de la Microsoft Store (Spotify, Claude…) y elegir navegador para cada web ([ficha 08](docs/tareas/08-abrir-apps.md))
-- [ ] **Acciones de Windows**: bloquear, suspender o apagar, y avisar cuando Windows ignora una tecla ([ficha 09](docs/tareas/09-acciones-de-windows.md))
+- [x] **Abrir apps** de la Microsoft Store (Spotify, Claude…) y elegir navegador para cada web ([ficha 08](docs/tareas/08-abrir-apps.md))
+- [x] **Acciones de Windows**: bloquear, suspender o apagar, y avisar cuando Windows ignora una tecla ([ficha 09](docs/tareas/09-acciones-de-windows.md))
 - [ ] Atajos dentro de una app y galería de teclas
 - [ ] Volumen por app y teclas con datos en vivo (hora, CPU, canción)
 

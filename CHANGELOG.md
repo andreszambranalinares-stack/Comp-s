@@ -4,6 +4,25 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-11-30
+
+### Añadido
+
+- Paso «Abrir app»: cualquier app del menú Inicio, también las de la Microsoft Store, elegida de una rejilla con iconos y buscador. La tecla toma su nombre y su icono a 256 px. La tablet solo puede elegir apps de la lista del PC.
+- «Abrir web» con navegador: el predeterminado u otro registrado en Windows, en ventana normal, nueva o privada.
+- Paso «Windows»: bloquear, apagar la pantalla, suspender, reiniciar y apagar. Suspender, reiniciar y apagar piden confirmación o pulsación larga; reiniciar y apagar esperan 10 s y **Parar** lo cancela. Nunca se fuerza el cierre de programas.
+- Aviso en el editor si un programa lleva argumentos pero no es un `.exe`, y aviso al editar desde el panel abierto en el propio PC.
+
+### Cambiado
+
+- Un atajo Win+L bloquea el PC de verdad, y «Atajos comunes › Bloquear el PC» crea el paso «Windows».
+
+### Corregido
+
+- Con una ventana de administrador delante, las teclas fallan con un aviso en vez de decir «ok» sin hacer nada.
+- Ctrl+Alt+Supr, que Windows no deja simular, se marca en el editor.
+- Mientras el cuadro «Abrir» del PC está abierto, las macros siguen funcionando, y una orden que Windows recibe tarde ya no se ejecuta.
+
 ## [0.7.1] - 2026-11-29
 
 ### Añadido
@@ -84,6 +103,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Emparejamiento con código de 6 cifras (caduca en 2 min, 5 intentos) y revocación desde el PC.
 - Maqueta táctil de la fase 0 y especificación completa.
 
+[0.8.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.0
 [0.7.1]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1
 [0.7.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.0
 [0.6.0]: https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.6.0
