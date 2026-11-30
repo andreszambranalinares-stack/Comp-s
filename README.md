@@ -8,7 +8,7 @@
 **Convierte una tablet Android en un panel de macros para tu PC con Windows.**
 Tocas una tecla en la tablet y el PC hace lo que le hayas enseñado: un atajo, abrir un programa, silenciarte en Discord o cambiar de canción. Todo por la WiFi de casa, sin cuentas ni nube.
 
-[![Versión](https://img.shields.io/badge/versión-0.7.1-1D4ED8)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/versión-0.8.1-1D4ED8)](CHANGELOG.md)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-262626)](LICENSE)
 [![Windows 10 y 11](https://img.shields.io/badge/PC-Windows%2010%20%7C%2011-0078D4)](#instalar)
 [![Node 22.13+](https://img.shields.io/badge/Node-22.13%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
@@ -180,6 +180,7 @@ El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](doc
 
 | Versión | Qué trajo |
 | --- | --- |
+| [0.8.1](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.1) | Ventana del PC en dos columnas y aprobar pendientes por lista o en lote |
 | [0.8.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.8.0) | Abrir apps del menú Inicio, elegir navegador y acciones de Windows |
 | [0.7.1](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.1) | Pintar todas las teclas de una lista de un color |
 | [0.7.0](https://github.com/andreszambranalinares-stack/Comp-s/releases/tag/v0.7.0) | Discord con F13 a F24 y latido de conexión |

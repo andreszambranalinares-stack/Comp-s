@@ -1,6 +1,6 @@
 {
   "name": "compas",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Panel táctil de macros para controlar un PC con Windows desde una tablet",
   "type": "module",
