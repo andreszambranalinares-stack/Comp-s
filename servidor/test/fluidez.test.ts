@@ -247,3 +247,26 @@ test('CA-20: con «reducir movimiento» no hay animaciones y deslizar funciona i
   assert.deepEqual(errores, []);
   await page.context().close();
 });
+
+test('en la tablet no se puede ampliar con dos dedos y un dedo sigue desplazando', { timeout: 60_000 }, async () => {
+  await prepararPerfil();
+  const { page, errores } = await abrir();
+  const r = await page.evaluate(() => {
+    const t = document.querySelector('.hoja.actual .tecla')!;
+    const toque = (id: number, x: number) => new Touch({ identifier: id, target: t, clientX: x, clientY: 300 });
+    const mover = (dedos: Touch[]) => { const e = new TouchEvent('touchmove', { touches: dedos, cancelable: true, bubbles: true }); t.dispatchEvent(e); return e.defaultPrevented; };
+    return {
+      meta: document.querySelector('meta[name="viewport"]')!.getAttribute('content'),
+      accion: getComputedStyle(document.documentElement).touchAction,
+      dosDedos: mover([toque(1, 300), toque(2, 500)]),
+      unDedo: mover([toque(1, 300)]),
+    };
+  });
+  assert.match(r.meta!, /user-scalable=no/);
+  assert.match(r.meta!, /maximum-scale=1/);
+  assert.equal(r.accion, 'pan-x pan-y');
+  assert.equal(r.dosDedos, true, 'el pellizco debe cancelarse');
+  assert.equal(r.unDedo, false, 'un dedo no se cancela aquí (lo gestiona el deslizamiento)');
+  assert.deepEqual(errores, []);
+  await page.context().close();
+});

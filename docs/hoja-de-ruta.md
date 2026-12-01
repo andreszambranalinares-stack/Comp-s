@@ -1,10 +1,23 @@
-# Hoja de ruta: mejoras 08 a 15
+# Hoja de ruta
 
-Propuesta del 2026-11-29, después de la versión 0.6.0, a partir de una revisión del código, la documentación y el uso real, y **cerrada entera el 2026-12-01 con la versión 0.8.6**. Todas las mejoras tienen su ficha en `docs/tareas/` y están publicadas; lo que queda es la lista de [Para más adelante](#para-más-adelante), que aún no tiene fichas ni versiones asignadas. Las secciones 08 a 15 se conservan como registro de qué se pidió y por qué: describen el estado de antes de cada mejora, no el de hoy.
+Dos tandas. La de **widgets (16 a 21)**, propuesta el 2026-12-01, está en curso. La de **mejoras 08 a 15**, propuesta el 2026-11-29 después de la 0.6.0, quedó cerrada entera el 2026-12-01 con la 0.8.6; sus secciones se conservan como registro de qué se pidió y por qué, y describen el estado de antes de cada mejora, no el de hoy.
 
-## Estado
+## Estado: widgets 16 a 21
 
-Versión actual: **0.8.6**. Ninguna ficha pendiente.
+Versión actual: **0.8.7**, un arreglo sin ficha: en la tablet ya no se puede ampliar el panel con dos dedos, que descolocaba la rejilla.
+
+| N.º | Mejora | Beneficio | Estado | Versión |
+| --- | --- | --- | --- | --- |
+| [16](#16-teclas-de-varios-tamaños) | Teclas de varios tamaños | Una tecla o un widget ocupa 1×1, 2×1, 1×2 o 2×2 huecos | Pendiente ([ficha](tareas/16-teclas-de-varios-tamanos.md)) | 0.8.8 |
+| [17](#17-mando-multimedia) | Mando multimedia | Portada grande, título, progreso y anterior, pausa y siguiente en un solo widget | Pendiente ([ficha](tareas/17-mando-multimedia.md)) | 0.8.9 |
+| [18](#18-volumen-y-micrófono) | Volumen y micrófono | Ver y cambiar el volumen del PC con un deslizador, y el silencio del micrófono | Pendiente ([ficha](tareas/18-volumen-y-micro.md)) | 0.8.10 |
+| [19](#19-modelos-de-widget) | Modelos de widget | Elegir cómo se ve cada widget: número, barra o gráfica; reloj digital o de agujas | Pendiente ([ficha](tareas/19-modelos-de-widget.md)) | 0.8.11 |
+| [20](#20-el-tiempo) | El tiempo | Temperatura y un dibujo del cielo (sol, nubes, lluvia) de la ciudad elegida | Pendiente ([ficha](tareas/20-el-tiempo.md)) | 0.8.12 |
+| [21](#21-plantillas-de-widgets-y-temporizador) | Plantillas de widgets y temporizador | Widgets listos en la galería en dos toques, y un temporizador en la tablet | Pendiente ([ficha](tareas/21-plantillas-de-widgets.md)) | 0.8.13 |
+
+Orden: la 16 va primero porque las demás usan sus tamaños; la 21 va al final porque reúne las anteriores en plantillas. La 20 es la única que hace que el PC salga a internet: ver la [decisión 0010](decisiones/0010-consulta-del-tiempo.md).
+
+## Estado: mejoras 08 a 15 (cerrada)
 
 | N.º | Mejora | Beneficio | Estado | Versión |
 | --- | --- | --- | --- | --- |
@@ -21,7 +34,7 @@ El orden en que se hicieron: 10 (0.7.0), 13, 08 y 09 (0.8.0), 15 (0.8.2 y 0.8.3)
 
 **Versiones**: no se pasa a la 0.9 todavía. Cada tanda nueva de mejoras sube solo el último número: la siguiente será la 0.8.7. Ninguna mejora de esta hoja necesitó instalar programas nuevos: se hicieron con lo que ya traen Windows, AutoHotkey y Node.
 
-**Siguiente paso**: elegir ideas de [Para más adelante](#para-más-adelante) (o nuevas) y convertirlas en fichas con la skill `hoja-de-ruta`, numeradas desde la 16.
+**Siguiente paso** (hecho): la tanda de widgets, fichas 16 a 21.
 
 Descartado por ahora:
 
@@ -285,6 +298,150 @@ Se da por buena cuando:
 
 - Ningún texto se mete debajo de su interruptor, en vertical ni en horizontal (arreglado en la 0.8.2)
 - Cada ajuste nuevo se guarda y se ve igual al volver a abrir el panel
+
+## 16. Teclas de varios tamaños
+
+### Qué pasa hoy
+
+Cada tecla ocupa un hueco de la rejilla. Un widget de música o de CPU se queda pequeño y la portada apenas se ve. La ficha 14 dejó fuera los widgets de dos teclas de ancho.
+
+### Qué se hará
+
+- Cada tecla (normal o widget) puede ocupar **1×1, 2×1, 1×2 o 2×2** huecos. Las de antes siguen siendo 1×1.
+- La tecla se guarda en su hueco de arriba a la izquierda; los huecos que tapa quedan ocupados y no admiten otra tecla.
+- En el editor, de la tablet y del PC: elegir el tamaño. Si no cabe, se dice por qué (se sale de la rejilla o pisa otra tecla).
+- Arrastrar una tecla grande solo la deja donde cabe entera.
+- Si se reducen las columnas o las filas y una tecla grande deja de caber, se avisa antes y se ofrece hacerla 1×1.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Una tecla 2×2 se ve del tamaño de cuatro, con el mismo hueco entre teclas que el resto
+- Un perfil de la 0.8.6 se abre igual, sin tocar nada
+- No hay forma de dejar dos teclas pisándose, ni desde la tablet ni desde el PC ni importando una lista
+
+### Riesgos
+
+- El arrastre es la parte más delicada; si una tecla grande va lenta en Brave, se prueba antes en la tablet (sin verificar).
+- El esquema del perfil cambia: un campo nuevo opcional, sin romper los perfiles guardados.
+
+## 17. Mando multimedia
+
+### Qué pasa hoy
+
+El widget de música enseña portada, título y artista, pero para pausar o pasar de canción hacen falta otras teclas.
+
+### Qué se hará
+
+- Con el widget de música en 2×2 (o 2×1), el modelo **Mando**: portada grande, título, artista, barra de progreso y tres zonas táctiles: anterior, pausa o reproducir, y siguiente.
+- Las zonas usan los pasos «Multimedia» que ya existen. No se reproduce nada en la tablet.
+- La barra de progreso solo aparece si Windows da la posición; si no, no se dibuja.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Con Spotify sonando, tocar «siguiente» cambia de canción y el widget enseña la nueva en menos de 3 s
+- En 1×1 el widget de música se ve igual que en la 0.8.6
+
+### Riesgos
+
+- Las webs deciden qué cuentan a Windows: algunas no dan posición ni portada.
+
+## 18. Volumen y micrófono
+
+### Qué pasa hoy
+
+Hay pasos para subir, bajar o silenciar el volumen, pero la tablet no sabe a qué nivel está ni si el micrófono está silenciado.
+
+### Qué se hará
+
+- Widget nuevo **Volumen**, para los altavoces o para el micrófono. En 1×2 es un deslizador vertical; en 2×1, horizontal; en 1×1, el número y un toque silencia.
+- Muestra el nivel real y si está silenciado, y se mueve solo si se cambia el volumen en el PC.
+- Al arrastrar, la tablet manda como mucho una orden cada 100 ms; la última siempre llega.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Mover el deslizador cambia el volumen de Windows y soltarlo deja el valor exacto en ±2
+- Cambiar el volumen con el teclado del PC mueve el deslizador en menos de 3 s
+
+### Riesgos
+
+- La lectura la hace el ayudante: orden nueva en su lista cerrada, sin argumentos. Pasa por la skill `seguridad`.
+
+## 19. Modelos de widget
+
+### Qué pasa hoy
+
+Cada widget tiene un solo aspecto.
+
+### Qué se hará
+
+- Cada widget puede elegir **modelo**: CPU, memoria y gráfica como número grande, barra o gráfica del último minuto; la hora digital, de agujas o con la fecha grande.
+- La gráfica del último minuto guarda las lecturas en la tablet; el PC no manda nada nuevo.
+- El editor enseña una vista previa de cada modelo con datos de ejemplo.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Cambiar el modelo se ve al momento, sin recargar
+- Con 6 widgets con gráfica en pantalla, deslizar entre páginas sigue a 55 fps o más (como CA-19)
+
+### Riesgos
+
+- Dibujar gráficas cada 2 s en Brave Android: se dibujan solo las visibles.
+
+## 20. El tiempo
+
+### Qué pasa hoy
+
+No hay forma de ver el tiempo en la tablet.
+
+### Qué se hará
+
+- Widget nuevo **Tiempo**: temperatura y un icono del cielo (sol, nubes, lluvia, nieve, tormenta, niebla; de día y de noche).
+- En 2×1 añade la máxima y la mínima; en 2×2, las próximas horas.
+- La ciudad se elige en Ajustes, por nombre. El PC consulta el tiempo cada 15 minutos y solo mientras haya un widget de tiempo a la vista.
+- Sin internet se enseña el último dato con su hora.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Con una ciudad elegida, el widget enseña temperatura e icono en menos de 5 s
+- Sin red, el widget dice desde cuándo es el dato y no da error
+- Sin ningún widget de tiempo, el PC no hace ninguna consulta a internet
+
+### Riesgos
+
+- Es la primera vez que Compás sale a internet. Condiciones en la [decisión 0010](decisiones/0010-consulta-del-tiempo.md). Pasa por la skill `seguridad`.
+
+## 21. Plantillas de widgets y temporizador
+
+### Qué pasa hoy
+
+La galería de la ficha 11 tiene teclas listas, pero ningún widget.
+
+### Qué se hará
+
+- Grupo **Widgets** en la galería: «Tiempo 2×2», «Mando 2×2», «PC 2×1» (CPU y gráfica), «Volumen 1×2», «Micrófono 1×1» y «Reloj 2×1».
+- Widget nuevo **Temporizador**: cuenta atrás o cronómetro, con aviso al acabar. Va solo en la tablet; el PC no interviene.
+- Una página entera de widgets en pocos toques, con el **+** de las páginas.
+
+### Criterios de aceptación
+
+Se da por buena cuando:
+
+- Cada plantilla se pone en dos toques y queda donde cabe; si no cabe, se dice
+- El temporizador sigue contando bien tras apagar y encender la pantalla de la tablet
+
+### Riesgos
+
+- Ninguno nuevo: usa lo de las fichas 16 a 20.
 
 ## Para más adelante
 

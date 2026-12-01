@@ -8,7 +8,7 @@
 **Convierte una tablet Android en un panel de macros para un PC con Windows.**
 Cada tecla de la tablet ejecuta en el PC lo que se le haya configurado: un atajo, abrir un programa, silenciar el micrófono en Discord o cambiar de canción. Todo por la red local, sin cuentas ni nube.
 
-[![Versión](https://img.shields.io/badge/versión-0.8.6-1D4ED8)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/versión-0.8.7-1D4ED8)](CHANGELOG.md)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-262626)](LICENSE)
 [![Windows 10 y 11](https://img.shields.io/badge/PC-Windows%2010%20%7C%2011-0078D4)](#instalar)
 [![Node 22.13+](https://img.shields.io/badge/Node-22.13%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
@@ -188,6 +188,7 @@ El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](doc
 
 | Versión | Qué trajo |
 | --- | --- |
+| [0.8.7](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.7) | El panel de la tablet ya no se amplía con dos dedos |
 | [0.8.6](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.6) | Galería de plantillas y paso «Atajo en una app» |
 | [0.8.5](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.5) | «Toda edición solo desde el PC» y GIF animados |
 | [0.8.4](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.4) | Datos en vivo en las teclas: hora, CPU, memoria, gráfica y lo que suena en el PC |
@@ -207,6 +208,15 @@ El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](doc
 El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 
 ## Hoja de ruta
+
+En curso, la tanda de **widgets** (fichas 16 a 21, versiones 0.8.8 a 0.8.13):
+
+- [ ] **Teclas de varios tamaños**: 1×1, 2×1, 1×2 y 2×2 ([ficha 16](docs/tareas/16-teclas-de-varios-tamanos.md))
+- [ ] **Mando multimedia** con portada, progreso y botones ([ficha 17](docs/tareas/17-mando-multimedia.md))
+- [ ] **Volumen y micrófono** con deslizador ([ficha 18](docs/tareas/18-volumen-y-micro.md))
+- [ ] **Modelos de widget**: número, barra, gráfica o reloj de agujas ([ficha 19](docs/tareas/19-modelos-de-widget.md))
+- [ ] **El tiempo**: temperatura y estado del cielo ([ficha 20](docs/tareas/20-el-tiempo.md))
+- [ ] **Plantillas de widgets** y temporizador ([ficha 21](docs/tareas/21-plantillas-de-widgets.md))
 
 La hoja de ruta 08 a 15 está terminada desde la 0.8.6. Lo hecho:
 

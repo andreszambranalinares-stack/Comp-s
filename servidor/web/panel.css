@@ -12,10 +12,10 @@
   --hueco:12px; --margen:16px; --k:120px; --lateral:200px;
 }
 *{box-sizing:border-box}
-html,body{height:100%;overscroll-behavior:none} /* sin «tirar para recargar» de Brave */
+html,body{height:100%;overscroll-behavior:none;touch-action:pan-x pan-y} /* sin «tirar para recargar» ni pellizcar para ampliar */
 img{-webkit-touch-callout:none;-webkit-user-drag:none}
 body{margin:0;background:var(--fondo);color:var(--texto);font:400 1rem/1.45 var(--f-ui);overflow:hidden;
-  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:pan-x pan-y;-webkit-touch-callout:none}
 button{font:inherit;color:inherit}
 input,textarea,select{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
 :focus-visible{outline:3px solid var(--foco);outline-offset:2px}

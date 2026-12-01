@@ -4,6 +4,12 @@ Todos los cambios que se notan al usar Compás, de la versión más nueva a la m
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [versionado semántico](https://semver.org/lang/es/).
 
+## [0.8.7] - 2026-12-01
+
+### Arreglado
+
+- En la tablet ya no se puede ampliar el panel con dos dedos, que descolocaba la rejilla. Desplazar y arrastrar con un dedo funciona igual.
+
 ## [0.8.6] - 2026-12-01
 
 ### Añadido

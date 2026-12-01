@@ -2271,6 +2271,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ================= arranque =================
+// Sin zoom en la tablet: Brave puede saltarse user-scalable=no y touch-action, así que se cortan
+// los gestos de dos dedos aquí. El arrastre y el deslizamiento de un dedo no se tocan.
+if (!servidor.pc) {
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+}
 aplicarNombres();
 render();
 conectar();
