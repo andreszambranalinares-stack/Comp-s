@@ -22,7 +22,7 @@ La tablet muestra teclas. Al tocar una, el PC ejecuta la secuencia de acciones q
 14. [Calidad y pruebas](#14-calidad-y-pruebas)
 15. [Plan de construcción](#15-plan-de-construcción)
 16. [Herramientas y referencias](#16-herramientas-y-referencias)
-17. [Pendiente de ti](#17-pendiente-de-ti)
+17. [Decisiones abiertas](#17-decisiones-abiertas)
 
 ## 1. Cómo leer este documento
 
@@ -54,27 +54,27 @@ Fuera del alcance: Ubuntu, uso desde fuera de casa, tienda de plugins, varios PC
 
 ### Primera vez
 
-1. Instalas Compás en el PC.
+1. Se instala Compás en el PC.
 2. El PC muestra un asistente con la dirección, el certificado y un código.
-3. Pasas el certificado público a la tablet (por cable USB o descargándolo desde el panel), compruebas que su huella coincide con la del PC y lo instalas. Después abres la dirección en Brave y escribes el código.
-4. Añades Compás a la pantalla de inicio.
-5. Ves una lista vacía con una sola invitación: **Crear tu primera tecla**.
+3. Se pasa el certificado público a la tablet (por cable USB o descargándolo desde el panel), se comprueba que su huella coincide con la del PC y se instala. Después se abre la dirección en Brave y se escribe el código.
+4. Se añade Compás a la pantalla de inicio.
+5. Aparece una lista vacía con una sola invitación: **Crear la primera tecla**.
 
 ### Crear una tecla
 
-1. Tocas **Editar** y después un hueco.
-2. Eliges imagen, nombre y color.
-3. Añades pasos a la macro.
-4. Tocas **Probar**.
-5. Tocas **Guardar**.
+1. Tocar **Editar** y después un hueco.
+2. Elegir imagen, nombre y color.
+3. Añadir pasos a la macro.
+4. Tocar **Probar**.
+5. Tocar **Guardar**.
 
 ### Uso diario
 
-Enciendes el PC. Compás arranca sola. La tablet reconecta sin pedir nada y abre la última lista usada.
+Al encender el PC, Compás arranca sola. La tablet reconecta sin pedir nada y abre la última lista usada.
 
 ## 4. Diseño visual
 
-Estilo elegido: **negro, teclas a color, protagonismo para tus imágenes**. Se inspira en la lógica de un Stream Deck físico sin copiar su marca ni sus recursos.
+Estilo elegido: **negro, teclas a color, protagonismo para las imágenes propias**. Se inspira en la lógica de un Stream Deck físico sin copiar su marca ni sus recursos.
 
 ### Colores de interfaz
 
@@ -412,7 +412,7 @@ erDiagram
 
 ## 11. Seguridad
 
-Compás puede escribir y abrir programas en tu PC. Se trata como una herramienta con ese poder.
+Compás puede escribir y abrir programas en el PC. Se trata como una herramienta con ese poder.
 
 | Riesgo | Medida |
 | --- | --- |
@@ -470,7 +470,7 @@ Windows 10 dejó de recibir actualizaciones gratuitas en octubre de 2025. Compá
 - Actualizaciones manuales.
 - Desinstalar pregunta si conservar los datos y explica cómo quitar el certificado.
 
-Si la tablet va a estar siempre enchufada, activa la protección de batería si tu modelo la ofrece.
+Si la tablet va a estar siempre enchufada, conviene activar la protección de batería si el modelo la ofrece.
 
 ## 14. Calidad y pruebas
 
@@ -522,7 +522,7 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 | CA-42 | F13 a F24 salen en el grupo «Teclas libres para atajos globales» del selector |
 | CA-43 | La plantilla «Silenciar en Discord» deja un interruptor con F13 en los dos estados y los iconos de micrófono |
 | CA-44 | **Enviar F13 ahora** pulsa F13 en el PC tras 3 s |
-| CA-45 | Con Discord minimizado, la tecla te silencia y te quita el silencio |
+| CA-45 | Con Discord minimizado, la tecla silencia y quita el silencio |
 | CA-46 | El asistente consigue que Discord grabe F13 sin teclado físico |
 | CA-48 | Con «Toda edición solo desde el PC», la tablet no puede editar y el servidor rechaza sus cambios |
 | CA-49 | Con «Animar los GIF», se animan 6 teclas con GIF y la séptima visible se queda quieta |
@@ -544,13 +544,13 @@ Si la tablet va a estar siempre enchufada, activa la protección de batería si 
 
 | Fase | Entrega | Criterios |
 | --- | --- | --- |
-| 0 | Maqueta táctil con estilo y editor | Tu aprobación en la tablet |
+| 0 | Maqueta táctil con estilo y editor | Aprobación en la tablet |
 | 1 | Servidor, certificado y emparejamiento | CA-04 |
 | 2 | Listas, teclas, imágenes y edición | CA-01, 02, 03, 12, 13 |
 | 3 | Motor, pasos y seguridad de edición | CA-05, 06, 10, 14 |
 | 4 | Importación, instalador y copias | CA-07, 08, 09, 11 |
 
-Más adelante, si lo echas en falta: cambio de lista según la aplicación activa, teclas con uso de CPU y GPU, control de OBS y deslizadores de volumen por aplicación.
+Posibles ampliaciones: cambio de lista según la aplicación activa, teclas con uso de CPU y GPU, control de OBS y deslizadores de volumen por aplicación.
 
 ## 16. Herramientas y referencias
 
@@ -573,10 +573,10 @@ Más adelante, si lo echas en falta: cambio de lista según la aplicación activ
 
 Antes de incorporar cualquiera se revisan su licencia, su mantenimiento y su código de instalación. Los logos de marcas pertenecen a sus dueños.
 
-## 17. Pendiente de ti
+## 17. Decisiones abiertas
 
 - [x] Versión y navegador de la tablet: TCL UI 9.0 con Brave.
 - [x] Salida de `winver` en el PC: Windows 10 Pro 22H2, compilación 19045.6466.
 - [x] Aprobar la maqueta en la tablet: superada por el panel real, que se usa a diario en la tablet desde la 0.7.
 - [x] Quién edita: la tablet edita todo salvo programas y scripts. Si se activa «Toda edición solo desde el PC» en la ventana del PC (0.8.5), la tablet solo usa teclas y el servidor rechaza sus cambios.
-- [x] Dónde irá el código: repositorio público `Comp-s` en GitHub, rama `main`.
+- [x] Dónde irá el código: repositorio `Compas` en GitHub (antes `Comp-s`), rama `main`.

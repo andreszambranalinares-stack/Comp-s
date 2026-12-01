@@ -1,63 +1,59 @@
 # Hoja de ruta: mejoras 08 a 15
 
-Propuesta del 2026-11-29, después de la versión 0.6.0. Sale de lo que pediste y de una revisión del código, la documentación, tu perfil real y el registro del Compás instalado. Cada mejora se convertirá en su ficha (`docs/tareas/NN-nombre.md`, con la [plantilla](tareas/plantilla.md)) cuando la apruebes: aquí está qué se hará y por qué, y los detalles técnicos finos irán en la ficha.
+Propuesta del 2026-11-29, después de la versión 0.6.0, a partir de una revisión del código, la documentación y el uso real, y **cerrada entera el 2026-12-01 con la versión 0.8.6**. Todas las mejoras tienen su ficha en `docs/tareas/` y están publicadas; lo que queda es la lista de [Para más adelante](#para-más-adelante), que aún no tiene fichas ni versiones asignadas. Las secciones 08 a 15 se conservan como registro de qué se pidió y por qué: describen el estado de antes de cada mejora, no el de hoy.
 
-## Resumen
+## Estado
 
-Ocho mejoras, ordenadas por lo que más falta hace hoy:
+Versión actual: **0.8.6**. Ninguna ficha pendiente.
 
-| N.º | Mejora | Qué ganas | Esfuerzo |
-| --- | --- | --- | --- |
-| [08](#08-abrir-apps-y-elegir-navegador) | Abrir apps y elegir navegador | Abrir Claude, Spotify o cualquier app instalada, y cada web en el navegador que quieras | Medio |
-| [09](#09-acciones-de-windows-y-fallos-que-no-avisan) | Acciones de Windows y fallos que no avisan | Bloquear el PC de verdad, suspender o apagar, y que Compás avise cuando Windows ignora una tecla | Medio |
-| [10](#10-discord-silenciar-y-ensordecer-con-f13-a-f24) | Discord: silenciar y ensordecer con F13 a F24 | Silenciarte y ensordecerte en Discord desde la tablet, con Discord en segundo plano | Pequeño |
-| [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas (hecha, 0.8.6) | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Medio |
-| [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido (hecha, 0.8.5) | Que todo lo que dice la especificación exista de verdad | Medio |
-| [14](#14-widgets-datos-en-vivo-en-las-teclas) | Widgets: datos en vivo en las teclas (hecha) | Ver en la tablet la CPU, la gráfica, sus temperaturas y lo que suena o se ve en el PC | Medio |
-| [15](#15-ajustes-más-completos) | Ajustes más completos (hecha) | Unos Ajustes ordenados, con la versión y lo que falta configurar | Pequeño |
+| N.º | Mejora | Beneficio | Estado | Versión |
+| --- | --- | --- | --- | --- |
+| [08](#08-abrir-apps-y-elegir-navegador) | Abrir apps y elegir navegador | Abrir Claude, Spotify o cualquier app instalada, y cada web en el navegador que quieras | Hecha ([ficha](tareas/08-abrir-apps.md)) | 0.8.0 |
+| [09](#09-acciones-de-windows-y-fallos-que-no-avisan) | Acciones de Windows y fallos que no avisan | Bloquear el PC de verdad, suspender o apagar, y que Compás avise cuando Windows ignora una tecla | Hecha ([ficha](tareas/09-acciones-de-windows.md)) | 0.8.0 |
+| [10](#10-discord-silenciar-y-ensordecer-con-f13-a-f24) | Discord: silenciar y ensordecer con F13 a F24 | Silenciarte y ensordecerte en Discord desde la tablet, con Discord en segundo plano | Hecha ([ficha](tareas/10-discord-f13.md)) | 0.7.0 |
+| [11](#11-atajos-dentro-de-una-app-y-galería-de-teclas) | Atajos dentro de una app y galería de teclas | Hacer acciones de una app concreta y crear teclas útiles en dos toques | Hecha ([ficha](tareas/11-galeria-y-atajo-en-app.md)) | 0.8.6 |
+| [12](#12-deuda-y-lo-prometido) | Deuda y lo prometido | Que todo lo que dice la especificación exista de verdad | Hecha ([ficha](tareas/12-deuda.md)) | 0.8.5 |
+| [13](#13-readme-y-presentación-del-proyecto) | README y presentación del proyecto | Un README de portafolio con capturas que se regeneran solas | Hecha (sin ficha propia) | Entre 0.7.1 y 0.8.0 |
+| [14](#14-widgets-datos-en-vivo-en-las-teclas) | Widgets: datos en vivo en las teclas | Ver en la tablet la CPU, la gráfica, sus temperaturas y lo que suena o se ve en el PC | Hecha ([ficha](tareas/14-widgets.md)) | 0.8.4 |
+| [15](#15-ajustes-más-completos) | Ajustes más completos | Unos Ajustes ordenados, con la versión y lo que falta configurar | Hecha ([ficha](tareas/15-ajustes.md)) | 0.8.2 y 0.8.3 |
 
-Orden recomendado: 08, 09, 10, 11, 12 y 13; después, 15 y 14.
+El orden en que se hicieron: 10 (0.7.0), 13, 08 y 09 (0.8.0), 15 (0.8.2 y 0.8.3), 14 (0.8.4), 12 (0.8.5) y 11 (0.8.6). El detalle de cada versión está en el [CHANGELOG](../CHANGELOG.md).
 
-Lo que quedaba el 2026-12-01, ordenado por peso (de lo más ligero a lo más pesado), una versión por ficha:
+**Versiones**: no se pasa a la 0.9 todavía. Cada tanda nueva de mejoras sube solo el último número: la siguiente será la 0.8.7. Ninguna mejora de esta hoja necesitó instalar programas nuevos: se hicieron con lo que ya traen Windows, AutoHotkey y Node.
 
-| Versión | Qué | Ficha |
-| --- | --- | --- |
-| 0.8.5 | Deuda: «Toda edición solo desde el PC», GIF animados y restos de la maqueta (hecha) | [12](tareas/12-deuda.md) |
-| 0.8.6 | Galería de plantillas (teclas y páginas listas para retocar) y paso «Atajo en una app» (hecha) | [11](tareas/11-galeria-y-atajo-en-app.md) |
-
-**Versiones**: no se pasa a la 0.9 todavía. Cada tanda de mejoras sube solo el último número: 0.8.2, 0.8.3, 0.8.4… Las tres primeras arreglan cosas que hoy no funcionan, y la 11 se apoya en ellas. Ninguna necesita instalar programas nuevos: se hacen con lo que ya traen Windows, AutoHotkey y Node.
+**Siguiente paso**: elegir ideas de [Para más adelante](#para-más-adelante) (o nuevas) y convertirlas en fichas con la skill `hoja-de-ruta`, numeradas desde la 16.
 
 Descartado por ahora:
 
-- **OBS**: no lo usas
-- **Silenciar el micrófono de Windows para Discord**: prefieres el atajo de Discord
+- **Integración con OBS**: fuera del alcance actual
+- **Silenciar el micrófono de Windows para Discord**: se usa el atajo propio de Discord, que no afecta a otras aplicaciones
 
 ## 08. Abrir apps y elegir navegador
 
-Abrir cualquier app instalada, también las de la Microsoft Store, y cada web en el navegador que elijas.
+Abrir cualquier app instalada, también las de la Microsoft Store, y cada web en el navegador elegido.
 
 ### Qué pasa hoy
 
-Cuatro problemas, todos comprobados en este PC:
+Cuatro problemas, todos comprobados en el PC de pruebas:
 
 - **Las apps de la Store no tienen `.exe` accesible**: Claude y Spotify están instaladas así. Windows las guarda en una carpeta protegida y las abre con un identificador como `SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify`. El paso «Abrir programa» solo acepta rutas, así que no puede con ellas.
 - **«Abrir web» usa siempre el navegador predeterminado**: no hay forma de decir «esta, en Opera GX».
 - **Los argumentos se pierden sin avisar**: pasa si lo que se abre no es un `.exe` (un acceso directo, un `.bat` o un documento).
-- **En el PC aparece «Solo desde el PC»**: en la 0.5 instalada, la pestaña «De un programa» lo muestra siempre (ya está corregido en la 0.6). Además, si abres el panel en el PC desde `https://…:8443`, Compás te trata como una tablet. Para editarlo todo hay que entrar por la ventana del PC (`http://localhost:8444` › «Editar teclas»).
+- **En el PC aparece «Solo desde el PC»**: en la 0.5 instalada, la pestaña «De un programa» lo muestra siempre (ya está corregido en la 0.6). Además, si el panel se abre en el PC desde `https://…:8443`, Compás lo trata como una tablet. Para editarlo todo hay que entrar por la ventana del PC (`http://localhost:8444` › «Editar teclas»).
 
 ### Qué se hará
 
 Tres cosas nuevas y dos arreglos:
 
-1. **Paso nuevo «Abrir app»**: un buscador con todas las apps del menú Inicio, también las de la Store (229 en este PC). Cada app se ve con su icono. Al elegirla, la tecla toma su nombre y su icono si aún no tenía. Se abre igual que desde el menú Inicio, así que vale para Claude, Spotify, Discord o Steam.
+1. **Paso nuevo «Abrir app»**: un buscador con todas las apps del menú Inicio, también las de la Store (229 en el PC de pruebas). Cada app se ve con su icono. Al elegirla, la tecla toma su nombre y su icono si aún no tenía. Se abre igual que desde el menú Inicio, así que vale para Claude, Spotify, Discord o Steam.
 2. **«Abrir web» con navegador**: un selector con los navegadores que Windows tiene registrados. Hoy son Opera GX, Brave y Chrome; Edge solo aparece si sigue instalado. «Predeterminado» sigue siendo la opción por defecto. Si el navegador lo admite, se puede abrir en ventana nueva o en modo incógnito.
 3. **Enlaces de apps, solo desde el PC**: direcciones como `spotify:`, `discord:`, `steam://` o `ms-settings:`, que abren una parte concreta de una app o de Ajustes. Solo se admiten esquemas de una lista cerrada.
 4. **Arreglo de argumentos**: si un paso «Abrir programa» tiene argumentos y lo que se abre no es un `.exe`, el editor lo avisa en vez de perderlos.
-5. **Arreglo del panel en el PC**: si abres el panel en el propio PC por `:8443`, un aviso te ofrece ir a la ventana del PC.
+5. **Arreglo del panel en el PC**: si el panel se abre en el propio PC por `:8443`, un aviso ofrece ir a la ventana del PC.
 
 En el editor, «Añadir paso» › «Abrir app» muestra un buscador («spo» encuentra Spotify) con una rejilla de iconos. En «Abrir web» aparece «Abrir con: Predeterminado · Opera GX · Brave · Chrome».
 
-### Decisión que necesito de ti
+### Decisión
 
 ¿La tablet puede crear pasos «Abrir app»? Propongo que sí, porque solo elige de la lista de apps instaladas y no escribe rutas. Las consolas (Símbolo del sistema, PowerShell y Terminal) se elegirían solo desde el PC.
 
@@ -78,7 +74,7 @@ Bloquear, suspender o apagar el PC sin depender de teclas, y que Compás deje de
 
 Tres fallos, el segundo más grave que el primero:
 
-- **Win+L no bloquea**: Windows se reserva Win+L (y Ctrl+Alt+Supr) y no hace caso a las pulsaciones simuladas. Tu tecla «Bloqueo» no hace nada.
+- **Win+L no bloquea**: Windows se reserva Win+L (y Ctrl+Alt+Supr) y no hace caso a las pulsaciones simuladas. Una tecla con Win+L no hace nada.
 - **Compás dice «ok» aunque no pase nada**: el registro tiene 54 macros y todas dicen «ok», también las de Win+L. Pasa lo mismo si la ventana activa es de administrador (algunos juegos, el Administrador de tareas): Windows no deja mandarle teclas y Compás no se entera.
 - **«Atajos comunes» ofrece «Bloquear el PC · Win+L»**: es un atajo que no funciona.
 
@@ -97,7 +93,7 @@ Un paso nuevo y tres arreglos:
    | Reiniciar | Mantener 1 s y cuenta atrás que se puede cancelar |
    | Apagar | Mantener 1 s y cuenta atrás que se puede cancelar |
 
-2. **Win+L vuelve a funcionar**: si un atajo es exactamente Win+L, Compás bloquea el PC con la orden de Windows. Tu tecla actual empieza a funcionar sin tocarla.
+2. **Win+L vuelve a funcionar**: si un atajo es exactamente Win+L, Compás bloquea el PC con la orden de Windows. Las teclas que ya usaban Win+L empiezan a funcionar sin cambios.
 3. **Aviso de ventana de administrador**: antes de pulsar teclas, el ayudante mira si la ventana de delante es de administrador. Si lo es, el paso falla con este mensaje: «Windows no deja mandar teclas a una ventana de administrador. Cierra ese programa y ábrelo sin administrador».
 4. **«Bloquear el PC» en «Atajos comunes»**: pasa a crear el paso «Windows › Bloquear».
 
@@ -113,12 +109,12 @@ Se da por buena cuando:
 
 Dos cosas que vigilar:
 
-- **Pruebas**: apagar y reiniciar se prueban a mano y con tu permiso. Las pruebas automáticas usan el ayudante falso.
+- **Pruebas**: apagar y reiniciar se prueban a mano, con permiso y sin trabajo abierto. Las pruebas automáticas usan el ayudante falso.
 - **Directivas de empresa**: pueden desactivar algunas acciones de Windows. Si Windows las rechaza, Compás lo avisa.
 
 ## 10. Discord: silenciar y ensordecer con F13 a F24
 
-Dos teclas que te silencian y te ensordecen en Discord aunque Discord esté en segundo plano.
+Dos teclas que silencian y ensordecen en Discord aunque Discord esté en segundo plano.
 
 ### Qué pasa hoy
 
@@ -126,7 +122,7 @@ El atajo de Discord para silenciarte (Ctrl+Mayús+M) solo funciona con Discord d
 
 ### Por qué F13 a F24
 
-Las teclas F13 a F24 existen para Windows pero no en tu teclado físico, así que nunca chocan con nada, y Compás ya sabe pulsarlas. Tu HyperX QuadCast 2 tiene su propio botón de silencio; esta mejora sirve para silenciarte y ensordecerte dentro de Discord desde la tablet.
+Las teclas F13 a F24 existen para Windows pero no en los teclados habituales, así que nunca chocan con nada, y Compás ya sabe pulsarlas. Esta mejora silencia y ensordece dentro de Discord desde la tablet, con independencia del micrófono que se use.
 
 ### Qué se hará
 
@@ -144,14 +140,14 @@ Una plantilla, un asistente y un retoque del editor:
    2. Elige «Activar o desactivar silencio» y pulsa «Grabar atajo».
    3. Toca **Enviar F13 ahora**: Compás pulsa F13 en el PC tras una cuenta atrás de 3 s y Discord la graba.
    4. Prueba la tecla.
-3. **Estado del interruptor**: Compás recuerda si te silenció. Si te silencias desde Discord o desde el ordenador, mantener pulsada la tecla corrige el estado (esto ya existe).
+3. **Estado del interruptor**: Compás recuerda si silenció. Si el silencio se cambia desde Discord o desde el ordenador, mantener pulsada la tecla corrige el estado (esto ya existe).
 4. **Teclas libres en el editor de atajos**: F13 a F24 aparecen agrupadas como «Teclas libres para atajos globales».
 
 ### Criterios de aceptación
 
 Se da por buena cuando:
 
-- Con Discord minimizado, la tecla te silencia y te quita el silencio
+- Con Discord minimizado, la tecla silencia y quita el silencio
 - El asistente consigue que Discord grabe F13 sin teclado físico
 
 ### Riesgos
@@ -167,13 +163,13 @@ Hacer acciones de una app concreta sin tenerla delante, y crear teclas desde pla
 
 ### Qué pasa hoy
 
-Para hacer algo en una app concreta hay que encadenar a mano «Enfocar ventana», «Atajo» y volver a donde estabas. Además, cada tecla se crea desde cero.
+Para hacer algo en una app concreta hay que encadenar a mano «Enfocar ventana», «Atajo» y volver a la ventana anterior. Además, cada tecla se crea desde cero.
 
 ### Qué se hará
 
 Un paso nuevo y una galería:
 
-1. **Paso nuevo «Atajo en una app»**: eliges la app (de la lista de la mejora 08) y el atajo. Compás pone la app delante, o la abre si no está abierta y lo has marcado. Luego pulsa el atajo y vuelve a la ventana donde estabas.
+1. **Paso nuevo «Atajo en una app»**: se elige la app (de la lista de la mejora 08) y el atajo. Compás pone la app delante, o la abre si no está abierta y la opción está marcada. Luego pulsa el atajo y vuelve a la ventana anterior.
 2. **Galería «Añadir tecla desde plantilla»**: teclas listas para retocar, con nombre, icono de Lucide o logo, color y pasos. Se puede añadir una sola tecla o una página entera.
 
    | Grupo | Ejemplos |
@@ -194,7 +190,7 @@ Se da por buena cuando:
 
 ### Riesgos
 
-Las apps de la Store hechas con UWP comparten proceso, y es difícil encontrar su ventana. Se prueba con las que usas: Spotify, Discord, Claude y los navegadores.
+Las apps de la Store hechas con UWP comparten proceso, y es difícil encontrar su ventana. Se prueba con Spotify, Discord, Claude y los navegadores.
 
 ## 12. Deuda y lo prometido
 
@@ -224,7 +220,7 @@ Un README de GitHub que presente Compás como un proyecto cuidado, con capturas 
 Cuatro piezas:
 
 - **Estructura de proyecto serio**: logo, una frase que explique Compás, insignias (versión, licencia, plataforma), índice, características, capturas, instalación, uso, preguntas frecuentes y hoja de ruta.
-- **Capturas de ejemplo, nunca de tus datos**: un perfil de demostración con teclas inventadas («Silenciar», «Música», «Captura») e iconos de Lucide. Playwright saca las capturas a tamaño de tablet: panel, modo edición, editor de tecla, selector de iconos y ventana del PC. Se regeneran en cada versión.
+- **Capturas de ejemplo, nunca de datos reales**: un perfil de demostración con teclas inventadas («Silenciar», «Música», «Captura») e iconos de Lucide. Playwright saca las capturas a tamaño de tablet: panel, modo edición, editor de tecla, selector de iconos y ventana del PC. Se regeneran en cada versión.
 - **GIF corto**: deslizar entre páginas y pulsar una tecla.
 - **Referencias de diseño**, que se descargan al hacer la ficha:
   - [Best-README-Template](https://github.com/othneildrew/Best-README-Template), para la estructura y las secciones
@@ -268,7 +264,7 @@ Se da por buena cuando:
 
 ### Riesgos
 
-- Windows no da la temperatura de la CPU sin permisos de administrador ni programas como LibreHardwareMonitor. Se mira primero qué se puede leer en tu PC; si hace falta un programa nuevo, se decide en la ficha.
+- Windows no da la temperatura de la CPU sin permisos de administrador ni programas como LibreHardwareMonitor. Se mira primero qué se puede leer sin permisos; si hace falta un programa nuevo, se decide en la ficha.
 - Las webs deciden qué cuentan: algunas no envían portada ni título. Entonces se ve el nombre del navegador.
 
 ## 15. Ajustes más completos

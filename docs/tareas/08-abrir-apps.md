@@ -1,6 +1,6 @@
 # 08. Abrir apps y elegir navegador
 
-Estado: hecha el 2026-11-30 (probada por el usuario en el PC y la tablet). Sale de la [hoja de ruta](../hoja-de-ruta.md#08-abrir-apps-y-elegir-navegador), revisada por el agente `mejoras`. Decisión: [0008](../decisiones/0008-abrir-apps-y-navegadores.md), aceptada.
+Estado: hecha el 2026-11-30 (probada en el PC y la tablet). Sale de la [hoja de ruta](../hoja-de-ruta.md#08-abrir-apps-y-elegir-navegador), revisada por el agente `mejoras`. Decisión: [0008](../decisiones/0008-abrir-apps-y-navegadores.md), aceptada.
 
 Para encargarla, cuando la decisión esté confirmada: «Implementa docs/tareas/08-abrir-apps.md».
 
@@ -15,13 +15,13 @@ Abrir cualquier app del menú Inicio, también las de la Microsoft Store (Claude
 Por qué no hace falta apartar las consolas:
 
 - La tablet ya puede abrirlas: un atajo Win+R, «Escribir texto» `cmd` e Intro. La especificación lo dice: «un dispositivo emparejado equivale a tener acceso al teclado» (§11). Abrir una consola sin argumentos no da más poder que eso.
-- Una lista negra se queda corta. En este PC, el menú Inicio tiene, además de Símbolo del sistema y PowerShell: PowerShell ISE y sus versiones x86, Developer PowerShell for VS, Git Bash, Git CMD, Node.js, Node.js command prompt, Python, IDLE, Ubuntu, Editor del Registro y «Ejecutar». Bloquear unas y no otras da una seguridad que no existe.
+- Una lista negra se queda corta. En el PC de pruebas, el menú Inicio tiene, además de Símbolo del sistema y PowerShell: PowerShell ISE y sus versiones x86, Developer PowerShell for VS, Git Bash, Git CMD, Node.js, Node.js command prompt, Python, IDLE, Ubuntu, Editor del Registro y «Ejecutar». Bloquear unas y no otras da una seguridad que no existe.
 - Lo que protege CA-10 es que la tablet no pueda **crear órdenes nuevas** con rutas o argumentos. «Abrir app» no tiene ni lo uno ni lo otro: solo un identificador de una lista cerrada que hace el PC.
 - Si compartes la tablet, la protección de verdad es «Toda edición solo desde el PC» (ficha 12).
 
-Alternativa, si prefieres ser más prudente: lista negra mínima por ejecutable (`cmd.exe`, `powershell.exe`, `powershell_ise.exe`, `pwsh.exe`, `bash.exe`, `wsl.exe`, Windows Terminal y «Ejecutar»). Cuesta poco, pero no cubre Python, Node ni las que instales después.
+Alternativa más prudente: lista negra mínima por ejecutable (`cmd.exe`, `powershell.exe`, `powershell_ise.exe`, `pwsh.exe`, `bash.exe`, `wsl.exe`, Windows Terminal y «Ejecutar»). Cuesta poco, pero no cubre Python, Node ni las que instales después.
 
-- [x] Confirmado por el usuario el 2026-11-29: sí, sin excepciones.
+- [x] Confirmado el 2026-11-29: sí, sin excepciones.
 
 ## Contexto
 
@@ -30,7 +30,7 @@ Alternativa, si prefieres ser más prudente: lista negra mínima por ejecutable 
 - Leer primero: `pasos.ts` (`web`, `program`), `motor.ts`, `lanzador.ts`, `perfil.ts` (`revisar`, `pasosSoloPC`), `app.ts` (`/api/estado`, `/api/pc/icono-programa`), `icono-programa.ts` y `.ps1`, `principal.ts` (`abrirWeb`), y en `panel.js` `PASOS`, `formPaso`, `validar` y el selector de imagen.
 - Mejor después de la ficha 09: usa sus órdenes con caducidad.
 
-## Lo comprobado en este PC (2026-11-29)
+## Lo comprobado en el PC de pruebas (2026-11-29)
 
 | Qué | Resultado |
 | --- | --- |
@@ -173,4 +173,4 @@ Recorrido manual en el PC:
 - [x] Especificación y decisiones al día.
 - [x] No se sube la versión de `package.json` ni se genera el paquete.
 - [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [x] Qué tiene que probar el usuario: recargar el panel, crear desde la tablet las teclas de Spotify y Claude, y una web en Opera GX.
+- [x] Recorrido manual: recargar el panel, crear desde la tablet las teclas de Spotify y Claude, y una web en Opera GX.

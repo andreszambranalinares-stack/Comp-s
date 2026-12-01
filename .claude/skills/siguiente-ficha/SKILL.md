@@ -9,7 +9,7 @@ Orquesta las demás skills para una sola versión 0.8.x. Una ficha por vez.
 
 ## 1. Elegir
 
-- Si el usuario nombró una, esa. Si no, la primera pendiente en el «Orden recomendado» de `docs/hoja-de-ruta.md`.
+- Si el usuario nombró una, esa. Si no, la primera ficha sin hacer en la tabla «Estado» de `docs/hoja-de-ruta.md`. Si todas están hechas, no se elige nada: se aplica `hoja-de-ruta` para proponer la siguiente tanda.
 - Si la ficha no existe o no tiene criterios de aceptación comprobables: aplica `hoja-de-ruta` para crearla y pide aprobación. No se inventa el alcance.
 
 ## 2. Planear

@@ -12,9 +12,9 @@ Una tecla puede mostrar datos del PC que se actualizan solos: hora, uso de CPU, 
 
 - Compás: una tablet Android (Brave) controla un PC con Windows 10 por la WiFi. Servidor Node 24 en TypeScript **sin compilar** (Node lo ejecuta tal cual: nada de `enum`, `namespace` ni parámetros de constructor con `private`). Panel en HTML, CSS y JS sin compilar.
 - Lee entero [CLAUDE.md](../../CLAUDE.md): reglas que no se rompen, idioma (todo en español) y comandos.
-- El contrato común está en [`servidor/src/sensores-tipos.ts`](../../servidor/src/sensores-tipos.ts). **Nadie lo cambia**; si crees que hace falta, dilo en tu resumen final.
-- PC del usuario: Intel i5-10500, NVIDIA GeForce RTX 3060 Ti (`nvidia-smi` en el PATH), Windows 10 22H2, PowerShell 5.1.
-- Comprobado en este PC: `nvidia-smi --query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits` devuelve `NVIDIA GeForce RTX 3060 Ti, 0, 43, 1086, 8192`. La temperatura de la CPU **no** se puede leer sin administrador (WMI da «acceso denegado»): queda fuera.
+- El contrato común está en [`servidor/src/sensores-tipos.ts`](../../servidor/src/sensores-tipos.ts). **No se cambia**; si hace falta, se indica en el resumen final.
+- PC de pruebas: Intel i5-10500, NVIDIA GeForce RTX 3060 Ti (`nvidia-smi` en el PATH), Windows 10 22H2, PowerShell 5.1.
+- Comprobado en el PC de pruebas: `nvidia-smi --query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits` devuelve `NVIDIA GeForce RTX 3060 Ti, 0, 43, 1086, 8192`. La temperatura de la CPU **no** se puede leer sin administrador (WMI da «acceso denegado»): queda fuera.
 - La música sale de los controles multimedia de Windows (`Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager`), los mismos que el volumen de la barra de tareas. Desde PowerShell 5.1 funciona así (probado):
 
   ```powershell
@@ -120,8 +120,8 @@ W2 importa `SensoresWindows` de `./sensores.ts` en `principal.ts` aunque W1 aún
 | CA-53 | Con dos sockets suscritos a tipos distintos, `leer` se llama una vez por ciclo con la unión, y cada socket recibe solo lo suyo | Prueba automática (W2) |
 | CA-54 | Al cerrar el último socket suscrito o mandar `[]`, se para el temporizador y se llama a `parar()` | Prueba automática (W2) |
 | CA-55 | `parsearNvidiaSmi`, `usoCpu`, `nombreApp` y `parsearLineaMusica` dan lo esperado, también con entradas rotas | Prueba automática (W1) |
-| CA-56 | Con Spotify sonando, el widget enseña portada, título y artista, y cambia al pasar de canción en menos de 3 s | El usuario, en la tablet |
-| CA-57 | Con los widgets visibles, Compás no pasa del 1 % de CPU en el administrador de tareas | El usuario, en el PC |
+| CA-56 | Con Spotify sonando, el widget enseña portada, título y artista, y cambia al pasar de canción en menos de 3 s | Manual, en la tablet |
+| CA-57 | Con los widgets visibles, Compás no pasa del 1 % de CPU en el administrador de tareas | Manual, en el PC |
 | CA-58 | Con un widget en pantalla, arrastrar teclas y pasar de página sigue igual de fluido | Chromium a tamaño de tablet (orquestador) |
 
 ## Riesgos y preguntas
@@ -135,4 +135,4 @@ W2 importa `SensoresWindows` de `./sensores.ts` en `principal.ts` aunque W1 aún
 - [x] `npm run comprobar` sin errores.
 - [x] Especificación al día: campo `widget` en §6 Teclas y los dos mensajes nuevos en el protocolo.
 - [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [ ] Qué tiene que probar el usuario: poner Spotify y Netflix con widgets de música, y mirar CPU y gráfica mientras juega o compila.
+- [ ] Recorrido manual: poner Spotify y Netflix con widgets de música, y mirar CPU y gráfica con carga en el PC (un juego o una compilación).

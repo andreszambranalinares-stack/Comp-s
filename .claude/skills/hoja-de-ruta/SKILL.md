@@ -40,7 +40,7 @@ Lo que dependa de Brave o Windows y no se pueda comprobar: «sin verificar».
 
 1. Al usuario, una tabla corta: versión | ficha | mejora | qué ganas | esfuerzo. Y las preguntas que bloquean.
 2. **Solo con su aprobación**:
-   - Actualizar `docs/hoja-de-ruta.md`: tabla resumen, sección por ficha (Qué pasa hoy, Qué se hará, Criterios de aceptación, Riesgos) y marcar «(hecha)» las cerradas.
+   - Actualizar `docs/hoja-de-ruta.md`: tabla «Estado» (estado y versión de cada ficha), sección por ficha (Qué pasa hoy, Qué se hará, Criterios de aceptación, Riesgos) y marcar «(hecha)» las cerradas.
    - Crear cada ficha desde `docs/tareas/plantilla.md` con criterios de aceptación comprobables (código CA-xx, cómo se comprueba).
    - Si cambia la especificación, borrador de decisión en `docs/decisiones/NNNN-*.md`.
 3. `npm run doc` sin errores. Sin commit: lo hace `publicar-version` o el usuario.

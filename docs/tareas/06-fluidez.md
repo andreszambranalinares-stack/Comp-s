@@ -1,6 +1,6 @@
 # 06. Fluidez del panel
 
-Estado: hecha (0.6.0), falta probarla en la tablet. Lo pidió el usuario el 2026-11-29, tras probar la fase 2 en la tablet.
+Estado: hecha (0.6.0), falta probarla en la tablet. Surge el 2026-11-29, tras probar la fase 2 en la tablet.
 
 Para encargarla: «Implementa docs/tareas/06-fluidez.md». La ficha está pensada para hacerse sin preguntar; lo que falte por decidir está en «Riesgos y preguntas».
 
@@ -8,7 +8,7 @@ Para encargarla: «Implementa docs/tareas/06-fluidez.md». La ficha está pensad
 
 Que deslizar entre páginas y mover teclas se sienta como una app nativa: la rejilla sigue al dedo, un gesto rápido basta para pasar de página, y en modo edición deslizar y arrastrar no se confunden.
 
-## Qué notó el usuario
+## Qué se observó
 
 - Deslizar de izquierda a derecha entre páginas se siente tosco, sobre todo en modo edición.
 - El marco azul del modo edición está bien y se queda.
@@ -87,7 +87,7 @@ Fuera del alcance: animar el cambio de lista o las carpetas (se puede hacer desp
 
 - **Teclas con imagen:** tres rejillas a la vez son más imágenes en memoria. Si la tablet sufre, las páginas vecinas se pintan sin imágenes hasta que empieza el gesto.
 - **Gestos del sistema:** Android puede quedarse los deslizamientos desde el borde de la pantalla (volver atrás). La pista deja 16 px de margen y en pantalla completa suele no haber problema; hay que probarlo en la tablet.
-- **300 ms para arrastrar:** si al usuario le parece poco o mucho, es una constante (`ESPERA_ARRASTRE`).
+- **300 ms para arrastrar:** si resulta poco o mucho, es una constante (`ESPERA_ARRASTRE`).
 
 ## Al terminar
 

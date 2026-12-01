@@ -6,7 +6,7 @@ Para encargarla: «Implementa docs/tareas/10-discord-f13.md». La ficha está pe
 
 ## Objetivo
 
-Dos teclas que te silencian y te ensordecen en Discord aunque Discord esté detrás o minimizado, y un asistente que enlaza el atajo en Discord sin teclado físico.
+Dos teclas que silencian y ensordecen en Discord aunque Discord esté detrás o minimizado, y un asistente que enlaza el atajo en Discord sin teclado físico.
 
 ## Contexto
 
@@ -75,7 +75,7 @@ Fuera del alcance:
 | CA-42 | F13 a F24 salen en el grupo «Teclas libres para atajos globales» del selector | Playwright: el `optgroup` tiene 12 opciones, de F13 a F24 |
 | CA-43 | La plantilla «Silenciar en Discord» deja en el editor un interruptor con F13 en los dos estados y los iconos de micrófono | Playwright: tras **Guardar**, el perfil que llega al servidor tiene la tecla esperada |
 | CA-44 | **Enviar F13 ahora** pulsa F13 en el PC tras 3 s | Playwright con `AyudanteFalso`: a los 3 s, `acciones()` contiene `pulsar  F13` y antes no |
-| CA-45 | Con Discord minimizado, la tecla te silencia y te quita el silencio | Recorrido manual en el PC |
+| CA-45 | Con Discord minimizado, la tecla silencia y quita el silencio | Recorrido manual en el PC |
 | CA-46 | El asistente consigue que Discord grabe F13 sin teclado físico | Recorrido manual en el PC |
 
 Recorrido manual:
@@ -88,8 +88,8 @@ Recorrido manual:
 
 ## Riesgos y preguntas
 
-- **Que Discord grabe una tecla simulada**: sin verificar en este PC. Mandar F13 desde AutoHotkey para los atajos de Discord es habitual, pero Discord podría ignorar teclas marcadas como simuladas. Para eso está el plan B de Ctrl+Mayús+F13; si tampoco funciona, la ficha se queda en las plantillas y se apunta en la especificación.
-- **Ensordecer también silencia**: en Discord, ensordecerte te silencia y, al quitarlo, vuelve el estado anterior. La tecla de silenciar puede quedar con el icono equivocado; se corrige manteniéndola pulsada.
+- **Que Discord grabe una tecla simulada**: sin verificar en el PC de pruebas. Mandar F13 desde AutoHotkey para los atajos de Discord es habitual, pero Discord podría ignorar teclas marcadas como simuladas. Para eso está el plan B de Ctrl+Mayús+F13; si tampoco funciona, la ficha se queda en las plantillas y se apunta en la especificación.
+- **Ensordecer también silencia**: en Discord, ensordecer también silencia y, al quitarlo, vuelve el estado anterior. La tecla de silenciar puede quedar con el icono equivocado; se corrige manteniéndola pulsada.
 - **Discord abierto como administrador** no recibe las teclas. Con la ficha 09, Compás lo avisa.
 - **Nombres en Discord**: los textos de sus menús cambian entre versiones e idiomas. El asistente los describe sin citarlos al pie de la letra.
 
@@ -102,6 +102,6 @@ Recorrido manual:
 
 - [x] `npm run comprobar` sin errores.
 - [x] Especificación al día.
-- [x] Versión 0.7.0 y paquete, junto con los arreglos de la revisión de errores (lo pidió el usuario al publicar).
+- [x] Versión 0.7.0 y paquete, junto con los arreglos de la revisión de errores.
 - [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [ ] Qué tiene que probar el usuario: recargar el panel, crear las dos teclas desde la plantilla, hacer el asistente en Discord y usarlas con Discord minimizado.
+- [ ] Recorrido manual: recargar el panel, crear las dos teclas desde la plantilla, hacer el asistente en Discord y usarlas con Discord minimizado.

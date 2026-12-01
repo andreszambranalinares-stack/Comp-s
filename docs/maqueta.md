@@ -34,10 +34,10 @@ node maqueta/empaquetar.mjs
 
 ## Qué se revisó en la tablet
 
-- [ ] Las teclas se leen bien a un brazo de distancia y el tamaño de 5 × 3 te parece cómodo.
+- [ ] Las teclas se leen bien a un brazo de distancia y el tamaño de 5 × 3 resulta cómodo.
 - [ ] El toque se nota al instante (escala y vibración).
 - [ ] Crear una tecla de principio a fin se entiende sin ayuda.
 - [ ] Arrastrar teclas funciona con el dedo sin mover nada por accidente.
 - [ ] Deslizar entre páginas no se confunde con tocar una tecla.
 - [ ] La pantalla se mantiene encendida, o el aviso explica qué ajuste de Android cambiar.
-- [ ] Los colores y el contraste te convencen, también con imágenes propias.
+- [ ] Los colores y el contraste funcionan bien, también con imágenes propias.

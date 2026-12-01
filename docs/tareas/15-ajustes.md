@@ -59,7 +59,7 @@ Fuera del alcance:
 
 ## Al terminar
 
-- [ ] `npm run comprobar` sin errores.
-- [ ] Especificación al día.
-- [ ] Commit en `main` con la identidad del usuario y el coautor de Claude (lo hace el orquestador).
-- [ ] Qué tiene que probar el usuario en la tablet: apagar «Mostrar los nombres», mirar Conexión y Acerca de.
+- [x] `npm run comprobar` sin errores.
+- [x] Especificación al día.
+- [x] Commit en `main` con la identidad del usuario y el coautor de Claude (publicada como 0.8.3).
+- [ ] Recorrido manual en la tablet: apagar «Mostrar los nombres», mirar Conexión y Acerca de.

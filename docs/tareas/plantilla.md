@@ -1,6 +1,6 @@
 # Plantilla de tarea
 
-Copia este archivo como `docs/tareas/NN-nombre-corto.md` y rellénalo antes de empezar. Sirve de encargo para un agente o para ti: si la ficha está completa, la tarea se puede hacer sin preguntar.
+Copia este archivo como `docs/tareas/NN-nombre-corto.md` y rellénalo antes de empezar. Sirve de encargo para quien la implemente: si la ficha está completa, la tarea se puede hacer sin preguntar.
 
 ## Objetivo
 
@@ -35,4 +35,4 @@ Fuera del alcance:
 - [ ] `npm run comprobar` sin errores.
 - [ ] Especificación y README al día.
 - [ ] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [ ] Qué tiene que probar el usuario en la tablet, en una lista corta.
+- [ ] Recorrido manual en la tablet, en una lista corta.

@@ -5,8 +5,8 @@
 
 # Compás
 
-**Convierte una tablet Android en un panel de macros para tu PC con Windows.**
-Tocas una tecla en la tablet y el PC hace lo que le hayas enseñado: un atajo, abrir un programa, silenciarte en Discord o cambiar de canción. Todo por la WiFi de casa, sin cuentas ni nube.
+**Convierte una tablet Android en un panel de macros para un PC con Windows.**
+Cada tecla de la tablet ejecuta en el PC lo que se le haya configurado: un atajo, abrir un programa, silenciar el micrófono en Discord o cambiar de canción. Todo por la red local, sin cuentas ni nube.
 
 [![Versión](https://img.shields.io/badge/versión-0.8.6-1D4ED8)](CHANGELOG.md)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-262626)](LICENSE)
@@ -32,10 +32,10 @@ Tocas una tecla en la tablet y el PC hace lo que le hayas enseñado: un atajo, a
 
 ## Qué es
 
-Compás es una alternativa casera a un Stream Deck. Nació para darle uso a una tablet TCL Tab 11 que estaba en un cajón: ahora tiene teclas grandes para controlar el PC sin buscar atajos en el teclado.
+Compás es una alternativa de código abierto a un Stream Deck: convierte una tablet Android en un panel de teclas grandes para controlar el PC sin buscar atajos en el teclado. Se desarrolla y prueba con una TCL Tab 11.
 
-- **Sin hardware extra**: usa la tablet que ya tienes y el navegador (Brave o Chrome).
-- **Privado**: la tablet habla solo con tu PC, dentro de tu red. No hay servidores externos, cuentas ni telemetría.
+- **Sin hardware extra**: usa cualquier tablet Android y el navegador (Brave o Chrome).
+- **Privado**: la tablet habla solo con el PC, dentro de la red local. No hay servidores externos, cuentas ni telemetría.
 - **Seguro por diseño**: conexión cifrada con un certificado propio, emparejamiento con código y nada se ejecuta sin estar emparejado.
 - **Hecho para el dedo**: teclas de 96 px como mínimo, carrusel que sigue al dedo y vibración al tocar.
 
@@ -147,7 +147,7 @@ La primera vez, Windows pregunta si Node puede usar la red: permite solo **Redes
 
 ## Desarrollo
 
-Necesitas Node 22.13 o posterior.
+Requiere Node 22.13 o posterior.
 
 ```sh
 npm install
@@ -208,13 +208,22 @@ El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
 
 ## Hoja de ruta
 
+La hoja de ruta 08 a 15 está terminada desde la 0.8.6. Lo hecho:
+
+- [x] **Discord**: silenciar y ensordecer con F13 a F24, aunque Discord esté detrás ([ficha 10](docs/tareas/10-discord-f13.md))
+- [x] **README de portafolio** con capturas que se regeneran solas (mejora 13)
 - [x] **Abrir apps** de la Microsoft Store (Spotify, Claude…) y elegir navegador para cada web ([ficha 08](docs/tareas/08-abrir-apps.md))
 - [x] **Acciones de Windows**: bloquear, suspender o apagar, y avisar cuando Windows ignora una tecla ([ficha 09](docs/tareas/09-acciones-de-windows.md))
 - [x] **Datos en vivo** en las teclas: hora, CPU, gráfica y canción ([ficha 14](docs/tareas/14-widgets.md))
 - [x] **Ajustes más completos** ([ficha 15](docs/tareas/15-ajustes.md))
 - [x] **Deuda**: «Toda edición solo desde el PC» y GIF animados ([ficha 12](docs/tareas/12-deuda.md))
 - [x] **Galería de plantillas** y **atajo en una app** ([ficha 11](docs/tareas/11-galeria-y-atajo-en-app.md))
+
+Ideas para más adelante, aún sin ficha:
+
 - [ ] Volumen por app
+- [ ] Cambiar de lista según la app que tengas delante
+- [ ] Cambiar la salida de sonido entre altavoces y auriculares
 
 La lista completa y el porqué de cada mejora están en la [hoja de ruta](docs/hoja-de-ruta.md).
 

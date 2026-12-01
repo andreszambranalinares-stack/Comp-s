@@ -1,6 +1,6 @@
 # 09. Acciones de Windows y fallos que no avisan
 
-Estado: hecha el 2026-11-30 (probada por el usuario en el PC y la tablet). Sale de la [hoja de ruta](../hoja-de-ruta.md#09-acciones-de-windows-y-fallos-que-no-avisan), revisada por el agente `mejoras`. Decisión: [0009](../decisiones/0009-acciones-de-windows-y-ventanas-elevadas.md).
+Estado: hecha el 2026-11-30 (probada en el PC y la tablet). Sale de la [hoja de ruta](../hoja-de-ruta.md#09-acciones-de-windows-y-fallos-que-no-avisan), revisada por el agente `mejoras`. Decisión: [0009](../decisiones/0009-acciones-de-windows-y-ventanas-elevadas.md).
 
 Para encargarla: «Implementa docs/tareas/09-acciones-de-windows.md». La ficha está pensada para hacerse sin preguntar.
 
@@ -16,7 +16,7 @@ Bloquear, apagar la pantalla, suspender, reiniciar o apagar el PC desde una tecl
 
 ## Situación actual
 
-Comprobado en el código y en este PC:
+Comprobado en el código y en el PC de pruebas:
 
 | Fallo | Dónde | Efecto |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Reglas:
   - Si no se puede abrir el proceso o su token, también `ventana-elevada`: en la práctica es un proceso de SYSTEM o de otra cuenta, y Windows tampoco deja mandarle teclas.
   - Sin ventana delante: se manda la entrada.
   - Si el propio ayudante es administrador (`A_IsAdmin`), no se mira.
-- Comprobado en este PC el 2026-11-29: un proceso no elevado lee `TokenElevation` de procesos elevados del mismo usuario (`DiscordSystemHelper`, `LEDKeeper2` y `MSI.True Color` dan 1) y `OpenProcess` falla con «acceso denegado» en los servicios de SYSTEM.
+- Comprobado en el PC de pruebas el 2026-11-29: un proceso no elevado lee `TokenElevation` de procesos elevados del mismo usuario (`DiscordSystemHelper`, `LEDKeeper2` y `MSI.True Color` dan 1) y `OpenProcess` falla con «acceso denegado» en los servicios de SYSTEM.
 - Mensaje (código `ventana-elevada` en `MSG` de `motor.ts`): «La ventana de delante está abierta como administrador y Windows no deja mandarle teclas. Pon otra ventana delante o abre ese programa sin administrador». La propuesta decía «Cierra ese programa y ábrelo sin administrador», pero el Administrador de tareas de una cuenta de administrador no se puede abrir de otra forma.
 - Si la ficha 10 ya está hecha, mira su recorrido: si Discord recibe F13 con una ventana de administrador delante, F13 a F24 sin modificadores quedan fuera de la comprobación (van a atajos globales, no a la ventana de delante).
 
@@ -119,7 +119,7 @@ Fuera del alcance:
 | CA-40 | Con el cuadro «Abrir» abierto, las macros siguen funcionando | `elegir` falso que no termina nunca y un `press` a la vez: el `press` acaba en `ok` |
 | CA-41 | Ctrl+Alt+Supr se marca en el editor y el motor lo rechaza | Playwright en el editor y prueba del motor (`atajo-reservado`) |
 
-Recorrido manual en el PC, con permiso del usuario y sin trabajo abierto:
+Recorrido manual en el PC, sin trabajo abierto:
 
 1. La tecla «Bloqueo» actual bloquea el PC.
 2. «Apagar la pantalla» la apaga, y vuelve a encenderse al mover el ratón.
@@ -131,8 +131,8 @@ Recorrido manual en el PC, con permiso del usuario y sin trabajo abierto:
 ## Riesgos y preguntas
 
 - **Apagar la pantalla** está sin verificar en este monitor: algunos se encienden en el acto por un movimiento mínimo del ratón. Si pasa, se apunta en la especificación y se deja la acción.
-- **Directivas**: `DisableLockWorkstation` o una directiva de energía pueden impedir alguna acción. En este PC no hay ninguna (comprobado en el registro). Si Windows la rechaza, el paso falla con `windows-rechazo`.
-- **Suspender con la hibernación activada**: en este PC lo está. `SetSuspendState(0, 0, 0)` suspende (S3). El problema conocido de que hiberne es de `rundll32 powrprof.dll,SetSuspendState`, que pasa mal los argumentos: no se usa.
+- **Directivas**: `DisableLockWorkstation` o una directiva de energía pueden impedir alguna acción. En el PC de pruebas no hay ninguna (comprobado en el registro). Si Windows la rechaza, el paso falla con `windows-rechazo`.
+- **Suspender con la hibernación activada**: en el PC de pruebas lo está. `SetSuspendState(0, 0, 0)` suspende (S3). El problema conocido de que hiberne es de `rundll32 powrprof.dll,SetSuspendState`, que pasa mal los argumentos: no se usa.
 - **Después de reiniciar**, Compás arranca con la sesión. Si Windows pide contraseña, la tablet sigue en «Reconectando» hasta que alguien entra.
 - **Pestaña vieja**: un panel abierto antes de actualizar no conoce el tipo `system` y puede fallar al dibujar o guardar esa tecla. Hay que recargar la tablet después de actualizar.
 - **Falsos positivos**: un juego con antitrampas protegido podría no dejar abrir su token y dar `ventana-elevada` aunque acepte teclas. Sin verificar. Si pasa, se trata como «no se sabe» y se manda la entrada.
@@ -149,6 +149,6 @@ Recorrido manual en el PC, con permiso del usuario y sin trabajo abierto:
 
 - [x] `npm run comprobar` sin errores.
 - [x] Especificación y decisiones al día.
-- [x] No se sube la versión de `package.json` ni se genera el paquete: el usuario lo hará cuando haya probado 08, 09 y 10.
+- [x] No se sube la versión de `package.json` ni se genera el paquete: se hará tras probar 08, 09 y 10.
 - [x] Commit en `main` con la identidad del usuario y el coautor de Claude.
-- [x] Qué tiene que probar el usuario: recargar el panel en la tablet, la tecla «Bloqueo», un atajo con el Administrador de tareas delante y reiniciar con **Parar** a mitad.
+- [x] Recorrido manual: recargar el panel en la tablet, la tecla «Bloqueo», un atajo con el Administrador de tareas delante y reiniciar con **Parar** a mitad.

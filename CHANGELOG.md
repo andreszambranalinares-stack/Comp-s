@@ -9,7 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 ### Añadido
 
 - Galería de plantillas: teclas listas para retocar en Apps (Spotify, Claude, Discord, Steam, Explorador), Multimedia, Discord, Windows, Navegador y Productividad. Una tecla nueva puede empezar desde una, y el **+** de las páginas añade una página entera de un grupo en 4 toques.
-- Paso «Atajo en una app»: pone delante la ventana de un programa (o abre la app si no está abierta), pulsa el atajo y vuelve a la ventana donde estabas. Por ejemplo, Ctrl+T en Opera GX aunque esté detrás.
+- Paso «Atajo en una app»: pone delante la ventana de un programa (o abre la app si no está abierta), pulsa el atajo y vuelve a la ventana anterior. Por ejemplo, Ctrl+T en Opera GX aunque esté detrás.
 
 ## [0.8.5] - 2026-12-01
 

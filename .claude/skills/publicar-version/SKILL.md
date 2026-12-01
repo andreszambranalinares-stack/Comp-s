@@ -14,7 +14,7 @@ description: Cierra una versión de Compás — sube el parche (0.8.x), escribe 
 
 1. **Versión** en `package.json` (y `package-lock.json` con `npm version <x.y.z> --no-git-tag-version`).
 2. **CHANGELOG.md**: entrada `## [x.y.z] - AAAA-MM-DD` arriba, con «Añadido», «Cambiado», «Arreglado» según toque. Escrito para quien usa Compás, no para quien programa.
-3. **Ficha y hoja de ruta**: casillas de «Al terminar» marcadas; en `docs/hoja-de-ruta.md`, la ficha como «(hecha)».
+3. **Ficha y hoja de ruta**: casillas de «Al terminar» marcadas; en `docs/hoja-de-ruta.md`, la ficha como «Hecha» con su versión en la tabla «Estado», y la versión actual al día.
 4. **README**: aplica la skill `readme` (como mínimo la fila nueva en «Versiones» y la hoja de ruta).
 5. `npm run comprobar` sin errores.
 6. **Commit** en `main`, con la identidad git global del usuario (nunca autor «Claude»):

@@ -21,7 +21,7 @@ Crear y editar listas, teclas y macros desde el navegador del PC, más cómodo q
 | CA-10 | La tablet no puede crear ni cambiar rutas ni scripts, aunque sí ejecutar los que creó el PC | `fase5.test.ts` |
 | — | Una tecla creada en el navegador del PC llega a la tablet | Recorrido en Chromium en `fase5.test.ts` |
 
-## Pendiente de ti
+## Recorrido manual
 
 - [ ] Instalar `dist\Compás\Instalar Compás.cmd` (0.5.0). La tablet vuelve al 8443 y sigue emparejada.
 - [ ] En la ventana del PC, **Editar teclas**, crear una tecla con **Abrir programa** y **Examinar…**, y tocarla en la tablet.

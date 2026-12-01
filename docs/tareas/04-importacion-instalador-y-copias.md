@@ -32,11 +32,11 @@ Fuera del alcance: editar «Abrir programa» y «Ejecutar script» desde el PC, 
 
 Instalador probado en una carpeta aparte: primera instalación con datos de desarrollo, actualización con copia previa, actualización rota con vuelta atrás y desinstalación.
 
-## Pendiente de ti
+## Recorrido manual
 
 - [ ] Doble clic en `dist\Compás\Instalar Compás.cmd` y aceptar traer los datos de desarrollo.
 - [ ] Permitir Node.js en «Redes privadas» si Windows lo pregunta.
 - [ ] Comprobar que la tablet sigue conectada sin volver a emparejar.
 - [ ] Exportar una lista desde la tablet, importarla y aprobarla en la ventana del PC.
 - [ ] Reiniciar el PC y ver que Compás arranca solo.
-- [ ] Dejar `npm run prueba:larga -- 480` una noche, si quieres comprobar CA-08 entero.
+- [ ] Dejar `npm run prueba:larga -- 480` una noche para comprobar CA-08 entero.
