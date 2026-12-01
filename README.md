@@ -8,7 +8,7 @@
 **Convierte una tablet Android en un panel de macros para tu PC con Windows.**
 Tocas una tecla en la tablet y el PC hace lo que le hayas enseñado: un atajo, abrir un programa, silenciarte en Discord o cambiar de canción. Todo por la WiFi de casa, sin cuentas ni nube.
 
-[![Versión](https://img.shields.io/badge/versión-0.8.1-1D4ED8)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/versión-0.8.6-1D4ED8)](CHANGELOG.md)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-262626)](LICENSE)
 [![Windows 10 y 11](https://img.shields.io/badge/PC-Windows%2010%20%7C%2011-0078D4)](#instalar)
 [![Node 22.13+](https://img.shields.io/badge/Node-22.13%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
@@ -59,8 +59,12 @@ Compás es una alternativa casera a un Stream Deck. Nació para darle uso a una 
     <td><img src="docs/capturas/editor-windows.png" alt="Paso Windows con la acción Apagar, la nota de la cuenta atrás de 10 s y la confirmación Mantener 1 s"><br><sub><b>Acciones de Windows.</b> Bloquear, suspender o apagar, con confirmación y cuenta atrás.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/capturas/ventana-pc.png" alt="Ventana de Compás en el PC con el código de emparejamiento, tablets emparejadas y copias de seguridad"><br><sub><b>Ventana del PC.</b> Emparejar, revocar tablets y copias de seguridad.</sub></td>
+    <td><img src="docs/capturas/ventana-pc.png" alt="Ventana de Compás en el PC con el código de emparejamiento, tablets emparejadas, copias de seguridad y la casilla Toda edición solo desde el PC"><br><sub><b>Ventana del PC.</b> Emparejar, revocar tablets, copias de seguridad y «Toda edición solo desde el PC».</sub></td>
     <td><img src="docs/capturas/ajustes.png" alt="Ajustes del panel"><br><sub><b>Ajustes.</b> Pantalla completa, pantalla encendida, vibración y PIN de edición.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/galeria.png" alt="Diálogo Página desde plantilla con los grupos Apps, Multimedia, Discord, Windows, Navegador y Productividad"><br><sub><b>Galería de plantillas.</b> Una página entera de teclas listas en 4 toques.</sub></td>
+    <td><img src="docs/capturas/editor-atajo-app.png" alt="Paso Atajo en una app con opera.exe elegido, Ctrl más T y la opción de abrir la app si no está abierta"><br><sub><b>Atajo en una app.</b> Ctrl+T a Opera GX aunque esté detrás, y vuelve a donde estabas.</sub></td>
   </tr>
 </table>
 
@@ -184,6 +188,8 @@ El proyecto se trabaja por fichas: cada tarea tiene la suya en [docs/tareas](doc
 
 | Versión | Qué trajo |
 | --- | --- |
+| [0.8.6](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.6) | Galería de plantillas y paso «Atajo en una app» |
+| [0.8.5](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.5) | «Toda edición solo desde el PC» y GIF animados |
 | [0.8.4](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.4) | Datos en vivo en las teclas: hora, CPU, memoria, gráfica y lo que suena en el PC |
 | [0.8.3](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.3) | Ajustes ordenados por secciones, teclas solo con icono y estado de la conexión |
 | [0.8.2](https://github.com/andreszambranalinares-stack/Compas/releases/tag/v0.8.2) | Versión de Compás al pie de Ajustes |

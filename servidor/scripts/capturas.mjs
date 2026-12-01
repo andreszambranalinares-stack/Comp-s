@@ -180,6 +180,27 @@ await p.locator('[data-act="ed-cancelar"]').click().catch(() => {});
 await p.waitForTimeout(300);
 await p.locator('[data-act="dl-descartar"], .dialogo .btn.peligro').first().click({ timeout: 2000 }).catch(() => {});
 await p.locator('[data-act="terminar"]').click();
+// 6d. Galería: página desde plantilla (0.8.6)
+await p.locator('.pestana', { hasText: 'Juegos' }).click();
+await p.locator('[data-act="editar"]').click();
+await p.locator('[data-act="nueva-pagina"]').click();
+await p.getByRole('menuitem', { name: 'Página desde plantilla…' }).click();
+await p.locator('[data-g="Multimedia"]').waitFor();
+await foto(p, 'galeria');
+await p.locator('.dialogo .botones .btn', { hasText: 'Cancelar' }).click();
+// 6e. Paso «Atajo en una app» (0.8.6)
+await p.locator('[data-act="hueco"]').first().click();
+await p.locator('[data-act="anadir-paso"]').click();
+await p.locator('.tipo-paso[data-d="appkey"]').click();
+await p.locator('.chip[data-v="opera.exe"]').click();
+await p.locator('select[data-sf="key"]').selectOption('T');
+await p.waitForTimeout(400);
+await p.locator('input[data-sf="program"]').evaluate(el => el.closest('.paso').scrollIntoView({ block: 'start' }));
+await foto(p, 'editor-atajo-app');
+await p.locator('[data-act="ed-cancelar"]').click().catch(() => {});
+await p.waitForTimeout(300);
+await p.locator('[data-act="dl-descartar"], .dialogo .btn.peligro').first().click({ timeout: 2000 }).catch(() => {});
+await p.locator('[data-act="terminar"]').click();
 await p.locator('.pestana', { hasText: 'Streaming' }).click();
 // 7. Ajustes
 await p.locator('[data-act="ajustes"]').click();
